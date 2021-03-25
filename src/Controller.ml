@@ -100,6 +100,7 @@ end
       HtmlPageClient.enableAllButtons (StateVariables.getCy1Type());
       Graphics.destroyGraph ();
       HtmlPageClient.putCyAutomataButtons();
+      HtmlPageClient.closeBoxRegex ();
       Graphics.startGraph ();
       let example = new FiniteAutomatonGraphics.model (Representation {
         alphabet = Set.empty;
@@ -122,6 +123,7 @@ end
       HtmlPageClient.enableAllButtons (StateVariables.getCy1Type());
       Graphics.destroyGraph();
       HtmlPageClient.putCyAutomataButtons ();
+      HtmlPageClient.closeBoxRegex ();
       Graphics.startGraph();
       StateVariables.changeAutomata example;
       (StateVariables.returnAutomata())#drawExample;
@@ -163,6 +165,7 @@ end
       StateVariables.changeRe example;
       Graphics.destroyGraph();
       HtmlPageClient.putCyREButtons();
+      HtmlPageClient.fitBoxRegex ();
       let test = RegExpSyntax.toString (StateVariables.returnRe())#representation in
       HtmlPageClient.defineRE test;
       let test1 = func ((StateVariables.returnRe())#representation) in 
@@ -172,7 +175,7 @@ end
     let addNode node =
       if StateVariables.getCy1Type() = StateVariables.getAutomatonType() then
         (if (Set.belongs node (StateVariables.returnAutomata())#representation.states) then 
-          (JS.alertStr (Lang.defineAlertExists !Lang.lang))
+          (JS.alertStr (Lang.i18nAlertExists ()))
         else 
           (StateVariables.changeAutomata ( (StateVariables.returnAutomata())#addNode node false);
           Graphics.createNode node false false;
@@ -188,16 +191,16 @@ end
       
     let createTransition (v1, c3, v2) =
       if (StateVariables.getCy1Type() <> StateVariables.getAutomatonType()) then
-        JS.alertStr (Lang.defineAlertUnexistentState !Lang.lang)
+        JS.alertStr (Lang.i18nAlertUnexistentState ())
       else
         if (Set.belongs (v1, c3, v2) (StateVariables.returnAutomata())#representation.transitions) then
-          JS.alertStr ((Lang.defineAlertTheTransition !Lang.lang) ^ "(" ^ v1 ^ ", " ^ String.make 1 c3 ^ ", " ^ v2 ^ ")" ^ (Lang.defineAlertAlreadyExists !Lang.lang)) 
+          JS.alertStr ((Lang.i18nAlertTheTransition ()) ^ "(" ^ v1 ^ ", " ^ String.make 1 c3 ^ ", " ^ v2 ^ ")" ^ (Lang.i18nAlertAlreadyExists ())) 
         else 
           (if (Set.belongs v1 (StateVariables.returnAutomata())#representation.states) != true then
-            JS.alertStr (Lang.defineAlertStartState !Lang.lang)
+            JS.alertStr (Lang.i18nAlertStartState ())
           else 
             if (Set.belongs v2 (StateVariables.returnAutomata())#representation.states) != true then
-              JS.alertStr (Lang.defineAlertArrivalState !Lang.lang)
+              JS.alertStr (Lang.i18nAlertArrivalState ())
             else 
               ((ignore (StateVariables.changeAutomata ((StateVariables.returnAutomata())#newTransition (v1, c3, v2))));
               Graphics.createEdge (v1, c3, v2);
@@ -206,12 +209,12 @@ end
     let addFinalNode node =
       if StateVariables.getCy1Type() = StateVariables.getAutomatonType() then 
         (if (Set.belongs node (StateVariables.returnAutomata())#representation.states) then
-          (JS.alertStr (Lang.defineAlertExists !Lang.lang))
+          (JS.alertStr (Lang.i18nAlertExists ()))
         else 
           (StateVariables.changeAutomata ( (StateVariables.returnAutomata())#addFinalNode node false false);
           Graphics.createNode node false true))
       else
-        (JS.alertStr (Lang.defineAlertWorkingWithAutomata !Lang.lang));
+        (JS.alertStr (Lang.i18nAlertWorkingWithAutomata ()));
       !Listeners.defineInformationBoxListener()
 
     let addInitialNode node =
@@ -239,11 +242,11 @@ end
         Graphics.eliminateEdge (v1, c3, v2);
         !Listeners.defineInformationBoxListener())
       else 
-        JS.alertStr ((Lang.defineAlertTheTransition !Lang.lang) ^ "(" ^ v1 ^ ", " ^ String.make 1 c3 ^ ", " ^ v2 ^ ")" ^ (Lang.defineAlertDoNotExists !Lang.lang)) 
+        JS.alertStr ((Lang.i18nAlertTheTransition ()) ^ "(" ^ v1 ^ ", " ^ String.make 1 c3 ^ ", " ^ v2 ^ ")" ^ (Lang.i18nAlertDoNotExists ())) 
 
     let turnFinalNode node =
       (if (Set.belongs node (StateVariables.returnAutomata())#representation.acceptStates) then
-        (JS.alertStr (Lang.defineAlertAlreadyFinal !Lang.lang))
+        (JS.alertStr (Lang.i18nAlertAlreadyFinal ()))
       else
         (StateVariables.changeAutomata ((StateVariables.returnAutomata())#changeToFinal node);
         Graphics.turnFinal (node));
@@ -255,7 +258,7 @@ end
         (StateVariables.changeAutomata ((StateVariables.returnAutomata())#removeFinal node);
         Graphics.removeFinal (node))
       else
-        (JS.alertStr (Lang.defineAlertAlreadyFinal !Lang.lang)); 
+        (JS.alertStr (Lang.i18nAlertAlreadyFinal ())); 
       !Listeners.defineInformationBoxListener()
       )
 
@@ -266,7 +269,7 @@ end
   
     let eliminateNode node =
       if (node = (StateVariables.returnAutomata())#representation.initialState) then 
-        JS.alertStr (Lang.defineAlertDelete !Lang.lang) 
+        JS.alertStr (Lang.i18nAlertDelete ()) 
       else 
         if (Set.belongs node (StateVariables.returnAutomata())#representation.states) then 
           (let isFinal = Set.belongs node (StateVariables.returnAutomata())#representation.acceptStates in 
@@ -275,7 +278,7 @@ end
           Graphics.eliminateNode (node);
           !Listeners.defineInformationBoxListener())
         else 
-          JS.alertStr (Lang.defineAlertUnexistentState !Lang.lang);;
+          JS.alertStr (Lang.i18nAlertUnexistentState ());;
 
     Listeners.paintAllProductivesListener :=
       fun () -> (Graphics.resetStyle ();
@@ -291,7 +294,7 @@ end
 
     Listeners.cleanUselessListener :=
       fun () -> if ((StateVariables.returnAutomata())#areAllStatesUseful) then 
-                  JS.alertStr (Lang.defineAlertClean !Lang.lang)
+                  JS.alertStr (Lang.i18nAlertClean ())
                 else 
                   (HtmlPageClient.twoBoxes();
                   HtmlPageClient.putCy2Buttons ();
@@ -302,7 +305,7 @@ end
   
     Listeners.getDeterministicListener :=
       fun () -> if ((StateVariables.returnAutomata())#isDeterministic) then 
-                  JS.alertStr (Lang.defineAlertDeterministic !Lang.lang)
+                  JS.alertStr (Lang.i18nAlertDeterministic ())
                 else 
                   (HtmlPageClient.twoBoxes ();
                   Graphics.destroyGraph1 ();
@@ -328,7 +331,7 @@ end
     Listeners.defineMinimizedListener :=
       fun () -> if ((StateVariables.returnAutomata())#isDeterministic) then
                   if ((StateVariables.returnAutomata())#isMinimized) then 
-                    JS.alertStr (Lang.defineAlertMinimum !Lang.lang)
+                    JS.alertStr (Lang.i18nAlertMinimum ())
                   else 
                     (HtmlPageClient.twoBoxes();
                     StateVariables.changeCy2ToAutomaton();
@@ -341,7 +344,7 @@ end
                     StateVariables.changeAutomata1 ((StateVariables.returnAutomata())#minimize1);
                     (StateVariables.returnAutomata1())#drawMinimize !listColorsBig number)
                 else 
-                  JS.alertStr (Lang.defineAlertNeedsDeterministic !Lang.lang);;
+                  JS.alertStr (Lang.i18nAlertNeedsDeterministic ());;
 
     Listeners.createTextListener :=
       fun () -> (let txt = !Listeners.text in
@@ -425,20 +428,20 @@ end
     Listeners.resultCountListener := 
       fun () -> 
         if StateVariables.returnResultTree()  then 
-          HtmlPageClient.putTreeResult (Lang.defineWordAccepted !Lang.lang)
+          HtmlPageClient.putTreeResult (Lang.i18nWordAccepted ())
         else 
-          (HtmlPageClient.putTreeResult (Lang.defineWordNotAccepted !Lang.lang));
+          (HtmlPageClient.putTreeResult (Lang.i18nWordNotAccepted ()));
           let (right, wrong) = (StateVariables.returnRe())#countRightTrees !wordAsList in 
-            let textt = (Lang.defineExists !Lang.lang) ^ (string_of_int (right)) ^ (Lang.defineGoodDerivations !Lang.lang) in
+            let textt = (Lang.i18nExists ()) ^ (string_of_int (right)) ^ (Lang.i18nGoodDerivations ()) in
               HtmlPageClient.putTreeGoodDerivations textt;
-            let textt1 = (Lang.defineExists !Lang.lang) ^ (string_of_int (wrong)) ^ (Lang.defineBadDerivations !Lang.lang) in
+            let textt1 = (Lang.i18nExists ()) ^ (string_of_int (wrong)) ^ (Lang.i18nBadDerivations ()) in
               HtmlPageClient.putTreeBadDerivations textt1;;
         
     Listeners.defineNumberTreesListener :=
       fun () -> 
         let pos = (StateVariables.returnRe())#position in 
         let leng = (StateVariables.returnRe())#length in 
-        let textt = (string_of_int (pos)) ^ (Lang.defineBy !Lang.lang) ^ (string_of_int (leng)) in 
+        let textt = (string_of_int (pos)) ^ (Lang.i18nBy ()) ^ (string_of_int (leng)) in 
           HtmlPageClient.putTreeResult textt;;
     
     Listeners.previousTreeListener :=
@@ -498,6 +501,7 @@ end
       Js.string (StateVariables.returnAutomata())#newSentence1
 
     let startStep word =
+	  HtmlPageClient.fitBoxRegex ();
       (StateVariables.returnAutomata())#changeTheTestingSentence word;
       (StateVariables.returnAutomata())#startAccept
 
@@ -517,7 +521,7 @@ end
 
     let automatonToRegExp() =
       if StateVariables.getCy1Type() = StateVariables.getRegexType() then
-        JS.alertStr (Lang.defineAlertRegex !Lang.lang)
+        JS.alertStr (Lang.i18nAlertRegex ())
       else
         (StateVariables.changeCy2ToRegex ();
         let rep = (StateVariables.returnAutomata())#representation in 
@@ -536,7 +540,7 @@ end
 
     let fromExpressionToAutomaton () =
       if StateVariables.getCy1Type() = StateVariables.getAutomatonType() then 
-        JS.alertStr (Lang.defineAlertAutomaton !Lang.lang)
+        JS.alertStr (Lang.i18nAlertAutomaton ())
       else
         (HtmlPageClient.twoBoxes ();
         HtmlPageClient.clearBox2();

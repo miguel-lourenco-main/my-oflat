@@ -15,7 +15,6 @@
  *  Written by Rita Macedo
  */
  
- 
  body {
     font-family: helvetica neue, helvetica, liberation sans, arial, sans-serif;
     font-size: 14px;
@@ -35,8 +34,10 @@
 #mainTitle {
   width: 100%;
   color: #000030;
-  height: 40px;
-  margin-top: 15px; 
+  margin-top: 0vh; 
+  margin-bottom: 0vh;
+  font-size: 3.1vmax;
+  height: inherit;
 }
 
 #under  {
@@ -64,7 +65,7 @@
 #regExp {
   text-align: center;
   /* padding-top: 10px; */
-  height: 5vh;
+  height: 0%;
 }
 
 .title {
@@ -74,42 +75,48 @@
 }
 
   #Box1 {
-    width: 98%;
-    height: 80vh;
+    width: 99%;
+    height: inherit;
     bottom: 0;
     right: 0;
     z-index: 999;
-    display: inline-block;
-    vertical-align: top;
+    display: block;
+    /* vertical-align: top; */
     border: 1px solid black;
     overflow: scroll;
     -ms-overflow-style: none;  /* IE and Edge */
     scrollbar-width: none;  /* Firefox */
     overflow-x: hidden;
+    float: left;
   }
 
   #buttonBox {
-    height: 20vh;
+    height: 17%h;
   }
 
 #cy {
-    height: 50vh;
+    height: 60vh;
   }
 
   #Box2 {
     width: 0%;
-    height: 80vh;
+    height: inherit;
     bottom: 0;
     right: 0;
     z-index: 999;
-    display: inline-block;
-    vertical-align: top;
+    display: block;
+    /* vertical-align: top; */
     border: 1px solid black;
     overflow: scroll;
+    float: left;
   }
 
   #cy2 {
-    height: inherit;
+    height: 60vh;
+  }
+  
+  #oflat {
+	padding-top: 2vh;
   }
 
   #complete {
@@ -129,6 +136,7 @@
   .test {
     left: inherit;
     /*width: 100%;*/
+    height: 90%;
   }
 
   #blah {
@@ -164,11 +172,11 @@
     border-color: lightgray;
     padding-left: 10px;
     padding-right: 10px;
-    padding-top: 2px;
-    padding-bottom: 2px;
+    padding-top: 2.5px;
+    padding-bottom: 2.5px;
     background-color: #b0bec5;
     opacity: 0.3px;
-    margin: 5px; 
+    margin: 4px; 
     font-size: 11px;
     /* width: 170px; */
   }
@@ -247,14 +255,13 @@ div.content {
 
 .sidenav {
   height: 100%;
-  width: 200px;
+  width: 15%;
   position: fixed;
   z-index: 1;
   top: 0;
   left: 0;
   background-color: #000030;
   overflow-x: hidden;
-  padding-top: 20px;
 }
 
 .sidenav a {
@@ -270,14 +277,17 @@ div.content {
 }
 
 .main {
-  margin-left: 200px; /* Same as the width of the sidenav */
+  margin-left: 15%; /* Same as the width of the sidenav */
   font-size: 28px; /* Increased text to enable scrolling */
   padding: 0px 10px;
+  width: 85%;
+  height:100vh;
 }
 
-@media screen and (max-height: 450px) {
-  .sidenav {padding-top: 15px;}
-  .sidenav a {font-size: 18px;}
+#mainBar {
+	height: 8%;
+	margin-top: 1%;
+	margin-bottom: 0.5%;
 }
 
 .text {
@@ -361,9 +371,11 @@ div.content {
    padding: 5px;
   background-color: #000030;
   text-align: center;
-  font-size: .85rem;
+  font-size: 13px;
   line-height: 1.75;
   color: white;
+  margin-left: inherit;
+  width: inherit;
 }
 
 #footerButton0, #footerButton1, #footerButton2 {
@@ -400,7 +412,7 @@ hr{
   background-color: transparent;
   color:white;
   text-decoration: underline;
-  width: 85px;
+  width: 42%;
 }
 
 #changeDirection, #formatting  {
@@ -538,6 +550,7 @@ hr{
   width: 20px;
   padding: 0px;
   text-align: center;
+  float: left
 }
 
 #aboutTitle {
@@ -550,6 +563,8 @@ hr{
 
 #aboutText, #aboutText17, #aboutText5, #aboutText6, #aboutText7, #aboutText8, #aboutText9, #aboutText10, #aboutText11, #aboutText12, #aboutText13, #aboutText14, #aboutText15  {
   font-size: 15px;
+  padding-left:10px;
+  padding-right:10px;
 }
 
 #aboutBox {
@@ -574,8 +589,8 @@ hr{
 }
 
 #examplesServer{
-  width: 200px;
-  height: 80px;
+  width: 100%;
+  height: 15%;
   overflow: scroll;
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
@@ -595,7 +610,7 @@ hr{
   color: white;
   margin-bottom: 10px;
   margin-left: 10px;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 #about, #feedback, #selectLang {
@@ -633,6 +648,11 @@ justify-content: center;
 
 #min, #prod {
   padding-left: 7%;
+  height: 28px;
+}
+
+#close {
+  height: 30px;
 }
 
 /* Tooltip Menu */
@@ -808,4 +828,174 @@ justify-content: center;
 
 .tooltip4:hover .tooltiptext4 {
   visibility: visible;
+}
+
+@media only screen and (max-width: 1212px) {
+	  .footer {
+		  font-size: 12px;
+	  }
+
+    #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+      width: 29%;
+      margin-left: 3px;
+      margin-right: 0px;
+    }
+
+    button {
+      font-size: 10px;
+    }
+
+    #step {
+      font-size: 10px;
+    }
+
+    #selectConversion, #selectNode, #selectTrans, #selectLang {
+      font-size: 10px;
+    }
+
+    #inputTitle, #importTitle {
+      font-size: 10px;
+    }
+
+    #server {
+      font-size: 10px;
+    }
+
+    #file_input {
+      font-size: 10px;
+    }
+
+}
+
+@media only screen and (max-width: 1067px) {
+
+  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+    width: 29%;
+    margin-left: 3px;
+    margin-right: 0px;
+  }
+
+  button {
+    font-size: 9px;
+  }
+
+  #step {
+    font-size: 9px;
+  }
+
+  #selectConversion, #selectNode, #selectTrans, #selectLang {
+    font-size: 9px;
+  }
+
+  #inputTitle, #importTitle {
+    font-size: 9px;
+  }
+
+  #server {
+    font-size: 9px;
+  }
+
+  #file_input {
+    font-size: 9px;
+  }
+
+}
+
+@media only screen and (max-width: 858px) {
+  .footer {
+    font-size: 11px;
+  }
+
+  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+    width: 28%;
+    margin-left: 3px;
+    margin-right: 0px;
+    padding-left: 8px;
+  }
+
+  button {
+    font-size: 7.5px;
+  }
+
+  #step {
+    font-size: 7.5px;
+  }
+
+  #selectConversion, #selectNode, #selectTrans, #selectLang {
+    font-size: 7.5px;
+  }
+
+  #inputTitle, #importTitle {
+    font-size: 7.5px;
+  }
+
+  #server {
+    font-size: 7.5px;
+  }
+
+  #file_input {
+    font-size: 7.5px;
+  }
+
+}
+
+@media only screen and (max-width: 855px) {
+  .footer {
+    font-size: 10px;
+  }
+
+  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+    width: 28%;
+    margin-left: 3px;
+    margin-right: 0px;
+    padding-left: 6px;
+  }
+
+  .sidenav {
+    width: 16%;
+}
+
+}
+
+@media only screen and (max-width: 855px) {
+  #regExp {
+    font-size: 25px;
+    padding-top: 8px;
+  } 
+
+}
+
+@media only screen and (max-height: 768px) {
+  #regExp {
+    font-size: 20px;
+    padding-top: 8px;
+  } 
+
+  #title {
+    font-size: 26px;
+  }
+
+}
+
+@media only screen and (max-height: 404px) {
+  #regExp {
+    font-size: 18px;
+    padding-top: 8px;
+  } 
+
+  #isdeterministic, #isminimal, #areuseful, #numbertransitions, #numberstates, #wordTitle, #errorsInfo {
+    font-size: 11px;
+    position: relative;
+top: -9px;
+  }
+
+  #min, #prod {
+    padding-left: 7%;
+    height: 23px;
+  }
+
+  #close {
+    height: 25px;
+  }
+
 }

@@ -22,8 +22,11 @@
 open OCamlFlat
 open Js_of_ocaml
 open HtmlPageClient
+open Lang
 
 let start _ = 
+  if (!Lang.lang <> "en" && !Lang.lang <> "pt") then
+    Lang.lang := "en";
   HtmlPageClient.changeLang();
   let examples = Dom_html.getElementById "examplesServer" in
   examples##.innerHTML := Js.string "";

@@ -32,6 +32,8 @@ module HtmlPageClient: sig
   val twoBoxes: unit -> unit
   val clearBox1: unit -> unit
   val clearBox2: unit -> unit
+  val fitBoxRegex: unit -> unit
+  val closeBoxRegex: unit -> unit
 
   val putCyAutomataButtons: unit -> unit
   val closeInfo: unit -> unit
@@ -170,6 +172,13 @@ let c = Dom_html.createA doc in
   c##.innerHTML := Js.string txt;
 c
 
+let a1 idtxt ref1 txt = 
+let c = Dom_html.createA doc in
+  c##.id := Js.string idtxt;
+  c##.href := Js.string ref1;
+  c##.innerHTML := Js.string txt;
+c
+
 let pre idtxt txt =
 let p = Dom_html.createPre doc in
   p##.id := Js.string idtxt;
@@ -194,11 +203,11 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let title = Dom_html.getElementById "mainTitle" in
       title##.innerHTML := Js.string "";
     if type1 = "finite automaton" then
-      title##.innerHTML := Js.string (Lang.defineMainTitle1 !Lang.lang)
+      title##.innerHTML := Js.string (Lang.i18nMainTitle1 ())
     else if type1 = "regular expression" then
-      title##.innerHTML := Js.string (Lang.defineMainTitle2 !Lang.lang)
+      title##.innerHTML := Js.string (Lang.i18nMainTitle2 ())
     else 
-      title##.innerHTML := Js.string (Lang.defineMainTitle3 !Lang.lang)
+      title##.innerHTML := Js.string (Lang.i18nMainTitle3 ())
 
   let disableButton buttonName =
     let buttonTo = Dom_html.getElementById buttonName in
@@ -259,10 +268,23 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       box2##.style##.width:= Js.string "49.5%";
       StateVariables.halfSize();
       Graphics.fit ()
+      
+  let fitBoxRegex () = 
+	let regExp = Dom_html.getElementById "regExp" in
+		regExp##.style##.height:= Js.string "5%";
+	let cy = Dom_html.getElementById "cy" in
+      cy##.style##.height:= Js.string "50vh"
+      
+  let closeBoxRegex () =
+	let regExp = Dom_html.getElementById "regExp" in
+		regExp##.style##.height:= Js.string "0%";
+	let cy = Dom_html.getElementById "cy" in
+      cy##.style##.height:= Js.string "60vh"
+		
 
   let closeButton () =
     let c = button1 "X" "closeLeft" "tooltip1" !Listeners.changeListener in             
-    let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.tooltipCloseLeft !Lang.lang) in
+    let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.i18nTooltipCloseLeft ()) in
       Dom.appendChild c tool;
     c
 
@@ -278,51 +300,51 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       Dom.appendChild buttonBox divButtons2;
     let di = Dom_html.getElementById "close" in
       Dom.appendChild di (closeButton());
-    let info = button1 (Lang.defineFormatting !Lang.lang) "formatting" "tooltip2" !Listeners.getCompleteAutomatonListener in 
+    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.getCompleteAutomatonListener in 
       Dom.appendChild di info;
-    let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.tooltipSpecification !Lang.lang) in
+    let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ()) in
       Dom.appendChild info tool;
     let divButtons1 = div "min" in
       Dom.appendChild buttonBox divButtons1;
-    let c = button1 (Lang.defineClean !Lang.lang) "clean" "tooltip3" !Listeners.cleanUselessListener in 
+    let c = button1 (Lang.i18nClean  ()) "clean" "tooltip3" !Listeners.cleanUselessListener in 
       Dom.appendChild divButtons1 c;
-      let tool = div2 "tooltipClean" "tooltiptext3" (Lang.tooltipClean !Lang.lang) in
+      let tool = div2 "tooltipClean" "tooltiptext3" (Lang.i18nTooltipClean ()) in
         Dom.appendChild c tool;
-    let de = button1 (Lang.defineDeterministic !Lang.lang) "deterministic" "tooltip3" !Listeners.getDeterministicListener in 
+    let de = button1 (Lang.i18nDeterministic  ()) "deterministic" "tooltip3" !Listeners.getDeterministicListener in 
       Dom.appendChild divButtons1 de;
-      let tool = div2 "tooltipDeterministic" "tooltiptext3" (Lang.tooltipDeterministic !Lang.lang) in
+      let tool = div2 "tooltipDeterministic" "tooltiptext3" (Lang.i18nTooltipDeterministic ()) in
         Dom.appendChild de tool;
-    let de = button1 (Lang.defineMinimize !Lang.lang) "minimize" "tooltip3" !Listeners.defineMinimizedListener in 
+    let de = button1 (Lang.i18nMinimize  ()) "minimize" "tooltip3" !Listeners.defineMinimizedListener in 
       Dom.appendChild divButtons1 de;
-      let tool = div2 "tooltipMinimize" "tooltiptext3" (Lang.tooltipMinimize !Lang.lang) in
+      let tool = div2 "tooltipMinimize" "tooltiptext3" (Lang.i18nTooltipMinimize ()) in
         Dom.appendChild de tool;
     let divButtons = div "prod" in
       Dom.appendChild buttonBox divButtons;
-    let b = button1 (Lang.defineProductive !Lang.lang) "productive" "tooltip3" !Listeners.paintAllProductivesListener in 
+    let b = button1 (Lang.i18nProductive  ()) "productive" "tooltip3" !Listeners.paintAllProductivesListener in 
       Dom.appendChild divButtons b;
-      let tool = div2 "tooltipProductive" "tooltiptext3" (Lang.tooltipProductive !Lang.lang) in
+      let tool = div2 "tooltipProductive" "tooltiptext3" (Lang.i18nTooltipProductive ()) in
         Dom.appendChild b tool;
-    let a = button1 (Lang.defineAccessible !Lang.lang) "accessible" "tooltip3" !Listeners.paintAllReachableListener in
+    let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" !Listeners.paintAllReachableListener in
       Dom.appendChild divButtons a;
-      let tool = div2 "tooltipAccessible" "tooltiptext3" (Lang.tooltipAccessible !Lang.lang) in
+      let tool = div2 "tooltipAccessible" "tooltiptext3" (Lang.i18nTooltipAccessible ()) in
         Dom.appendChild a tool;
-    let u = button1 (Lang.defineUseful !Lang.lang) "useful" "tooltip3" !Listeners.paintAllUsefulListener in
+    let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" !Listeners.paintAllUsefulListener in
       Dom.appendChild divButtons u;
-      let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.tooltipUseful !Lang.lang) in
+      let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ()) in
         Dom.appendChild u tool
 
   let putCy2Buttons () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in
       let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
         Dom.appendChild buttonBox test1;
-      let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.tooltipCloseRight !Lang.lang) in
+      let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
         Dom.appendChild test1 tool
 
   let closeInfo () =
     let buttonBox = Dom_html.getElementById "buttonBox1" in
       let test = button1 "X" "closeRight" "tooltip1" !Listeners.closeCompleteAutomatonListener in 
         Dom.appendChild buttonBox test;
-        let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.tooltipCloseRight !Lang.lang) in
+        let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
           Dom.appendChild test tool
     
   let putCyREButtons() =
@@ -331,9 +353,9 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let divButtons2 = div "close" in
       Dom.appendChild cy divButtons2;
         Dom.appendChild divButtons2 (closeButton());
-    let direction = button1 (Lang.defineDirection !Lang.lang) "changeDirection" "tooltip2" !Listeners.changeDirectionListener in 
+    let direction = button1 (Lang.i18nDirection ()) "changeDirection" "tooltip2" !Listeners.changeDirectionListener in 
       Dom.appendChild divButtons2 direction;
-    let tool = div2 "tooltipDirection" "tooltiptext2" (Lang.tooltipDirection !Lang.lang) in
+    let tool = div2 "tooltipDirection" "tooltiptext2" (Lang.i18nTooltipDirection ()) in
       Dom.appendChild direction tool
 
   let putTreeResult text =
@@ -344,44 +366,44 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let getDeterminim deter = 
     let infoBox = Dom_html.getElementById "infoBox" in
       if deter then 
-        let deterministic = span "isdeterministic" (Lang.defineIsDeterministic !Lang.lang) in 
+        let deterministic = span "isdeterministic" (Lang.i18nIsDeterministic ()) in 
           Dom.appendChild infoBox deterministic
       else 
-        let deterministic = span "isdeterministic" (Lang.defineNotDeterministic !Lang.lang) in 
+        let deterministic = span "isdeterministic" (Lang.i18nNotDeterministic ()) in 
           Dom.appendChild infoBox deterministic
     
   let getMinimism min = 
     let infoBox = Dom_html.getElementById "infoBox" in
       if min then 
-        let minimal = span "isminimal" (Lang.defineIsMinimal !Lang.lang) in 
+        let minimal = span "isminimal" (Lang.i18nIsMinimal ()) in 
           Dom.appendChild infoBox minimal 
       else 
-        let minimal = span "isminimal" (Lang.defineNotMinimal !Lang.lang) in 
+        let minimal = span "isminimal" (Lang.i18nNotMinimal ()) in 
           Dom.appendChild infoBox minimal
     
   let getHasUselessStates use uStates = 
     let infoBox = Dom_html.getElementById "infoBox" in
       if use then 
-        (let useful = span "areuseful" (Lang.defineNotUseless !Lang.lang) in
+        (let useful = span "areuseful" (Lang.i18nNotUseless ()) in
           Dom.appendChild infoBox useful)
       else 
         (let useless = Set.toList uStates in
           let number = List.length useless in 
-            let useful = (Lang.defineHas !Lang.lang) ^ (string_of_int number) ^ (Lang.defineUselessStates !Lang.lang) in 
+            let useful = (Lang.i18nHas ()) ^ (string_of_int number) ^ (Lang.i18nUselessStates ()) in 
               let use = span "areuseful" useful in
                 Dom.appendChild infoBox use)
 
   let getNumberStates nStates = 
     let number = string_of_int nStates in 
       let infoBox = Dom_html.getElementById "infoBox" in
-        let sentence = (Lang.defineNumberStates !Lang.lang) ^ number ^ ". " in 
+        let sentence = (Lang.i18nNumberStates ()) ^ number ^ ". " in 
           let sentence1 = span "numberstates" sentence in
             Dom.appendChild infoBox sentence1
     
   let getNumberTransitions nTransitions = 
     let number = string_of_int nTransitions in 
       let infoBox = Dom_html.getElementById "infoBox" in
-        let sentence = (Lang.defineNumberTransitions !Lang.lang) ^ number ^ ". " in 
+        let sentence = (Lang.i18nNumberTransitions ()) ^ number ^ ". " in 
           let sentence1 = span "numbertransitions" sentence in
             Dom.appendChild infoBox sentence1
     
@@ -406,7 +428,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let putWords listWords =
     putInnerHtml "textBox" "";
     let textBox = Dom_html.getElementById "textBox" in
-    let title = div1 "generateWords" (Lang.defineGenerateWords !Lang.lang) in 
+    let title = div1 "generateWords" (Lang.i18nGenerateWords ()) in 
       Dom.appendChild textBox title;
     let test = Set.toList listWords in 
       let string_of_word w = "' " ^ String.concat "" (List.map (String.make 1) w) ^ " '" in
@@ -427,12 +449,12 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   let addEnumTitle () =
     let textBox = Dom_html.getElementById "textBox" in
-      let en = h2 "enum" (Lang.defineEnumTitle !Lang.lang) in 
+      let en = h2 "enum" (Lang.i18nEnumTitle ()) in 
         Dom.appendChild textBox en
 
   let defineEnumProblem prob =
     let textBox = Dom_html.getElementById "textBox" in
-      let test = (Lang.defineProblem !Lang.lang) ^ prob in
+      let test = (Lang.i18nProblem ()) ^ prob in
         let en = div1 "prob" test in 
           Dom.appendChild textBox en;
     let resultBox = div "resultBox" in 
@@ -440,31 +462,31 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   let addAcceptedTitle () =
     let textBox = Dom_html.getElementById "textBox" in
-      let tac = div1 "accept" (Lang.defineAcceptedWords !Lang.lang) in 
+      let tac = div1 "accept" (Lang.i18nAcceptedWords ()) in 
         Dom.appendChild textBox tac;
       let ac = div "inside" in 
         Dom.appendChild textBox ac    
 
   let addNonAcceptTitle () =
     let textBox = Dom_html.getElementById "textBox" in
-      let twr = div1 "wrong" (Lang.defineNonAccepted !Lang.lang) in 
+      let twr = div1 "wrong" (Lang.i18nNonAccepted ()) in 
         Dom.appendChild textBox twr;
       let wr = div "outside" in 
         Dom.appendChild textBox wr
     
   let addEnumCheckButton () =
     let textBox = Dom_html.getElementById "textBox" in
-      let checkButton = button (Lang.defineVerify !Lang.lang) "enumVerify" !Listeners.checkExerciseListener in
+      let checkButton = button (Lang.i18nVerify ()) "enumVerify" !Listeners.checkExerciseListener in
         Dom.appendChild textBox checkButton
   
   let defineResult result =
     let resultBox = Dom_html.getElementById "resultBox" in
       resultBox##.innerHTML := Js.string "";
     if result then 
-      let res = div1 "right" (Lang.defineRight !Lang.lang) in
+      let res = div1 "right" (Lang.i18nRight ()) in
         Dom.appendChild resultBox res
     else
-      (let res = div1 "error" (Lang.defineWrong !Lang.lang) in 
+      (let res = div1 "error" (Lang.i18nWrong ()) in 
         Dom.appendChild resultBox res);
       putInnerHtml "inside" "";
       putInnerHtml "outside" ""
@@ -474,9 +496,9 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let en = div "treeButtons" in 
         Dom.appendChild textBox en;
       let buttonBox = Dom_html.getElementById "treeButtons" in 
-        let previous = button (Lang.definePrevious !Lang.lang) "previousTree" !Listeners.previousTreeListener in
+        let previous = button (Lang.i18nPrevious ()) "previousTree" !Listeners.previousTreeListener in
           Dom.appendChild buttonBox previous;
-        let next = button (Lang.defineNext !Lang.lang) "nextTree" !Listeners.nextTreeListener in
+        let next = button (Lang.i18nNext ()) "nextTree" !Listeners.nextTreeListener in
           Dom.appendChild buttonBox next
 
   let putTreeGoodDerivations text =
@@ -500,64 +522,64 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let cy = Dom_html.getElementById "buttonBox" in
       cy##.innerHTML := Js.string "";
         Dom.appendChild cy (closeButton());
-    putInnerHtml "mainTitle" (Lang.defineAboutTitle !Lang.lang);
+    putInnerHtml "mainTitle" (Lang.i18nAboutTitle ());
     let info = div "aboutBox" in 
       Dom.appendChild cy info;
     let aboutBox = Dom_html.getElementById "aboutBox" in
-      let subtitle = h2 "aboutSubtitle" (Lang.defineAboutSubtitle !Lang.lang) in
+      let subtitle = h2 "aboutSubtitle" (Lang.i18nAboutSubtitle ()) in
         Dom.appendChild aboutBox subtitle;
       let aboutTex = p "aboutText" "" in 
         Dom.appendChild aboutBox aboutTex;
-      let text = span "aboutText1" (Lang.defineAboutText1 !Lang.lang) in 
+      let text = span "aboutText1" (Lang.i18nAboutText1 ()) in 
         Dom.appendChild aboutTex text;
-      let text1 = a "http://nova-lincs.di.fct.unl.pt/" "NOVA-LINCS" in
+      let text1 = a "http://nova-lincs.di.fct.unl.pt/" (Lang.i18nNovaLincs ()) in
         Dom.appendChild aboutTex text1;
-      let text2 = span "aboutText2" (Lang.defineAboutText2 !Lang.lang) in 
+      let text2 = span "aboutText2" (Lang.i18nAboutText2 ()) in 
         Dom.appendChild aboutTex text2;
-      let text3 = a "https://release.di.ubi.pt/factor/index.html" "Factor" in
+      let text3 = a "https://release.di.ubi.pt/factor/index.html" (Lang.i18nFactor ()) in
         Dom.appendChild aboutTex text3;
-      let text = (Lang.defineAboutText16 !Lang.lang) ^ (Lang.defineAboutText17 !Lang.lang) ^ (Lang.defineAboutText3 !Lang.lang) in
+      let text = (Lang.i18nAboutText16 ()) ^ (Lang.i18nAboutText17 ()) ^ (Lang.i18nAboutText3 ()) in
       let text4 = span "aboutText3" text in
         Dom.appendChild aboutTex text4;
-      let text5 = a "https://tezos.com/" "Factor" in
+      let text5 = a1 "tezos" "https://tezos.com/" (Lang.i18nFooter ()) in 
         Dom.appendChild aboutTex text5;
-      let text6 = span "aboutText16" (Lang.defineAboutText16 !Lang.lang) in
+      let text6 = span "aboutText16" (Lang.i18nAboutText16 ()) in
         Dom.appendChild aboutTex text6;
-      let text7 = a "https://www.inria.fr/" (Lang.defineFooter1 !Lang.lang) in
+      let text7 = a1 "inria" "https://www.inria.fr/" (Lang.i18nFooter1  ()) in
         Dom.appendChild aboutTex text7;
-      let text8 = span "aboutText16" "." in
+      let text8 = span "aboutText20" ". " in
         Dom.appendChild aboutTex text8;
       let aboutTex1 = p "aboutText17" "" in 
         Dom.appendChild aboutBox aboutTex1;
-      let text9 = span "aboutText4" (Lang.defineAboutText4 !Lang.lang) in
+      let text9 = span "aboutText4" (Lang.i18nAboutText4 ()) in
         Dom.appendChild aboutTex text9;
-      let text10 = a "https://github.com/git-amd/OFLAT" "GitHub" in
+      let text10 = a "https://gitlab.com/releaselab/leaf/OFLAT" "GitLab" in
         Dom.appendChild aboutTex text10;
       let text11 = span "aboutText18" "." in
         Dom.appendChild aboutTex text11;
-      let sub = h2 "aboutSubtitle2" (Lang.defineAboutSubtitle2 !Lang.lang) in
+      let sub = h2 "aboutSubtitle2" (Lang.i18nAboutSubtitle2 ()) in
         Dom.appendChild aboutBox sub;
-      let text12 = p "aboutText5" (Lang.defineAboutText5 !Lang.lang) in 
+      let text12 = p "aboutText5" (Lang.i18nAboutText5 ()) in 
         Dom.appendChild aboutBox text12;
-      let text13 = p "aboutText6" (Lang.defineAboutText6 !Lang.lang) in 
+      let text13 = p "aboutText6" (Lang.i18nAboutText6 ()) in 
         Dom.appendChild aboutBox text13;
-      let text14 = pre "aboutText7" (Lang.defineAboutText7 !Lang.lang) in 
+      let text14 = pre "aboutText7" (Lang.i18nAboutText7 ()) in 
         Dom.appendChild aboutBox text14;
-      let text15 = p "aboutText8" (Lang.defineAboutText8 !Lang.lang) in 
+      let text15 = p "aboutText8" (Lang.i18nAboutText8 ()) in 
         Dom.appendChild aboutBox text15;
-      let text16 = pre "aboutText9" (Lang.defineAboutText9 !Lang.lang) in 
+      let text16 = pre "aboutText9" (Lang.i18nAboutText9 ()) in 
         Dom.appendChild aboutBox text16;
-      let text17 = p "aboutText10" (Lang.defineAboutText10 !Lang.lang) in 
+      let text17 = p "aboutText10" (Lang.i18nAboutText10 ()) in 
         Dom.appendChild aboutBox text17;
-      let text18 = pre "aboutText11" (Lang.defineAboutText11 !Lang.lang) in 
+      let text18 = pre "aboutText11" (Lang.i18nAboutText11 ()) in 
         Dom.appendChild aboutBox text18;
-      let text19 = p "aboutText12" (Lang.defineAboutText12 !Lang.lang) in 
+      let text19 = p "aboutText12" (Lang.i18nAboutText12 ()) in 
         Dom.appendChild aboutBox text19;
-      let text20 = p "aboutText13" (Lang.defineAboutText13 !Lang.lang) in 
+      let text20 = p "aboutText13" (Lang.i18nAboutText13 ()) in 
         Dom.appendChild aboutBox text20;
-      let text21 = p "aboutText14" (Lang.defineAboutText14 !Lang.lang) in 
+      let text21 = p "aboutText14" (Lang.i18nAboutText14 ()) in 
         Dom.appendChild aboutBox text21;
-      let text22 = p "aboutText15" (Lang.defineAboutText15 !Lang.lang) in 
+      let text22 = p "aboutText15" (Lang.i18nAboutText15 ()) in 
         Dom.appendChild aboutBox text22
 
     let feedback () = 
@@ -568,90 +590,96 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let cy = Dom_html.getElementById "buttonBox" in
         cy##.innerHTML := Js.string "";
           Dom.appendChild cy (closeButton());
-      putInnerHtml "mainTitle" (Lang.defineFeedbackTitle !Lang.lang);
-      let test1 = div (Lang.defineFeedbackTitle !Lang.lang) in
+      putInnerHtml "mainTitle" (Lang.i18nFeedbackTitle ());
+      let test1 = div (Lang.i18nFeedbackTitle ()) in
         Dom.appendChild cy test1;
       let text = Dom_html.getElementById "Feedback" in
-        let text1 = p "feedbackText" (Lang.defineFeedbackText !Lang.lang) in
+        let text1 = p "feedbackText" (Lang.i18nFeedbackText ()) in
           Dom.appendChild text text1;
         let spanBox = p "feedbackText1" "" in
           Dom.appendChild text spanBox;
         let spanBox1 = Dom_html.getElementById "feedbackText1" in
-        let span1 = span "feedbackText2" (Lang.defineFeedbackText2 !Lang.lang) in
+        let span1 = span "feedbackText2" (Lang.i18nFeedbackText2 ()) in
           Dom.appendChild spanBox1 span1;
         let link = a "mailto:rp.macedo@campus.fct.unl.pt" "Rita Macedo" in
           Dom.appendChild spanBox1 link;
         let span2 = span "feedbackText3" "." in
           Dom.appendChild spanBox1 span2;
-        let text3 = p "feedbackThankYou" (Lang.defineFeedbackThankYou !Lang.lang) in
+        let text3 = p "feedbackThankYou" (Lang.i18nFeedbackThankYou ()) in
           Dom.appendChild text text3
     
   let changeLang () =
     Graphics.changeLang !Lang.lang;
-    putInnerHtml "title" (Lang.defineTitle !Lang.lang);
-    putInnerHtml "version" (Lang.defineVersion !Lang.lang);
-    putInnerHtml "define" (Lang.defineDefine !Lang.lang);
-    putInnerHtml "startGraph" (Lang.defineStartGraph !Lang.lang);
-    putInnerHtml "fitGraph" (Lang.defineFitGraph !Lang.lang);
-    putInnerHtml "generate" (Lang.defineGenerate !Lang.lang);
-    putInnerHtml "testing" (Lang.defineTesting !Lang.lang);
-    putInnerHtml "step" (Lang.defineStep !Lang.lang);
-    putInnerHtml "start" (Lang.defineStart !Lang.lang);
-    putInnerHtml "clearAuto" (Lang.defineClearAuto !Lang.lang);
+    putInnerHtml "title" (Lang.i18nTitle ());
+    putInnerHtml "version" (Lang.i18nVersion ());
+    putInnerHtml "define" (Lang.i18nDefine ());
+    putInnerHtml "startGraph" (Lang.i18nStartGraph ());
+    putInnerHtml "fitGraph" (Lang.i18nFitGraph ());
+    putInnerHtml "generate" (Lang.i18nGenerate ());
+    putInnerHtml "testing" (Lang.i18nTesting ());
+    putInnerHtml "step" (Lang.i18nStep ());
+    putInnerHtml "start" (Lang.i18nStart ());
+    putInnerHtml "clearAuto" (Lang.i18nClearAuto ());
         
-    putInnerHtml "selectRegex" (Lang.defineSelectRegex !Lang.lang);
-    putInnerHtml "selectAutomaton" (Lang.defineSelectAutomaton !Lang.lang);
-    putInnerHtml "selectConv" (Lang.defineSelectConv !Lang.lang);
+    putInnerHtml "selectRegex" (Lang.i18nSelectRegex ());
+    putInnerHtml "selectAutomaton" (Lang.i18nSelectAutomaton ());
+    putInnerHtml "selectConv" (Lang.i18nSelectConv ());
 
-    putInnerHtml "importTitle" (Lang.defineImportTitle !Lang.lang);
-    putInnerHtml "server" (Lang.defineServer !Lang.lang);     
+    putInnerHtml "importTitle" (Lang.i18nImportTitle ());
+    putInnerHtml "server" (Lang.i18nServer ());     
 
-    putInnerHtml "selectedL" (Lang.defineSelectedL !Lang.lang);   
-    putInnerHtml "selectPT" (Lang.defineSelectPT !Lang.lang);
-    putInnerHtml "selectEN" (Lang.defineSelectEN !Lang.lang);
+    putInnerHtml "selectedL" (Lang.i18nSelectedL ());   
+    putInnerHtml "selectPT" (Lang.i18nSelectPT ());
+    putInnerHtml "selectEN" (Lang.i18nSelectEN ());
 
-    putInnerHtml "about" (Lang.defineAbout !Lang.lang);
-    putInnerHtml "feedback" (Lang.defineFeedback !Lang.lang);
+    putInnerHtml "about" (Lang.i18nAbout ());
+    putInnerHtml "feedback" (Lang.i18nFeedback ());
         
-    putInnerHtml "developed" (Lang.defineDeveloped !Lang.lang);
-    putInnerHtml "project" (Lang.defineProject !Lang.lang);
-    putInnerHtml "financing" (Lang.defineFinancing !Lang.lang);
-    putInnerHtml "and" (Lang.defineAboutText16 !Lang.lang);
+    putInnerHtml "developed" (Lang.i18nDeveloped ());
+    putInnerHtml "footerButton0" (Lang.i18nNovaLincs () );
+    putInnerHtml "project" (Lang.i18nProject ());
+    putInnerHtml "footerButton3" (Lang.i18nFactor ());
+    putInnerHtml "and" (Lang.i18nAnd ());
+    putInnerHtml "leaf" (Lang.i18nLeafs ());
+    putInnerHtml "financing" (Lang.i18nFinancing ());
+    putInnerHtml "footerButton1" (Lang.i18nFooter ());
+    putInnerHtml "and1" (Lang.i18nAnd ());
+    putInnerHtml "footerButton2" (Lang.i18nFooter1 ());
 
     if (StateVariables.getCy1Type() = StateVariables.getAutomatonType()) then
-      (putInnerHtml "tooltipCloseLeft" (Lang.tooltipCloseLeft !Lang.lang);
-      putInnerHtmlButtons "formatting" (Lang.defineFormatting !Lang.lang) "tooltipSpecification" "tooltiptext2" (Lang.tooltipSpecification !Lang.lang);
-      putInnerHtmlButtons "clean" (Lang.defineClean !Lang.lang) "tooltipClean" "tooltiptext3" (Lang.tooltipClean !Lang.lang);
-      putInnerHtmlButtons "deterministic" (Lang.defineDeterministic !Lang.lang) "tooltipDeterministic" "tooltiptext3" (Lang.tooltipDeterministic !Lang.lang);
-      putInnerHtmlButtons "minimize" (Lang.defineMinimize !Lang.lang) "tooltipMinimize" "tooltiptext3" (Lang.tooltipMinimize !Lang.lang);
-      putInnerHtmlButtons "productive" (Lang.defineProductive !Lang.lang) "tooltipProductive" "tooltiptext3" (Lang.tooltipProductive !Lang.lang);
-      putInnerHtmlButtons "accessible" (Lang.defineAccessible !Lang.lang) "tooltipAccessible" "tooltiptext3" (Lang.tooltipAccessible !Lang.lang);
-      putInnerHtmlButtons "useful" (Lang.defineUseful !Lang.lang) "tooltipUseful" "tooltiptext3" (Lang.tooltipUseful !Lang.lang);
+      (putInnerHtml "tooltipCloseLeft" (Lang.i18nTooltipCloseLeft ());
+      putInnerHtmlButtons "formatting" (Lang.i18nFormatting ()) "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ());
+      putInnerHtmlButtons "clean" (Lang.i18nClean ()) "tooltipClean" "tooltiptext3" (Lang.i18nTooltipClean ());
+      putInnerHtmlButtons "deterministic" (Lang.i18nDeterministic ()) "tooltipDeterministic" "tooltiptext3" (Lang.i18nTooltipDeterministic ());
+      putInnerHtmlButtons "minimize" (Lang.i18nMinimize ()) "tooltipMinimize" "tooltiptext3" (Lang.i18nTooltipMinimize ());
+      putInnerHtmlButtons "productive" (Lang.i18nProductive ()) "tooltipProductive" "tooltiptext3" (Lang.i18nTooltipProductive ());
+      putInnerHtmlButtons "accessible" (Lang.i18nAccessible ()) "tooltipAccessible" "tooltiptext3" (Lang.i18nTooltipAccessible ());
+      putInnerHtmlButtons "useful" (Lang.i18nUseful ()) "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ());
       putInnerHtml "infoBox" "";
-      putInnerHtml "mainTitle" (Lang.defineMainTitle1 !Lang.lang);
+      putInnerHtml "mainTitle" (Lang.i18nMainTitle1 ());
       !Listeners.defineInformationBoxListener());
 
     if (StateVariables.getCy1Type() = StateVariables.getRegexType()) then
-      (putInnerHtml "tooltipCloseLeft" (Lang.tooltipCloseLeft !Lang.lang);
-      putInnerHtmlButtons "changeDirection" (Lang.defineDirection !Lang.lang) "tooltipDirection" "tooltiptext2" (Lang.tooltipDirection !Lang.lang);
-      putInnerHtml "mainTitle" (Lang.defineMainTitle2 !Lang.lang));
+      (putInnerHtml "tooltipCloseLeft" (Lang.i18nTooltipCloseLeft ());
+      putInnerHtmlButtons "changeDirection" (Lang.i18nDirection ()) "tooltipDirection" "tooltiptext2" (Lang.i18nTooltipDirection ());
+      putInnerHtml "mainTitle" (Lang.i18nMainTitle2 ()));
 
     if (StateVariables.getCy2Type() = StateVariables.getEnumerationType()) then
-      (putInnerHtml "enumVerify" (Lang.defineVerify !Lang.lang);
+      (putInnerHtml "enumVerify" (Lang.i18nVerify ());
       let prob = (StateVariables.returnEnum())#representation.problem in
-        let prob1 = (Lang.defineProblem !Lang.lang) ^ prob in
+        let prob1 = (Lang.i18nProblem ()) ^ prob in
         putInnerHtml "prob" prob1;
-      putInnerHtml "enum" (Lang.defineEnumTitle !Lang.lang);
-      putInnerHtml "accept" (Lang.defineAcceptedWords !Lang.lang);
-      putInnerHtml "wrong" (Lang.defineNonAccepted !Lang.lang);
-      putInnerHtml "right" (Lang.defineRight !Lang.lang);
-      putInnerHtml "error" (Lang.defineWrong !Lang.lang);
-      putInnerHtml "mainTitle" (Lang.defineMainTitle3 !Lang.lang);
+      putInnerHtml "enum" (Lang.i18nEnumTitle ());
+      putInnerHtml "accept" (Lang.i18nAcceptedWords ());
+      putInnerHtml "wrong" (Lang.i18nNonAccepted ());
+      putInnerHtml "right" (Lang.i18nRight ());
+      putInnerHtml "error" (Lang.i18nWrong ());
+      putInnerHtml "mainTitle" (Lang.i18nMainTitle3 ());
       );
 
     if (StateVariables.getCy2Type() = StateVariables.getInfoType()) then
-      (putInnerHtml "generateWords" (Lang.defineGenerateWords !Lang.lang);
-      putInnerHtml "tooltipCloseRight" (Lang.tooltipCloseRight !Lang.lang);
+      (putInnerHtml "generateWords" (Lang.i18nGenerateWords ());
+      putInnerHtml "tooltipCloseRight" (Lang.i18nTooltipCloseRight ());
       );
 
     if (StateVariables.getCy2Type() = StateVariables.getVerifyType()) then
@@ -659,35 +687,39 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       !Listeners.resultCountListener ();
       !Listeners.defineNumberTreesListener ();
       defineTreeButtons ();
-      putInnerHtml "tooltipCloseRight" (Lang.tooltipCloseRight !Lang.lang);
+      putInnerHtml "tooltipCloseRight" (Lang.i18nTooltipCloseRight ());
       );
 
       if (StateVariables.getCy1Type() = StateVariables.getFeedbackType()) then
-      (putInnerHtml "mainTitle" (Lang.defineFeedbackTitle !Lang.lang);
-       putInnerHtml "feedbackText" (Lang.defineFeedbackText !Lang.lang);
-       putInnerHtml "feedbackText2" (Lang.defineFeedbackText2 !Lang.lang);
-       putInnerHtml "feedbackThankYou" (Lang.defineFeedbackThankYou !Lang.lang);
+      (putInnerHtml "mainTitle" (Lang.i18nFeedbackTitle ());
+       putInnerHtml "feedbackText" (Lang.i18nFeedbackText ());
+       putInnerHtml "feedbackText2" (Lang.i18nFeedbackText2 ());
+       putInnerHtml "feedbackThankYou" (Lang.i18nFeedbackThankYou ());
       );
 
    if (StateVariables.getCy1Type() = StateVariables.getInfoType ()) then
-       (putInnerHtml "mainTitle" (Lang.defineAboutTitle !Lang.lang);
-        putInnerHtml "aboutSubtitle" (Lang.defineAboutSubtitle !Lang.lang);
-        putInnerHtml "aboutSubtitle2" (Lang.defineAboutSubtitle2 !Lang.lang);
-        putInnerHtml "aboutText1" (Lang.defineAboutText1 !Lang.lang);
-        putInnerHtml "aboutText2" (Lang.defineAboutText2 !Lang.lang);
-        putInnerHtml "aboutText3" (Lang.defineAboutText3 !Lang.lang);
-        putInnerHtml "aboutText4" (Lang.defineAboutText4 !Lang.lang);
-        putInnerHtml "aboutText5" (Lang.defineAboutText5 !Lang.lang);
-        putInnerHtml "aboutText6" (Lang.defineAboutText6 !Lang.lang);
-        putInnerHtml "aboutText7" (Lang.defineAboutText7 !Lang.lang);
-        putInnerHtml "aboutText8" (Lang.defineAboutText8 !Lang.lang);
-        putInnerHtml "aboutText9" (Lang.defineAboutText9 !Lang.lang);
-        putInnerHtml "aboutText10" (Lang.defineAboutText10 !Lang.lang);
-        putInnerHtml "aboutText11" (Lang.defineAboutText11 !Lang.lang);
-        putInnerHtml "aboutText12" (Lang.defineAboutText12 !Lang.lang);
-        putInnerHtml "aboutText13" (Lang.defineAboutText13 !Lang.lang);
-        putInnerHtml "aboutText14" (Lang.defineAboutText14 !Lang.lang);
-        putInnerHtml "aboutText15" (Lang.defineAboutText15 !Lang.lang);
+       (putInnerHtml "mainTitle" (Lang.i18nAboutTitle ());
+        putInnerHtml "aboutSubtitle" (Lang.i18nAboutSubtitle ());
+        putInnerHtml "aboutSubtitle2" (Lang.i18nAboutSubtitle2 ());
+        putInnerHtml "aboutText1" (Lang.i18nAboutText1 ());
+        putInnerHtml "aboutText2" (Lang.i18nAboutText2 ());
+        putInnerHtml "aboutText3" ((Lang.i18nAboutText16 ()) ^ (Lang.i18nAboutText17 ()) ^ (Lang.i18nAboutText3 ()));
+        putInnerHtml "aboutText4" (Lang.i18nAboutText4 ());
+        putInnerHtml "aboutText5" (Lang.i18nAboutText5 ());
+        putInnerHtml "aboutText6" (Lang.i18nAboutText6 ());
+        putInnerHtml "aboutText7" (Lang.i18nAboutText7 ());
+        putInnerHtml "aboutText8" (Lang.i18nAboutText8 ());
+        putInnerHtml "aboutText9" (Lang.i18nAboutText9 ());
+        putInnerHtml "aboutText10" (Lang.i18nAboutText10 ());
+        putInnerHtml "aboutText11" (Lang.i18nAboutText11 ());
+        putInnerHtml "aboutText12" (Lang.i18nAboutText12 ());
+        putInnerHtml "aboutText13" (Lang.i18nAboutText13 ());
+        putInnerHtml "aboutText14" (Lang.i18nAboutText14 ());
+        putInnerHtml "aboutText15" (Lang.i18nAboutText15 ());
+        putInnerHtml "aboutText16" (Lang.i18nAboutText16 ());
+        putInnerHtml "tezos" (Lang.i18nFooter ());
+		putInnerHtml "inria" (Lang.i18nFooter1 ());
+        
        )
 
 end 

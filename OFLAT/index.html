@@ -33,6 +33,10 @@
   </head>
   <body>
     <script>
+      screen.addEventListener("orientationchange", function () {
+        screen.lockOrientation('landscape');
+      });
+
       function myFunction() {
         var x = document.getElementById("selectConversion");
         var y = x.selectedIndex;
@@ -61,7 +65,7 @@
       </script>
 
     <div class="sidenav">
-      <div>
+      <div id="oflat">
         <h2 id="title">OFLAT</h2>
         <p id="version">Version 1.3</p>
       </div>
@@ -151,15 +155,18 @@
         <div id="cy2"></div>
       </div>
     </div>
-  </div>
-  <footer class="footer">
+    <footer class="footer">
     <span id="developed"></span>
     <a id="footerButton0" href="https://nova-lincs.di.fct.unl.pt/">NOVA-LINCS</a>
     <span id="project"></span>
-    <a id="footerButton0" href="https://release.di.ubi.pt/factor/index.html">Factor</a>
-    <span id="financing"></span>
-    <a id="footerButton0" href="https://tezos.com/">Tezos</a>
+    <a id="footerButton3" href="https://release.di.ubi.pt/factor/index.html">Factor</a>
     <span id="and"></span>
-    <a id="footerButton0" href="https://www.inria.fr/en">INRIA Foundation</a></footer>
+    <span id="leaf"></span>
+    <span id="financing"></span>
+    <a id="footerButton1" href="https://tezos.com/">Tezos Foundation</a>
+    <span id="and1"></span>
+    <a id="footerButton2" href="https://www.inria.fr/en">INRIA Foundation</a></footer>
+  </div>
+  
   </body>
 </html>

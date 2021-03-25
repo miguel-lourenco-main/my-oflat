@@ -65,6 +65,7 @@ module JSCallingOCaml =
               method cleanAuto =
                 let element = Dom_html.getElementById "regExp" in
                   element##.innerHTML := Js.string "";
+                 HtmlPageClient.closeBoxRegex ();
                   Graphics.resetStyle ()
 
               method selectConversions n =
@@ -96,51 +97,51 @@ module JSCallingOCaml =
 
               method tooltipRegex =
                 let textBox = Dom_html.getElementById "tooltipDefine" in
-                textBox##.innerHTML := Js.string (Lang.tooltipDefine !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipDefine ())
               
               method tooltipStartGraph =
                 let textBox = Dom_html.getElementById "tooltipStartGraph" in
-                textBox##.innerHTML := Js.string (Lang.tooltipStartGraph !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipStartGraph ())
               
               method tooltipFitGraph =
                 let textBox = Dom_html.getElementById "tooltipFitGraph" in
-                textBox##.innerHTML := Js.string (Lang.tooltipFitGraph !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipFitGraph ())
 
               method tooltipGenerate =
                 let textBox = Dom_html.getElementById "tooltipGenerate" in
-                textBox##.innerHTML := Js.string (Lang.tooltipGenerate !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipGenerate ())
               
               method tooltipComplete =
                 let textBox = Dom_html.getElementById "tooltipComplete" in
-                textBox##.innerHTML := Js.string (Lang.tooltipComplete !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipComplete ())
               
               method tooltipStep =
                 let textBox = Dom_html.getElementById "tooltipStep" in
-                textBox##.innerHTML := Js.string (Lang.tooltipStep !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipStep ())
 
               method tooltipClear =
                 let textBox = Dom_html.getElementById "tooltipClear" in
-                textBox##.innerHTML := Js.string (Lang.tooltipClear !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipClear ())
 
               method tooltipConvert = 
                 let textBox = Dom_html.getElementById "tooltipConvert" in
-                textBox##.innerHTML := Js.string (Lang.tooltipConvert !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipConvert ())
 
               method tooltipFile = 
                 let textBox = Dom_html.getElementById "tooltipFile" in
-                textBox##.innerHTML := Js.string (Lang.tooltipFile !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipFile ())
 
               method tooltipAbout =
                 let textBox = Dom_html.getElementById "tooltipAbout" in
-                textBox##.innerHTML := Js.string (Lang.tooltipAbout !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipAbout ())
 
               method tooltipFeedback =
                 let textBox = Dom_html.getElementById "tooltipFeedback" in
-                textBox##.innerHTML := Js.string (Lang.tooltipFeedback !Lang.lang)
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipFeedback ())
 
               method tooltipLang =
               let textBox = Dom_html.getElementById "tooltipLang" in
-              textBox##.innerHTML := Js.string (Lang.tooltipLang !Lang.lang)
+              textBox##.innerHTML := Js.string (Lang.i18nTooltipLang ())
     
               method m3 n =
                 let name = Js.to_string n in

@@ -257,7 +257,7 @@ struct
                  Graphics.paintNode state wrongFinalState))
           else 
             (Graphics.paintNode state wrongFinalState;
-            JS.alertStr (Lang.defineAlertNoTransitions !Lang.lang))
+            JS.alertStr (Lang.i18nAlertNoTransitions ()))
             
 
       method paintStates length states alphExists = 
@@ -296,7 +296,7 @@ struct
                   
       method next =
         if isOver then
-          (JS.alertStr (Lang.defineAlertNoMoreStates !Lang.lang))
+          (JS.alertStr (Lang.i18nAlertNoMoreStates ()))
         else 
         (position <- position + 1;
         let letter = List.nth !sentence (position-1) in 
@@ -315,7 +315,7 @@ struct
       method back =
         position <- position - 1;
         if position < 0 then
-          (position <- 0; JS.alertStr (Lang.defineAlertArrivedInitial !Lang.lang))
+          (position <- 0; JS.alertStr (Lang.i18nAlertArrivedInitial ()))
         else 
           (self#paintStates ((List.length !sentence) - position) (Array.get steps position) (Set.belongs (List.nth !sentence (position)) self#representation.alphabet); self#changeSentence())
 
