@@ -39,6 +39,8 @@ function textRemove () {
     return 'Remove'
   } else if (language == "pt") {
     return 'Remover'
+  } else if (language == "fr") {
+    return 'Supprimer'
   } else {
     return 'Remove'
   }
@@ -49,6 +51,8 @@ function textAdd () {
     return 'Add state'
   } else if (language == "pt") {
     return 'Adicionar estado'
+  } else if (language == "fr") {
+    return 'Ajouter un état'
   } else {
     return 'Add state'
   }
@@ -59,6 +63,8 @@ function textAddInitial () {
     return 'Add initial state'
   } else if (language == "pt") {
     return 'Adicionar estado inicial'
+  } else if (language == "fr") {
+    return 'Ajouter un état initial'
   } else {
     return 'Add initial state'
   }
@@ -69,6 +75,8 @@ function textAddFinal () {
     return 'Add final state'
   } else if (language == "pt") {
     return 'Adicionar estado final'
+  } else if (language == "fr") {
+    return "Ajouter l'état final"
   } else {
     return 'Add final state'
   }
@@ -79,6 +87,8 @@ function textAddTransition () {
     return 'Add transition'
   } else if (language == "pt") {
     return 'Adicionar transição'
+  } else if (language == "fr") {
+    return "Ajouter une transition"
   } else {
     return 'Add transition'
   }
@@ -89,6 +99,8 @@ function textTurnFinal () {
     return 'Make final'
   } else if (language == "pt") {
     return 'Tornar final'
+  } else if (language == "fr") {
+    return "Rendre définitif"
   } else {
     return 'Make final'
   }
@@ -99,6 +111,8 @@ function textRemoveFinal () {
     return 'Remove final'
   } else if (language == "pt") {
     return 'Remover final'
+  } else if (language == "fr") {
+    return "Supprimer la finale"
   } else {
     return 'Remove final'
   }
@@ -109,6 +123,8 @@ function textTurnInitial () {
     return 'Make initial'
   } else if (language == "pt") {
     return 'Tornar inicial'
+  } else if (language == "fr") {
+    return "Faire initiale"
   } else {
     return 'Make initial'
   }
@@ -119,6 +135,8 @@ function textEnterState () {
     return 'Please enter the state name'
   } else if (language == "pt") {
     return 'Por favor indique o nome do estado'
+  } else if (language == "fr") {
+    return "Veuillez saisir le nom de l'état"
   } else {
     return 'Please enter the state name'
   }
@@ -129,6 +147,8 @@ function textEnterStartState () {
     return 'Please enter the start state'
   } else if (language == "pt") {
     return 'Por favor indique o nome do estado de partida'
+  } else if (language == "fr") {
+    return "Veuillez saisir l'état de départ"
   } else {
     return 'Please enter the start state'
   }
@@ -139,6 +159,8 @@ function textEnterTransition () {
     return 'Please enter the transition symbol'
   } else if (language == "pt") {
     return 'Por favor indique o simbolo da transição'
+  } else if (language == "fr") {
+    return "Veuillez saisir le symbole de transition"
   } else {
     return 'Please enter the transition symbol'
   }
@@ -149,6 +171,8 @@ function textEnterEndState () {
     return 'Please enter the end state'
   } else if (language == "pt") {
     return 'Por favor indique o estado de chegada'
+  } else if (language == "fr") {
+    return "Veuillez saisir l'état final"
   } else {
     return 'Please enter the end state'
   }
@@ -159,6 +183,8 @@ function textMaximumSize () {
     return 'Please enter the maximum size for the words'
   } else if (language == "pt") {
     return 'Por favor indique o tamanho máximo para as palavras'
+  } else if (language == "fr") {
+    return "Veuillez saisir la taille maximale des mots"
   } else {
     return 'Please enter the maximum size for the words'
   }
@@ -169,6 +195,8 @@ function textRegex () {
     return 'Please enter the regular expression'
   } else if (language == "pt") {
     return 'Por favor indique a expressão regular'
+  } else if (language == "fr") {
+    return "Veuillez saisir l'expression régulière"
   } else {
     return 'Please enter the regular expression'
   }
@@ -179,8 +207,22 @@ function textWord () {
     return 'Please enter the word to test'
   } else if (language == "pt") {
     return 'Por favor indique a palavra para testar'
+  } else if (language == "fr") {
+    return "Veuillez saisir le mot à tester"
   } else {
     return 'Please enter the word to test'
+  }
+}
+
+function whichTransition () {
+  if (language == "en") {
+    return 'Which of the symbols do you want to delete?'
+  } else if (language == "pt") {
+    return 'Qual dos simbolos quer apagar?'
+  } else if (language == "fr") {
+    return "Lequel des symboles souhaitez-vous supprimer?"
+  } else {
+    return 'Which of the symbols do you want to delete?'
   }
 }
 
@@ -1050,7 +1092,7 @@ function startStep() {
 }
 
 function erase (nome1, nome2) {
-  var person = prompt("Qual dos simbolos quer apagar?", "a");
+  var person = prompt( whichTransition(), "a");
   jscode.m8 (nome1, nome2, person);
 }
 
