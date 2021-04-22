@@ -631,6 +631,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     putInnerHtml "selectedL" (Lang.i18nSelectedL ());   
     putInnerHtml "selectPT" (Lang.i18nSelectPT ());
     putInnerHtml "selectEN" (Lang.i18nSelectEN ());
+    putInnerHtml "selectFR" (Lang.i18nSelectFR ());
 
     putInnerHtml "about" (Lang.i18nAbout ());
     putInnerHtml "feedback" (Lang.i18nFeedback ());

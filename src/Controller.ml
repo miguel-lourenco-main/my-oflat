@@ -170,7 +170,7 @@ end
       HtmlPageClient.defineRE test;
       let test1 = func ((StateVariables.returnRe())#representation) in 
       let text = (Js.string test1) in
-      Graphics.startGraph2(text)
+      Graphics.startGraph2(text)  
 
     let addNode node =
       if StateVariables.getCy1Type() = StateVariables.getAutomatonType() then
@@ -258,7 +258,7 @@ end
         (StateVariables.changeAutomata ((StateVariables.returnAutomata())#removeFinal node);
         Graphics.removeFinal (node))
       else
-        (JS.alertStr (Lang.i18nAlertAlreadyFinal ())); 
+        (JS.alertStr (Lang.i18nAlertNonFinal ())); 
       !Listeners.defineInformationBoxListener()
       )
 
@@ -406,7 +406,6 @@ end
       fun () -> HtmlPageClient.oneBox ();
                 StateVariables.cleanCy2Type ();
                 Graphics.fit();;
-
 
     let getWords v = 
       StateVariables.changeCy2ToInfo ();
@@ -580,12 +579,12 @@ end
           element##.innerHTML := Js.string "");;
 
 
-          let printErrors () =
-            let errors = (StateVariables.returnAutomata())#errors in
-            if errors = [] then 
-            ()
-            else 
-              JS.alertStr (String.concat "\n" errors)
+    let printErrors () =
+      let errors = (StateVariables.returnAutomata())#errors in
+        if errors = [] then 
+          ()
+        else 
+          JS.alertStr (String.concat "\n" errors)
 
   let feedback () =
     HtmlPageClient.oneBox ();

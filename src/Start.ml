@@ -25,7 +25,7 @@ open HtmlPageClient
 open Lang
 
 let start _ = 
-  if (!Lang.lang <> "en" && !Lang.lang <> "pt") then
+  if (!Lang.lang <> "en" && !Lang.lang <> "pt" && !Lang.lang <> "fr") then
     Lang.lang := "en";
   HtmlPageClient.changeLang();
   let examples = Dom_html.getElementById "examplesServer" in

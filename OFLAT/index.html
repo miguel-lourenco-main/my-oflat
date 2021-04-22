@@ -30,9 +30,11 @@
     <script src="OFLAT.js"></script>
     <script src="GraphLibrary.js"></script>
     <link rel="stylesheet" href="Formatting.css">
+    <link rel="manifest" href="manifest.json">
   </head>
   <body>
     <script>
+      
       screen.addEventListener("orientationchange", function () {
         screen.lockOrientation('landscape');
       });
@@ -134,6 +136,7 @@
           <option value="selectedL" id="selectedL" selected></option>
           <option value="selectPT" id="selectPT"></option>
           <option value="selectEN" id="selectEN"></option>
+          <option value="selectFR" id="selectFR"></option>
         </select>
         <div id = "tooltipLang" class = "tooltiptext4"></div>
       </div>

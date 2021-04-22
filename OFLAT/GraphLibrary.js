@@ -492,7 +492,6 @@ function start () {
           var name = ele.source().id();
           var name2 = ele.target().id();
           var s = ele.data('symbol');
-          alert (s);
           jscode.m8 (name, name2, s);
         }
       }
@@ -1048,6 +1047,11 @@ function complete() {
 function startStep() {
   var person = prompt(textWord (), "ab");
   jscode.m14 (person);
+}
+
+function erase (nome1, nome2) {
+  var person = prompt("Qual dos simbolos quer apagar?", "a");
+  jscode.m8 (nome1, nome2, person);
 }
 
 /* ------- Not Used ---------- */

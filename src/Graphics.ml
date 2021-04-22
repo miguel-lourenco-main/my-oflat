@@ -116,5 +116,8 @@ struct
   let changeLang name =
     JS.exec ("changeLanguage('" ^ name ^ "')")
 
+  let erase (nString, nString1) =   
+    JS.exec ("erase('" ^ nString ^ "', '" ^ nString1 ^ "')")
+
 end
 

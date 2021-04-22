@@ -27,6 +27,14 @@ open HtmlPageClient
 open Lang
 open Listeners
 open RegularExpressionGraphics
+open JS
+
+let explode s =
+  let rec exp i l =
+    if i < 0 then l 
+    else if s.[i] == ',' || s.[i] == ' ' then (exp (i - 1) (l))
+    else (exp (i - 1) (s.[i] :: l)) in
+  exp (String.length s - 1) []   
 
 module JSCallingOCaml =
       struct
@@ -82,6 +90,9 @@ module JSCallingOCaml =
                 else 
                   (if n = 2 then
                     (Lang.set_language (Js.string "en");
+                    HtmlPageClient.changeLang()) else
+                    if n = 3 then 
+                    (Lang.set_language (Js.string "fr");
                     HtmlPageClient.changeLang()))
 
               method readFromFile n =
@@ -164,14 +175,17 @@ module JSCallingOCaml =
                 let name2 = Js.to_string node2 in
                 let s = Js.to_string symbol in
                   let c4 = String.get s 0 in
-                Controller.createTransition (name1, c4, name2)
+                Controller.createTransition (name1, c4, name2)           
               
                 method m8 node1 node2 symb = 
                 let name1 = Js.to_string node1 in
                 let name2 = Js.to_string node2 in
                 let s = Js.to_string symb in
-                  let c4 = String.get s 0 in
-                Controller.eliminateTransition (name1, c4, name2)
+                  if String.length s > 1 then
+                    Graphics.erase (name1, name2)
+                  else 
+                  (let c4 = String.get s 0 in
+                  Controller.eliminateTransition (name1, c4, name2))
 
                 method m10 number =
                   let numb = Js.to_string number in
