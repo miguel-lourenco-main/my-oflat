@@ -35,7 +35,4 @@ run: $(APPDIR)/$(OUTFILE).js
 .PHONY: clean
 clean:
 	cd $(SRCDIR); rm -f *.cmi *.cmo *.byte
-
-.PHONY: cleandist
-cleandist: clean
 	rm -f $(APPDIR)/$(OUTFILE).js
