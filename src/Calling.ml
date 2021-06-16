@@ -40,6 +40,15 @@ module JSCallingOCaml =
       struct
         Js.Unsafe.global##.jscode :=
             object%js
+              method getAutomaton =
+                let automaton = Controller.getAutomaton () in
+                (*let blah = Js.string automaton in
+                JS.log (blah)*)
+                Graphics.doAction automaton
+
+              method createAutomaton info =
+                Controller.createFromLearn info
+
               method startGraph =
               Controller.startGraph ()
               

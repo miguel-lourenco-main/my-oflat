@@ -56,6 +56,7 @@ module StateVariables =
         problem = "No exercise yet";
         inside = Set.empty;
         outside = Set.empty;
+        properties = Set.empty;
       }))
   
       let resultTree = ref false

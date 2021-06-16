@@ -23,6 +23,10 @@ var direction = null;
 
 var layoutDir = null;
 
+function doAction (automaton){
+  bc.postMessage(automaton);
+}
+
 /* -------------------- Language -------------------- */
 
 var language = 'en';

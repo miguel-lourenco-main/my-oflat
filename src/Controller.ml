@@ -31,6 +31,7 @@ open Lang
 open Listeners
 open HtmlPageClient
 open StateVariables
+open String
 
 module Controller: sig 
   val defineRegularExpression: RegularExpressionGraphics.model -> unit
@@ -61,6 +62,9 @@ module Controller: sig
 
   val about: unit -> unit 
   val feedback: unit -> unit
+
+  val getAutomaton: unit -> string
+  val createFromLearn: Js_of_ocaml.Js.js_string Js_of_ocaml.Js.t -> unit
 
 end 
 =
@@ -113,6 +117,36 @@ end
       (StateVariables.returnAutomata())#drawExample;
       !Listeners.defineInformationBoxListener()
 
+    let cut s = (String.get s 0, String.sub s 1 ((String.length s)-1))
+
+    let rec stringAsList s =
+        if s = "" then []
+        else
+            let (x,xs) = cut s in
+                x::stringAsList xs
+    
+    let rec changeQuotation l1  =
+      match l1 with
+        [] -> []
+        | x::xs -> ((*if x == '"' then [(String.get "'" 0)] 
+                  else*) if x == '\n' then [' '] 
+                  else [x]) @ changeQuotation xs
+
+      let rec find x lst =
+        match lst with
+          | [] -> 0
+          | h :: t -> if x = h then 0 else 1 + find x t
+
+    let getAutomaton () =
+      if StateVariables.getCy1Type() = FiniteAutomaton.modelDesignation then
+        (StateVariables.returnAutomata())#toDisplayString "solution"
+      else 
+        (StateVariables.returnRe())#toDisplayString "solution"
+      (*let test = stringAsList blah in
+      let b = changeQuotation test in
+      String.concat "" (List.map (String.make 1) b)*)
+
+
     let defineExample example =
       StateVariables.changeCy1ToAutomaton();
       if StateVariables.getCy2Type() <> StateVariables.getEnumerationType() then
@@ -128,6 +162,16 @@ end
       StateVariables.changeAutomata example;
       (StateVariables.returnAutomata())#drawExample;
       !Listeners.defineInformationBoxListener()
+
+    let createFromLearn0 info =
+        let st = Js.to_string info in 
+        let str = stringAsList st in
+        let first = find '{' str + 2 in
+        let last = (find '}' str) - first in 
+        let stri = (String.sub st first last) ^ "}" in 
+        let j = JSon.from_string stri in
+        (let fa = new FiniteAutomatonGraphics.model (JSon j) in 
+          defineExample fa)
 
     let defineEnum e =
       HtmlPageClient.twoBoxes ();
@@ -172,6 +216,20 @@ end
       let text = (Js.string test1) in
       Graphics.startGraph2(text)  
 
+      let createFromLearn info =
+        let st = Js.to_string info in 
+        let j = LearnOCaml.decl2json st in
+        if j = JSon.JNull then
+          JS.alertStr "Invalid format"
+        else 
+          let kind = JSon.field_string j "kind" in
+            if FiniteAutomaton.modelDesignation = kind then
+              let fa = new FiniteAutomatonGraphics.model (JSon j) in 
+                defineExample fa
+            else
+              let re = new RegularExpressionGraphics.model (JSon j) in 
+                defineRegularExpression re
+
     let addNode node =
       if StateVariables.getCy1Type() = StateVariables.getAutomatonType() then
         (if (Set.belongs node (StateVariables.returnAutomata())#representation.states) then 
@@ -202,9 +260,12 @@ end
             if (Set.belongs v2 (StateVariables.returnAutomata())#representation.states) != true then
               JS.alertStr (Lang.i18nAlertArrivalState ())
             else 
-              ((ignore (StateVariables.changeAutomata ((StateVariables.returnAutomata())#newTransition (v1, c3, v2))));
+              if c3 == '~' then 
+                (ignore (StateVariables.changeAutomata ((StateVariables.returnAutomata())#newEpsylonTransition (v1, c3, v2))))
+              else 
+                (ignore (StateVariables.changeAutomata ((StateVariables.returnAutomata())#newTransition (v1, c3, v2))));
               Graphics.createEdge (v1, c3, v2);
-              !Listeners.defineInformationBoxListener()))
+              !Listeners.defineInformationBoxListener())
       
     let addFinalNode node =
       if StateVariables.getCy1Type() = StateVariables.getAutomatonType() then 
@@ -557,7 +618,7 @@ end
     let checkHelper isWhat = 
       let result = isWhat#checkExercise (StateVariables.returnEnum()) in 
         HtmlPageClient.defineResult result;
-        let (insideErrors, outsideErrors) = isWhat#checkExerciseFailures (StateVariables.returnEnum()) in 
+        let (insideErrors, outsideErrors, property) = isWhat#checkExerciseFailures (StateVariables.returnEnum()) in 
           Set.iter (fun el -> 
             if Set.belongs el insideErrors then HtmlPageClient.createSpanList el "error" "inside" 
             else HtmlPageClient.createSpanList el "right" "inside") (StateVariables.returnEnum())#representation.inside;

@@ -25,6 +25,7 @@ open Graphics
 open Lang
 open Listeners
 open StateVariables
+open JS
 
 module HtmlPageClient: sig
   open BasicTypes

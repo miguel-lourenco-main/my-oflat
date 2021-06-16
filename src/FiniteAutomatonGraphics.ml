@@ -25,42 +25,51 @@ module rec FiniteAutomatonGraphics : sig
 	type transition = state * symbol * state
 	type transitions = transition set
 	type t = FiniteAutomaton.t
+  type tx = FiniteAutomaton.tx
 	val modelDesignation: unit -> string (* a funtion required for module recursive call *)
 	class model :
-	  t Arg.alternatives ->
+	  (t, tx) Arg.alternatives ->
 		  object
 
-      method kind : string
-			method description : string
-			method name : string
-			method errors : string list
-			method handleErrors : unit
-			method validate : unit
+      method id: Entity.t
+	    method errors : string list
+	    method handleErrors : unit
       method toJSon: JSon.t
-			
-			method tracing : unit
-			method accept : word -> bool
-      method acceptWithTracing : word -> unit
+      method representation : t
+      method representationx : tx
+      method validate : unit
+      method example : JSon.t
+
+      method tracing : unit
+
       method acceptBreadthFirst: word -> bool
-			method generate : int -> words
+      method accept : word -> bool
+      method acceptWithTracing : word -> unit
+      method generate : int -> words
       method generateUntil : int -> words
-			method reachable : state -> states
-			method productive : states
+      method reachable : state -> states
+      method productive : states
+      method getUsefulStates : states
+      method getUselessStates : states
+      method cleanUselessStates: FiniteAutomaton.model
+      method areAllStatesUseful: bool
 
-			method isDeterministic : bool
-			method toDeterministic : FiniteAutomaton.model
-      method toDeterministic1: FiniteAutomatonGraphics.model
-			method getUsefulStates : states
-			method getUselessStates : states
-			method areAllStatesUseful: bool
-			method cleanUselessStates: FiniteAutomaton.model
-      method cleanUselessStates1: FiniteAutomatonGraphics.model
-			method isMinimized : bool
-			method minimize : FiniteAutomaton.model
-      method minimize1 : FiniteAutomatonGraphics.model
+      method toDeterministic : FiniteAutomaton.model
+      method isDeterministic : bool
       method equivalencePartition: states set
+      method minimize : FiniteAutomaton.model
+      method isMinimized : bool
 
-			method representation : FiniteAutomaton.t
+      method checkProperty : string -> bool
+      method checkExercise : Exercise.exercise -> bool
+      method checkExerciseFailures : Exercise.exercise -> words * words * properties
+
+      method moduleName : string
+      method toDisplayString : string -> string
+
+      method toDeterministic1: FiniteAutomatonGraphics.model
+      method cleanUselessStates1: FiniteAutomatonGraphics.model
+      method minimize1 : FiniteAutomatonGraphics.model
 
       val mutable position : int
       val mutable steps : state Set.t array
@@ -88,6 +97,7 @@ module rec FiniteAutomatonGraphics : sig
       method removeFinal: state -> FiniteAutomatonGraphics.model
 
       method newTransition: state * symbol * state -> FiniteAutomatonGraphics.model
+      method newEpsylonTransition: state * symbol * state -> FiniteAutomatonGraphics.model
       method eliminateTransition: state * symbol * state -> FiniteAutomatonGraphics.model
       
       method productivePainting: unit
@@ -103,8 +113,6 @@ module rec FiniteAutomatonGraphics : sig
       method getColors:int
       method drawMinimize: string array -> int -> unit
       method inputNodesPainting: string array -> int -> unit
-      method checkExercise : Exercise.exercise -> bool
-      method checkExerciseFailures: Exercise.exercise -> words * words
 	end
 end
 = 
@@ -117,6 +125,7 @@ struct
 	type transitions = transition set
 
 	type t = FiniteAutomaton.t
+  type tx = FiniteAutomaton.tx
 
 	let modelDesignation () = "finite automaton"	
 
@@ -200,7 +209,7 @@ struct
         let nsts = Set.flatMap (fun st -> nextStates st sy t) sts in
           Set.union nsts (nextEpsilons nsts t)
 
-  class model (arg: FiniteAutomaton.t Arg.alternatives) =
+  class model (arg: (t, tx) Arg.alternatives) =
 		object(self) inherit FiniteAutomaton.model arg as super
 
       val mutable steps = [||]
@@ -470,6 +479,16 @@ struct
       let rep: t = self#representation in 
         new FiniteAutomatonGraphics.model (Representation{
             alphabet = Set.add b rep.alphabet;
+	          states = rep.states;
+            initialState = rep.initialState;
+            transitions = Set.add (a, b , c) rep.transitions;
+            acceptStates = rep.acceptStates
+      })
+
+      method newEpsylonTransition (a, b, c) = 
+      let rep: t = self#representation in 
+        new FiniteAutomatonGraphics.model (Representation{
+            alphabet = rep.alphabet;
 	          states = rep.states;
             initialState = rep.initialState;
             transitions = Set.add (a, b , c) rep.transitions;

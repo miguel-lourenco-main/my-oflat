@@ -119,5 +119,11 @@ struct
   let erase (nString, nString1) =   
     JS.exec ("erase('" ^ nString ^ "', '" ^ nString1 ^ "')")
 
+    let doAction name =
+      let name2 = String.escaped name in 
+      (* JS.exec ("alert('ola\\nole')")*)
+      JS.exec ("alert(`" ^ name2 ^ "`)");
+      JS.exec ("doAction(`" ^ name2 ^ "`)")
+
 end
 

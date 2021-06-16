@@ -23,6 +23,7 @@ open Lang
 
   module rec RegularExpressionGraphics : sig
     type t = RegExpSyntax.t
+    type tx = string
     
     type reTree =
         Fail 
@@ -30,27 +31,34 @@ open Lang
     
       val modelDesignation: unit -> string
       class model :
-        t Arg.alternatives ->
+        (t,tx) Arg.alternatives ->
           object
-          method kind : string
-          method description : string
-          method name : string
+          method id: Entity.t
           method errors : string list
           method handleErrors : unit
-          method validate : unit
           method toJSon: JSon.t
-    
+          method representation : t
+          method representationx : tx
+          method validate : unit
+          method example : JSon.t
+
           method accept : word -> bool
+          method allTrees : word -> unit
           method generate : int -> words
           method tracing : unit
-          
+
           method alphabet : symbols
-          method quasiLanguage : words 
-    
+          method quasiLanguage : words
+
           method simplify : RegularExpression.model
-          
-          method representation : t
+
+          method checkProperty : string -> bool
           method checkExercise : Exercise.exercise -> bool
+          method checkExerciseFailures : Exercise.exercise -> words * words * properties
+                        
+          method moduleName : string
+          method toDisplayString : string -> string
+
     
           method stringAsList1: string -> char list
           method accept1: word -> reTree
@@ -60,8 +68,6 @@ open Lang
           method printTree: reTree -> string
     
           method allTrees : word -> unit
-
-          method checkExerciseFailures: Exercise.exercise -> words * words
     
           method getTrees: word -> reTree list
     
@@ -79,12 +85,15 @@ open Lang
           method getRightTrees: reTree
     
           method getWrongTrees: reTree
+
+          
     
           end
     end
      =
     struct
       type t = RegExpSyntax.t
+      type tx = string
     
       type reTree =
         Fail 
@@ -109,7 +118,7 @@ open Lang
               | Tree ([], re, x::xs) -> (isNotFail x) && (isNotFail (Tree ([], re, xs)))
               | Tree (w, re, x::xs) -> (isNotFail x) && (isNotFail (Tree (w, re, xs)))
     
-      class model (arg: RegularExpression.t Arg.alternatives) =
+      class model (arg: (t, tx) Arg.alternatives) =
         object(self) inherit RegularExpression.model arg as super
     
           val mutable allTrees = [Fail]
