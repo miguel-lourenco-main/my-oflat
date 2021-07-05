@@ -183,6 +183,9 @@ end
       HtmlPageClient.addEnumTitle();
       let prob = (StateVariables.returnEnum())#representation.problem in
         HtmlPageClient.defineEnumProblem prob;
+      HtmlPageClient.addPropertiesBox ();
+      Set.iter (fun el -> JS.log (el)) (StateVariables.returnEnum())#representation.properties;
+      Set.iter (fun el -> HtmlPageClient.createPropertiesList el "nothing" "properties") (StateVariables.returnEnum())#representation.properties;
       HtmlPageClient.addAcceptedTitle ();
       Set.iter (fun el -> HtmlPageClient.createSpanList el "nothing" "inside") (StateVariables.returnEnum())#representation.inside;
       HtmlPageClient.addNonAcceptTitle ();
@@ -533,7 +536,7 @@ end
         wordAsList := w;
       HtmlPageClient.clearBox2();
       HtmlPageClient.twoBoxes ();
-      HtmlPageClient.putCy2Buttons ();
+      HtmlPageClient.putCy2ButtonsRE ();
       (StateVariables.returnRe())#startAllTrees w;
       StateVariables.changeResultTree ((StateVariables.returnRe())#accept w);
       if (StateVariables.returnResultTree()) then
@@ -618,7 +621,10 @@ end
     let checkHelper isWhat = 
       let result = isWhat#checkExercise (StateVariables.returnEnum()) in 
         HtmlPageClient.defineResult result;
-        let (insideErrors, outsideErrors, property) = isWhat#checkExerciseFailures (StateVariables.returnEnum()) in 
+        let (insideErrors, outsideErrors, properties) = isWhat#checkExerciseFailures (StateVariables.returnEnum()) in 
+          Set.iter (fun el -> 
+            if Set.belongs el properties then HtmlPageClient.createPropertiesList el "error" "properties" 
+            else HtmlPageClient.createPropertiesList el "right" "properties") (StateVariables.returnEnum())#representation.properties;
           Set.iter (fun el -> 
             if Set.belongs el insideErrors then HtmlPageClient.createSpanList el "error" "inside" 
             else HtmlPageClient.createSpanList el "right" "inside") (StateVariables.returnEnum())#representation.inside;

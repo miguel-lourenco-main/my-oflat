@@ -156,7 +156,7 @@ let i18nLeafs () =
   i18n [" LEAFs"; " LEAFs"; " LEAFs"]
 
 let i18nFinancing () = 
-  i18n [" / Co-financed by "; " / Co-financiado por "; "/ Cofinancé par"]
+  i18n [" / Co-financed by "; " / Cofinanciado por "; "/ Cofinancé par"]
 
 let i18nFooter () = 
   i18n ["Tezos Foundation"; "Fundação Tezos"; "Fondation Tezos"]
@@ -228,10 +228,10 @@ let i18nVerify () =
   i18n ["Verify"; "Verificar"; "Vérifier"]
 
 let i18nNonAccepted () = 
-  i18n ["Words that should not be accepted: "; "Palavras que não devem ser aceites: "; "Des mots qui ne devraient pas être acceptés: "]
+  i18n ["Words to reject: "; "Palavras para rejeitar: "; "Mots à accepter: "]
 
 let i18nAcceptedWords () = 
-  i18n ["Words that should be accepted: "; "Palavras que devem ser aceites: "; "Des mots qui devraient être acceptés: "]
+  i18n ["Words to accept: "; "Palavras para aceitar: "; "Des mots qui devraient être acceptés: "]
 
 let i18nProblem () = 
   i18n ["Problem: "; "Problema: "; "Problème: "] 
@@ -672,6 +672,36 @@ let i18nTooltipSpecification () =
   i18n ["Show the specification of the automaton in a new box"; 
   "Mostra a especificação do autómato numa nova caixa";
   "Afficher la spécification de l'automate dans une nouvelle boîte"]
+
+let i18nPropertyTrue () =
+  i18n ["Does not require any property.";
+  "Não requer nenhuma propriedade";
+  "Ne nécessite aucune propriété."]
+
+let i18nPropertyFiniteAutomaton () =
+  i18n ["The solution must be a finite automaton";
+  "A solução deve ser um autómato finito";
+  "La solution doit être un automate fini"]
+
+let i18nPropertyRegularExpression () =
+  i18n ["The solution must be a regular expression";
+  "A solução deve ser uma expressão regular";
+  "La solution doit être une expression régulière"]
+
+let i18nPropertyDeterministic () =
+  i18n ["The automaton must be deterministic";
+  "O autómato deve ser determinista";
+  "L'automate doit être déterministe"]
+
+let i18nPropertyMinimized () =
+    i18n ["The automaton must be minimal";
+    "O autómato deve ser mínimo";
+    "L'automate doit être minimal"]
+
+    let i18nProperties () =
+      i18n ["Properties to satisfy:";
+      "Propriedades para satisfazer:";
+      "Propriétés à satisfaire:"]
     
       (** ---------------- Antigos (fora de uso) ----------------- 
 

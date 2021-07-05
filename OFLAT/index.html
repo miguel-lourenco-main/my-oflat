@@ -64,7 +64,14 @@
         };
         reader.readAsText(input.files[0]);
       };
-      </script>
+
+      function closeFunction () {
+        var modal = document.getElementById("myModal");
+        modal.style.display = "none";
+      }
+
+
+  </script>
 
     <div class="sidenav">
       <div id="oflat">
@@ -156,6 +163,15 @@
         <div id="buttonBox1"></div>
         <div id="textBox"></div>
         <div id="cy2"></div>
+        <!-- The Modal -->
+        <div id="myModal" class="modal">
+
+        <!-- Modal content -->
+        <div id="modal-content" class="modal-content">
+          <button id="modalClose" class="close" onclick = "closeFunction ()">X</button>
+        </div>
+
+</div>  
       </div>
     </div>
     <footer class="footer">

@@ -1066,7 +1066,7 @@ end
 
 module JSonTests =
 struct
-	let active = true
+	let active = false
 
 	let jsonSample = {| {
 		name: {
@@ -4746,10 +4746,7 @@ struct
 	let runAll =
 		if active then (
 			Util.header "ContextFreeGrammarTests";
-			testRegular ();
-			testAcc ();
-			testTrace ();
-			testGen ()
+			test0 ()
 		)
 end
 
@@ -6225,7 +6222,7 @@ end
 
 module LearnOCamlTests =
 struct
-	let active = true
+	let active = false
 
 	let prepare () =
 		LearnOCaml.setOCamlFlatDir "~/work/OCamlFlat";

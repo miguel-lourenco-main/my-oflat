@@ -40,9 +40,11 @@ module HtmlPageClient: sig
   val closeInfo: unit -> unit
   val putCy2Buttons: unit -> unit
   val putCyREButtons: unit -> unit
+  val putCy2ButtonsRE: unit -> unit
   
   val putButton: String.t -> unit
   val createSpanList: symbol list -> string -> string -> unit
+  val createPropertiesList: string -> string -> string -> unit
 
   val getDeterminim: bool -> unit
   val getMinimism: bool -> unit
@@ -60,6 +62,7 @@ module HtmlPageClient: sig
   val defineEnumProblem: string -> unit
   val addAcceptedTitle: unit -> unit
   val addNonAcceptTitle: unit -> unit
+  val addPropertiesBox: unit -> unit
   val addEnumCheckButton: unit -> unit
   val defineResult: bool -> unit
   val defineTreeButtons: unit -> unit
@@ -79,6 +82,8 @@ module HtmlPageClient: sig
   val putTreeGoodDerivations: string -> unit
   val putTreeBadDerivations: string -> unit
   val putTreeResult: string -> unit
+
+  val showModal: unit -> unit
 
 end 
 = 
@@ -130,6 +135,12 @@ d##.className := Js.string classtxt;
 d##.innerHTML := Js.string txt;
 d
 
+let div3 idtxt classtxt =
+  let d = Dom_html.createDiv doc in
+  d##.id := Js.string idtxt;
+  d##.className := Js.string classtxt;
+  d
+
 let textarea idtxt rows cols value =
 let t = Dom_html.createTextarea doc in
   t##.id := Js.string idtxt;
@@ -155,6 +166,13 @@ let s = Dom_html.createSpan doc in
   s##.id := Js.string idtxt;
   s##.innerHTML := Js.string txt;
 s
+
+let span1 idtxt classtxt txt =
+  let s = Dom_html.createSpan doc in
+    s##.id := Js.string idtxt;
+    s##.className := Js.string classtxt;
+    s##.innerHTML := Js.string txt;
+  s
 
 let p idtxt txt =
 let p = Dom_html.createP doc in
@@ -242,6 +260,13 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         Dom.appendChild element ac;
       let space = br "br" in 
         Dom.appendChild element space
+
+  let createPropertiesList word acceptance list =
+    let element = Dom_html.getElementById list in
+      let ac = span acceptance word in 
+        Dom.appendChild element ac;
+        let space = br "br" in 
+          Dom.appendChild element space
 
   let clearBox1 () = 
     putInnerHtml "regExp" ""
@@ -334,12 +359,29 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ()) in
         Dom.appendChild u tool
 
+  let showModal () =
+    let modalC = Dom_html.getElementById "modal-content" in 
+      let blah = p "text" "Isto vai ser o texto do accept das expressões regulares" in
+        Dom.appendChild modalC blah
+
+  let putCy2ButtonsRE () = 
+    let buttonBox = Dom_html.getElementById "buttonBox1" in
+      let modal = Dom_html.getElementById "myModal" in 
+      let help = button "?" "help" (fun () -> modal##.style##.display:= Js.string "block") in 
+        Dom.appendChild buttonBox help;
+      let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
+        Dom.appendChild buttonBox test1;
+      let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
+        Dom.appendChild test1 tool;
+        showModal ()
+
   let putCy2Buttons () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in
       let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
         Dom.appendChild buttonBox test1;
       let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
         Dom.appendChild test1 tool
+
 
   let closeInfo () =
     let buttonBox = Dom_html.getElementById "buttonBox1" in
@@ -470,10 +512,17 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   let addNonAcceptTitle () =
     let textBox = Dom_html.getElementById "textBox" in
-      let twr = div1 "wrong" (Lang.i18nNonAccepted ()) in 
+      let twr = div1 "notAccept" (Lang.i18nNonAccepted ()) in 
         Dom.appendChild textBox twr;
       let wr = div "outside" in 
         Dom.appendChild textBox wr
+
+  let addPropertiesBox () =
+    let textBox = Dom_html.getElementById "textBox" in
+    let twr = div1 "prop" (Lang.i18nProperties ()) in 
+        Dom.appendChild textBox twr;
+      let ac = div "properties" in 
+        Dom.appendChild textBox ac    
     
   let addEnumCheckButton () =
     let textBox = Dom_html.getElementById "textBox" in
@@ -484,11 +533,12 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let resultBox = Dom_html.getElementById "resultBox" in
       resultBox##.innerHTML := Js.string "";
     if result then 
-      let res = div1 "right" (Lang.i18nRight ()) in
+      let res = div1 "correct" (Lang.i18nRight ()) in
         Dom.appendChild resultBox res
     else
-      (let res = div1 "error" (Lang.i18nWrong ()) in 
+      (let res = div1 "wrong" (Lang.i18nWrong ()) in 
         Dom.appendChild resultBox res);
+      putInnerHtml "properties" "";
       putInnerHtml "inside" "";
       putInnerHtml "outside" ""
 
@@ -668,14 +718,17 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
     if (StateVariables.getCy2Type() = StateVariables.getEnumerationType()) then
       (putInnerHtml "enumVerify" (Lang.i18nVerify ());
+
       let prob = (StateVariables.returnEnum())#representation.problem in
         let prob1 = (Lang.i18nProblem ()) ^ prob in
         putInnerHtml "prob" prob1;
       putInnerHtml "enum" (Lang.i18nEnumTitle ());
       putInnerHtml "accept" (Lang.i18nAcceptedWords ());
-      putInnerHtml "wrong" (Lang.i18nNonAccepted ());
-      putInnerHtml "right" (Lang.i18nRight ());
-      putInnerHtml "error" (Lang.i18nWrong ());
+      putInnerHtml "notAccept" (Lang.i18nNonAccepted ());
+      if Dom_html.getElementById_opt "correct" <> None then
+        putInnerHtml "correct" (Lang.i18nRight ());
+      if Dom_html.getElementById_opt "wrong" <> None then
+        putInnerHtml "wrong" (Lang.i18nWrong ());
       putInnerHtml "mainTitle" (Lang.i18nMainTitle3 ());
       );
 

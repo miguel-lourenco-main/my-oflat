@@ -224,6 +224,15 @@ module JSCallingOCaml =
               method m16 text =
                 let name = Js.to_string text in
                 Controller.removeFinalNode name
+
+              method start =
+              if (!Lang.lang <> "en" && !Lang.lang <> "pt" && !Lang.lang <> "fr") then
+                Lang.lang := "en";
+              HtmlPageClient.changeLang();
+              let examples = Dom_html.getElementById "examplesServer" in
+              examples##.innerHTML := Js.string "";
+                let lis = Examples.examples in
+                List.iter (fun el -> HtmlPageClient.putButton el) lis
     
             end
       end
