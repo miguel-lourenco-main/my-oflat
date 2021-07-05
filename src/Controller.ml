@@ -536,7 +536,7 @@ end
         wordAsList := w;
       HtmlPageClient.clearBox2();
       HtmlPageClient.twoBoxes ();
-      HtmlPageClient.putCy2ButtonsRE ();
+      HtmlPageClient.putCy2Buttons ();
       (StateVariables.returnRe())#startAllTrees w;
       StateVariables.changeResultTree ((StateVariables.returnRe())#accept w);
       if (StateVariables.returnResultTree()) then
