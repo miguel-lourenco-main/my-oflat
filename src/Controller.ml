@@ -63,7 +63,7 @@ module Controller: sig
   val about: unit -> unit 
   val feedback: unit -> unit
 
-  val getAutomaton: unit -> string
+  val getModel: unit -> string
   val createFromLearn: Js_of_ocaml.Js.js_string Js_of_ocaml.Js.t -> unit
 
 end 
@@ -137,7 +137,7 @@ end
           | [] -> 0
           | h :: t -> if x = h then 0 else 1 + find x t
 
-    let getAutomaton () =
+    let getModel () =
       if StateVariables.getCy1Type() = FiniteAutomaton.modelDesignation then
         (StateVariables.returnAutomata())#toDisplayString "solution"
       else 
@@ -169,7 +169,7 @@ end
         let first = find '{' str + 2 in
         let last = (find '}' str) - first in 
         let stri = (String.sub st first last) ^ "}" in 
-        let j = JSon.from_string stri in
+        let j = JSon.parse stri in
         (let fa = new FiniteAutomatonGraphics.model (JSon j) in 
           defineExample fa)
 
@@ -225,7 +225,7 @@ end
         if j = JSon.JNull then
           JS.alertStr "Invalid format"
         else 
-          let kind = JSon.field_string j "kind" in
+          let kind = JSon.fieldString j "kind" in
             if FiniteAutomaton.modelDesignation = kind then
               let fa = new FiniteAutomatonGraphics.model (JSon j) in 
                 defineExample fa
@@ -412,8 +412,8 @@ end
 
     Listeners.createTextListener :=
       fun () -> (let txt = !Listeners.text in
-        let j = JSon.from_string txt in
-          let kind = JSon.field_string j "kind" in
+        let j = JSon.parse txt in
+          let kind = JSon.fieldString j "kind" in
             if FiniteAutomaton.modelDesignation = kind then
               (let fa = new FiniteAutomatonGraphics.model (JSon j) in 
                 defineExample fa)
@@ -462,7 +462,7 @@ end
                 HtmlPageClient.clearBox2();
                 StateVariables.changeCy2ToInfo ();
                 HtmlPageClient.closeInfo();
-                let getInfo = JSon.to_string ((StateVariables.returnAutomata())#toJSon) in
+                let getInfo = JSon.toString ((StateVariables.returnAutomata())#toJSon) in
                   HtmlPageClient.putInfoAutomata getInfo;
                 Graphics.fit();;
       

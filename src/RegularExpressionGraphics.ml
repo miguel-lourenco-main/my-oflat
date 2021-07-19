@@ -42,6 +42,9 @@ open Lang
           method validate : unit
           method example : JSon.t
 
+          method xTypeDeclString : string
+          method xTypeName : string
+
           method accept : word -> bool
           method allTrees : word -> unit
           method generate : int -> words

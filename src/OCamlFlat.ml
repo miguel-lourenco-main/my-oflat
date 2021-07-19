@@ -24,7 +24,7 @@
 
 let ocamlFlatVersion = "1.0"
 (*
- * Error.ml
+ * Configuration.ml
  *
  * This file is part of the OCamlFlat library
  *
@@ -46,6 +46,43 @@ let ocamlFlatVersion = "1.0"
  * jan/2021 (amd) - Module in an independent file.
  * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
  *)
+ 
+module type ConfigurationSig =
+sig
+	val diagnosticsOn : unit -> bool
+end
+
+
+module Configuration : ConfigurationSig =
+struct
+	let automaticDiagnostics = ref true
+
+	let diagnosticsOn () = !automaticDiagnostics
+end
+(*
+ * Error.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Simplified module.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
 
 (*
  * Description: Supports a log of errors. Probably, a text-based application
@@ -56,46 +93,50 @@ let ocamlFlatVersion = "1.0"
 
 module type ErrorSig =
 sig
-	val start : unit -> string list ref
-	val stop : unit -> unit
-	val onlyFirst : unit -> unit
+	val start : unit -> unit
 	val error : string -> string -> 'a -> 'a
+	val get: unit -> string list
 	val show : string -> string -> unit
 end
 
 module Error : ErrorSig =
 struct
-	type t = string list ref
+	let showImmediately =
+		false (* for debugging *)
 
-	let sink: t = ref []
-	let err: t ref = ref sink
-	let onlyOne: bool ref = ref false
+	let errors: string list ref =
+		ref []
 
-	let start () =	(* setup a log of errors *)
-		let r = ref [] in
-			err := r;
-			r		(* returns a new error log *)
+	let start () =
+		errors := []
 
-	let stop () = (* disables logging *)
-		sink := [];
-		err := sink
+	let makeMesg (culprit: string) (str: string) =
+		if culprit = "_" then "" ^ str
+		else "\"" ^ culprit ^ "\": " ^ str
 
-	let onlyFirst () =
-		onlyOne := true
+	let printMesg (mesg: string) =
+		print_string "	";
+		print_string mesg;
+		print_string "\n"
+
+	let debugMesg (mesg: string) =
+		if showImmediately && Configuration.diagnosticsOn () then
+			printMesg ("==> "^mesg)
 
 	let error (culprit: string) (str: string) (res: 'a): 'a =
-		let r = !err in
-		if !r = [] || not !onlyOne then
-			r := !r@[culprit ^ ": " ^ str];
-		res
+		let mesg = makeMesg culprit str in
+			errors := !errors @ [mesg];
+			debugMesg mesg;
+			res
+
+	let get (): string list =
+		!errors
 
 	let show (expectedKind: string) (name: string): unit =
-		let r = !err in
-			if !r = [] then ()
-			else (
-				print_string (expectedKind^" "^name^ " has errors:\n");
-				List.iter (fun m -> print_string ("	"^m^"\n")) !r
-			)
+		if !errors <> [] && Configuration.diagnosticsOn () then begin
+			print_string (expectedKind^" \""^name^ "\" has errors:\n");
+			List.iter printMesg (!errors)
+		end
 end
 (*
  * Util.ml
@@ -117,6 +158,7 @@ end
 (*
  * ChangeLog:
  *
+ * may/2021 (amd) - Lots of miscellaneous new stuff.
  * jan/2021 (amd) - Module in an independent file.
  * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
  *)
@@ -135,7 +177,7 @@ sig
 	val strings2words : string list -> char list list
 	val words2strings : char list list -> string list
 	val stripChars : string -> string -> string
-	val stripHead : string -> int -> string
+	val stripHead : string -> string
 	val char2DisplayString : char -> string
 	val string2DisplayString : string -> string
 	val charList2DisplayString : char list -> string
@@ -148,7 +190,7 @@ sig
 	val indexOf : 'a -> 'a list -> int
 	val fixedPoint : ('a -> 'a) -> 'a -> 'a
 	
-	val load_file : string -> string
+	val loadFile : string -> string
 	val print : string list -> unit
 	val println : string list -> unit
 	val header : string -> unit
@@ -157,6 +199,7 @@ sig
 	val printTransition : string -> char -> string -> unit
 	val printWords : char list list -> unit
 	val printStrings : string list -> unit
+	val show : string -> unit
 
 	val handleHomeDir : string -> string
 
@@ -200,20 +243,29 @@ struct
 			done;
 			Bytes.to_string (Bytes.sub res 0 !j)
 
-	let stripHead s n =
+	let stripHead s =
 		let len = String.length s in
+		let n = ref 0 in
+		let skip = ref (-1) in
 		let j = ref 0 in
-		let skip = ref n in
 		let res = Bytes.create len in
 			for i = 1 to len-1 do
-				if !skip > 0 && s.[i] = '\t' then
-					skip := !skip - 1
-				else begin
-					if s.[i] = '\n' then
-						skip := n
-					else ();
-					Bytes.set res !j s.[i];
-					j := !j + 1
+				if !skip < 0 then begin
+					if s.[i] = '\t' then
+						n := !n + 1
+					else
+						skip := 0
+				end;
+				if !skip >= 0 then begin
+					if !skip > 0 && s.[i] = '\t' then
+						skip := !skip - 1
+					else begin
+						if s.[i] = '\n' then
+							skip := !n
+						else ();
+						Bytes.set res !j s.[i];
+						j := !j + 1
+					end
 				end
 			done;
 			Bytes.to_string (Bytes.sub res 0 !j)
@@ -267,7 +319,7 @@ struct
 			else fixedPoint f next
 			
 			
-	let load_file (filename: string): string =
+	let loadFile (filename: string): string =
 		try
 			let ic = open_in filename in
 			let n = in_channel_length ic in
@@ -316,6 +368,9 @@ struct
 	let printStrings (l: string list) =
 		List.iter printString l
 		
+	let show s =
+		print_string ("|" ^ s ^ "|\n")
+		
 	let handleHomeDir s =
 		match String.length s with
 		| 0 ->
@@ -336,7 +391,7 @@ struct
 	let active = false
 
 	let test0 () =
-		Util.println [Util.load_file "examples/fa_abc.json"]
+		Util.println [Util.loadFile "examples/fa_abc.json"]
 
 	let test1 () =
 		let a = Util.word2str ['e';'r';'t'] in
@@ -370,7 +425,7 @@ end
 (*
  * ChangeLog:
  *
- * may/2021 (amd) - New projection functions.
+ * may/2021 (amd) - New projection functions; new fixed point function.
  * jan/2021 (amd) - Module in an independent file.
  * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
  *)
@@ -606,12 +661,12 @@ end
 
 module type ScannerSig =
 sig
-	val start : string -> string -> string list ref
+	val start : string -> string -> unit
 	val skip : unit -> unit
 	val curr : unit -> char
 	val getToken : (char -> bool) -> string
-	val expecting : string -> char -> 'a -> 'a
-	val stop : unit -> unit
+	val expecting : string -> char -> 'a
+	val invalid : string -> 'a
 end
 
 module Scanner : ScannerSig =
@@ -626,9 +681,7 @@ struct
 		inputString := s;
 		inputStringLength := String.length s;
 		inputStringPosition := 0;
-		let log = Error.start () in
-			Error.onlyFirst ();
-			log
+		Error.start ()
 
 	let isInside () =
 		!inputStringPosition < !inputStringLength
@@ -654,15 +707,15 @@ struct
 			skipWhile good;
 			String.sub !inputString start (!inputStringPosition - start)
 
-	let expecting exp got z =
+	let expecting exp got =
 		let g = if got = ' ' then "'EOF'" else "'" ^ Char.escaped got ^ "'" in
 		let mesg ="Expecting " ^ exp ^ ", got " ^ g in
-			Error.error !parserName mesg z
+			Error.error !parserName mesg ();
+			raise Not_found
 
-	let stop () =
-		Error.show !parserName "input";
-		Error.stop ()
-
+	let invalid str =
+		Error.error !parserName str ();
+		raise Not_found
 end
 (*
  * JSon.ml
@@ -684,6 +737,8 @@ end
 (*
  * ChangeLog:
  *
+ * may/2021 (amd) - Added a second parser, for OCaml values syntax. The output
+ *                  is regular JSon.
  * jan/2021 (amd) - Added a very simple recursive descent parser for JSon.
  * jan/2021 (amd) - Module in an independent file.
  * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
@@ -701,25 +756,23 @@ sig
 		| JAssoc of (string * t) list
 		| JList of t list
 
-	val from_string : string -> t
-	val from_string_oon : string -> t
-	val from_file : string -> t
+	val parse : string -> t
+	val parseOon : string -> t
+	val fromFile : string -> t
 
-	val to_string_n : int -> t -> string
-	val to_string : t -> string
+	val toStringN : int -> t -> string
+	val toString : t -> string
 	val show : t -> unit
 	val remove : t -> string list -> t
 
-	val field_string : t -> string -> string
-	val as_string : t -> string -> string
-	val field_string_list : t -> string -> string list
-	val field_string_set : t -> string -> string Set.t
-	val as_char : t -> string -> char
-	val field_char_list : t -> string -> char list
-	val field_char_set : t -> string -> char Set.t
-	val as_string_char_string : t -> string -> string * char * string
-	val field_triples_list : t -> string -> (string * char * string) list
-	val field_triples_set : t -> string -> (string * char * string) Set.t
+	val hasField : t -> string -> bool
+	val fieldString : t -> string -> string
+	val fieldStringList : t -> string -> string list
+	val fieldStringSet : t -> string -> string Set.t
+	val fieldCharList : t -> string -> char list
+	val fieldCharSet : t -> string -> char Set.t
+	val fieldTriplesList : t -> string -> (string * char * string) list
+	val fieldTriplesSet : t -> string -> (string * char * string) Set.t
 	val append: t -> t -> t
 end
 
@@ -740,7 +793,7 @@ struct
 			let tk = getToken (fun c -> c <> '"') in
 				match curr () with
 					| '"' -> skip(); tk
-					| err -> expecting "closing '\"'" err ""
+					| err -> expecting "closing '\"'" err
 
 		let parseWord () =
 			getToken (fun c -> 'a' <= c && c <= 'z'
@@ -752,32 +805,32 @@ struct
 			match curr() with
 				| '"' -> parseString ()
 				| 'a'..'z' -> parseWord ()
-				| err -> expecting "'STRING' or '}'" err ""
+				| err -> expecting "'STRING' or '}'" err
 
 		let checkEOF () =
 			match curr() with
 				| ' ' -> ()
-				| err -> expecting "'EOF'" err ()
+				| err -> expecting "'EOF'" err
 
 
 		let rec parsePair () =
 			let label = parseLabel () in
 				match curr() with
 					| ':' -> skip(); (label, parseJSon ())
-					| err -> expecting "':'" err ("", JNull)
+					| err -> expecting "':'" err
 
 		and parseAssocCont () =
 			let p = parsePair () in
 				match curr() with
 					| ',' -> skip(); p::parseAssocCont ()
 					| '}' -> skip(); [p]
-					| err -> expecting "',' or '}'" err []
+					| err -> expecting "',' or '}'" err
 
 		and parseAssoc () =
 			skip();	(* skip { *)
 			match curr() with
 				| '}' -> skip(); []
-				| ' ' -> expecting "'}' or 'STRING'" ' ' []
+				| ' ' -> expecting "'}' or 'STRING'" ' '
 				| _ -> parseAssocCont ()
 
 		and parseListCont () =
@@ -785,13 +838,13 @@ struct
 				match curr() with
 					| ',' -> skip(); j::parseListCont ()
 					| ']' -> skip(); [j]
-					| err -> expecting "',' or ']'" err []
+					| err -> expecting "',' or ']'" err
 
 		and parseList () =
 			skip();	(* skip [ *)
 			match curr() with
 				| ']' -> skip(); []
-				| ' ' -> expecting "']' or 'JSON'" ' ' []
+				| ' ' -> expecting "']' or 'JSON'" ' '
 				| _ -> parseListCont ()
 
 		and parseJSon s =
@@ -799,14 +852,15 @@ struct
 				| '"' -> JString (parseString ())
 				| '[' -> JList (parseList ())
 				| '{' -> JAssoc (parseAssoc ())
-				| err -> expecting "'JSON'" err JNull
-				
-		let from_string s =
-			let log = Scanner.start "JSon" s in
+				| err -> expecting "'JSON'" err
+
+		let parse s =
+			Scanner.start "JSon" s;
+			try
 				let j = parseJSon () in
-					checkEOF ();
-					Scanner.stop ();
-					if !log = [] then j else JNull
+					checkEOF (); j
+			with Not_found ->
+				JNull
 	end
 
 	module OCamlValueParsing = (* OCaml value syntax *)
@@ -818,7 +872,7 @@ struct
 			let tk = getToken (fun c -> c <> delim) in
 				match curr () with
 					| x when x = delim -> skip(); tk
-					| err -> expecting "closing '\"'" err ""
+					| err -> expecting "closing '\"'" err
 
 		let parseWord () =
 			getToken (fun c -> 'a' <= c && c <= 'z'
@@ -830,32 +884,32 @@ struct
 			match curr() with
 				| '"' -> parseString ('"')
 				| 'a'..'z' -> parseWord ()
-				| err -> expecting "'STRING' or '}'" err ""
+				| err -> expecting "'STRING' or '}'" err
 
 		let checkEOF () =
 			match curr() with
 				| ' ' -> ()
-				| err -> expecting "'EOF'" err ()
+				| err -> expecting "'EOF'" err
 
 
 		let rec parsePair () =
 			let label = parseLabel () in
 				match curr() with
 					| '=' -> skip(); (label, parseOon ())
-					| err -> expecting "'='" err ("", JNull)
+					| err -> expecting "'='" err
 
 		and parseAssocCont () =
 			let p = parsePair () in
 				match curr() with
 					| ';' -> skip(); p::parseAssocCont ()
 					| '}' -> skip(); [p]
-					| err -> expecting "';' or '}'" err []
+					| err -> expecting "';' or '}'" err
 
 		and parseAssoc () =
 			skip();	(* skip { *)
 			match curr() with
 				| '}' -> skip(); []
-				| ' ' -> expecting "'}' or 'STRING'" ' ' []
+				| ' ' -> expecting "'}' or 'STRING'" ' '
 				| _ -> parseAssocCont ()
 
 		and parseListCont () =
@@ -863,13 +917,13 @@ struct
 				match curr() with
 					| ';' -> skip(); j::parseListCont ()
 					| ']' -> skip(); [j]
-					| err -> expecting "';' or ']'" err []
+					| err -> expecting "';' or ']'" err
 
 		and parseList () =
 			skip();	(* skip [ *)
 			match curr() with
 				| ']' -> skip(); []
-				| ' ' -> expecting "']' or 'Oon'" ' ' []
+				| ' ' -> expecting "']' or 'Oon'" ' '
 				| _ -> parseListCont ()
 
 		and parseTupleCont () =
@@ -877,13 +931,13 @@ struct
 				match curr() with
 					| ',' -> skip(); j::parseTupleCont ()
 					| ')' -> skip(); [j]
-					| err -> expecting "',' or ')'" err []
+					| err -> expecting "',' or ')'" err
 
 		and parseTuple () =
 			skip();	(* skip [ *)
 			match curr() with
 				| ')' -> skip(); []
-				| ' ' -> expecting "')' or 'Oon'" ' ' []
+				| ' ' -> expecting "')' or 'Oon'" ' '
 				| _ -> parseTupleCont ()
 
 		and parseOon s =
@@ -893,24 +947,25 @@ struct
 				| '[' -> JList (parseList ())
 				| '(' -> JList (parseTuple ())
 				| '{' -> JAssoc (parseAssoc ())
-				| err -> expecting "'OON'" err JNull
+				| err -> expecting "'OON'" err
 				
-		let from_string s =
-			let log = Scanner.start "OON" s in
+		let parse s =
+			Scanner.start "OON" s;
+			try
 				let j = parseOon () in
-					checkEOF ();
-					Scanner.stop ();
-					if !log = [] then j else JNull
+					checkEOF (); j
+			with Not_found ->
+				JNull
 	end
 
-	let from_string s =
-		JSonParsing.from_string s
+	let parse s =
+		JSonParsing.parse s
 
-	let from_string_oon s =
-		OCamlValueParsing.from_string s
+	let parseOon s =
+		OCamlValueParsing.parse s
 
-	let from_file filename =
-		from_string (Util.load_file filename)
+	let fromFile filename =
+		parse (Util.loadFile filename)
 
 (* PRETTY PRINT *)
 	let tab n =
@@ -976,14 +1031,14 @@ struct
 						^ tab tab2 ^ "}"
 					)
 
-	let to_string_n n j =
+	let toStringN n j =
 		textual 0 n j
 
-	let to_string j =
-		to_string_n 0 j
+	let toString j =
+		toStringN 0 j
 
 	let show (j: t) =
-		Util.println [to_string j]
+		Util.println [toString j]
 
 	let remove (j: t) r =
 		match j with
@@ -991,12 +1046,20 @@ struct
 			JAssoc (List.filter (fun (a,_) -> not (List.mem a r)) l)
 		| _ ->
 			j
-			
-
 
 
 (* MEMBERSHIP *)
-	let isMember name j =
+	let hasField j name =
+		match j with
+		| JAssoc obj -> (
+				try
+					ignore (List.assoc name obj); true
+				with Not_found -> false
+			)
+		| _ ->
+			false
+
+	let getField name j =
 		match j with
 		| JAssoc obj -> (
 				try
@@ -1004,58 +1067,59 @@ struct
 				with Not_found -> JNull
 			)
 		| _ ->
-			failwith ("Can't get member '" ^ name ^ "' of association type ")
+			JNull
 
 (* MORE *)
 
 	let error = Error.error
 
-	let field_string (j: t) (field: string) =
-		match j |> isMember field with
+	let fieldString (j: t) (field: string) =
+		match j |> getField field with
 		| JNull -> error field "Missing field" "#"
 		| JString s -> s
 		| _ -> error field "Expected string" "#"
 
-	let as_string (j: t) (field: string) =
+	let asString (j: t) (field: string) =
 		match j with
 		| JString s -> s
 		| _ -> error field "Expected string" "#"
 
-	let field_string_list (j: t) (field: string) =
-		match j |> isMember field with
+	let fieldStringList (j: t) (field: string) =
+		match j |> getField field with
 		| JNull -> error field "Missing field" []
-		| JList l -> List.map (fun j -> as_string j field) l
+		| JList l -> List.map (fun j -> asString j field) l
 		| _ -> error field "Expected string list" []
 
-	let field_string_set (j: t) (field: string) =
-		Set.validate (field_string_list j field) field
+	let fieldStringSet (j: t) (field: string) =
+		Set.validate (fieldStringList j field) field
 
-	let as_char (j: t) (field: string) =
+	let asChar (j: t) (field: string) =
 		match j with
 		| JString s when String.length s = 1 -> String.get s 0
 		| _ -> error field "Expected char" '#'
 
-	let field_char_list (j: t) (field: string) =
-		match j |> isMember field with
+	let fieldCharList (j: t) (field: string) =
+		match j |> getField field with
 		| JNull -> error field "Missing field" []
-		| JList l -> List.map (fun j -> as_char j field) l
+		| JList l -> List.map (fun j -> asChar j field) l
 		| _ -> error field "Expected char list" []
 
-	let field_char_set (j: t) (field: string) =
-		Set.validate (field_char_list j field) field
+	let fieldCharSet (j: t) (field: string) =
+		Set.validate (fieldCharList j field) field
 
-	let as_string_char_string (j: t) (field: string) =
+	let asStringCharString (j: t) (field: string) =
 		match j with
-		| JList [a; b; c] -> (as_string a field, as_char b field, as_string c field)
+		| JList [a; b; c] -> (asString a field, asChar b field, asString c field)
 		| _ -> error field "Malformed triple" ("#",'#',"#")
 
-	let field_triples_list (j: t) (field: string) =
-		match j |> isMember field with
-		| JList l -> List.map (fun j -> as_string_char_string j field) l
+	let fieldTriplesList (j: t) (field: string) =
+		match j |> getField field with
+		| JNull -> error field "Missing field" []
+		| JList l -> List.map (fun j -> asStringCharString j field) l
 		| _ -> []
 
-	let field_triples_set (j: t) (field: string) =
-		Set.validate (field_triples_list j field) field
+	let fieldTriplesSet (j: t) (field: string) =
+		Set.validate (fieldTriplesList j field) field
 	
 	let append j1 j2 =
 		match j1, j2 with
@@ -1076,16 +1140,14 @@ struct
 		},
 		age: "33",
 		hobbies: [ "44", "55" ]
-	} |};;
+	} |}
 	
 	let jsonSample2 = {| "aa" |}
 	
 	let test0 () =
-		let json = JSon.from_string jsonSample in
-		let json2 = JSon.from_string jsonSample2 in
+		let json = JSon.parse jsonSample in
+		let json2 = JSon.parse jsonSample2 in
 			JSon.show json; JSon.show json2
-	
-	
 	
 	let oonSample = {| {
 		alphabet = ['a';'b'];
@@ -1093,24 +1155,81 @@ struct
 		initialState = "START";
 		transitions = [("START", 'a', "START"); ("START", 'a', "START")];
 		acceptStates = ["START"]
-	} |};;
+	} |}
 	
-	let oonSample2 = {| "z*" |};;
+	let oonSample2 = {| "z*" |}
 
-	let oonSample3 = {| ("START", ["ee"], "yu") |};;
+	let oonSample3 = {| ("START", ["ee"], "yu") |}
 
 	let test1 () =
-		let oon = JSon.from_string_oon oonSample in
-		let oon2 = JSon.from_string_oon oonSample2 in
-		let oon3 = JSon.from_string_oon oonSample3 in
+		let oon = JSon.parseOon oonSample in
+		let oon2 = JSon.parseOon oonSample2 in
+		let oon3 = JSon.parseOon oonSample3 in
 			JSon.show oon; JSon.show oon2; JSon.show oon3
 
 	let test () =
-		let oon2 = JSon.from_string_oon oonSample2 in
+		let oon2 = JSon.parseOon oonSample2 in
 			JSon.show oon2
 
+	let runAll =
+		if active then (
+			Util.header "JSonTests";
+			test ()
+		)
 
 end
+(*
+ * BasicTypes.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * mar/2021 (amd) - New types 'property', 'properties'.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Some types and constants used across all the modules.
+ *)
+
+module BasicTypes =
+struct
+	type 'a set = 'a Set.t
+
+	type symbol = char
+	type symbols = symbol set
+
+	type variable = char
+	type variables = char set
+
+	let epsilon: symbol = '~' (* used for representing the empty transitions *)
+
+	type word = symbol list
+	type words = word set
+
+	type state = string
+	type states = state set
+
+	type property = string
+	type properties = property set
+end
+
+open BasicTypes
 (*
  * RegExpSyntax.ml
  *
@@ -1131,15 +1250,14 @@ end
 (*
  * ChangeLog:
  *
+ * jul/2021 (amd) - Now this module is client of the Scanner module and
+ *                  the erros are registered using the Error module.
  * jan/2021 (amd) - Module in an independent file.
  * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
  *)
 
 (*
- * Description: Very simple parser for regular expressions.
- *
- * TODO: Register the errors using the Error module. Turn into a client
- * of the Scanner module.
+ * Description: A very simple parser for regular expressions.
  *)
 
 module type RegExpSyntaxSig =
@@ -1159,16 +1277,16 @@ end
 
 module RegExpSyntax : RegExpSyntaxSig =
 struct
-		(* Grammar:
-				E -> E + E | E E | E* | c | (E) | ()
+	(*	Grammar:
+			E -> E + E | E E | E* | c | (E) | ()
 
-			Grammar with priorities:
-				E -> T | T + E
-				T -> F | F T
-				F -> A | A*
-				A -> P | c
-				P -> (E) | ()
-		*)
+		Grammar with priorities:
+			E -> T | T + E
+			T -> F | F T
+			F -> A | A*
+			A -> P | c
+			P -> (E) | ()
+	*)
 	type t =
 		| Plus of t * t
 		| Seq of t * t
@@ -1176,62 +1294,49 @@ struct
 		| Symb of char
 		| Empty
 		| Zero
-	;;
 
-	let inputString = ref ""
-	let inputStringLength = ref 0
-	let inputStringPosition = ref 0
+	open Scanner
 
-	let skip () =
-		inputStringPosition := !inputStringPosition + 1
-
-	let rec curr () =
-		if !inputStringPosition >= !inputStringLength then
-			' '
-		else if String.get !inputString !inputStringPosition = ' ' then
-			( skip(); curr() )
-		else
-			String.get !inputString !inputStringPosition
-
-	let rec parse_exp () =
-		let t = parse_term () in
+	let rec parseExp () =
+		let t = parseTerm () in
 			match curr() with
-				| '+' -> skip(); Plus (t, parse_exp ())
+				| '+' -> skip(); Plus (t, parseExp ())
 				| _ -> t
 
-	and parse_term () =
-		let f = parse_factor () in
+	and parseTerm () =
+		let f = parseFactor () in
 			match curr() with
 				| '+' | ')' | ' ' -> f
-				| _ -> Seq (f, parse_term ())
+				| _ -> Seq (f, parseTerm ())
 
-	and parse_factor () =
-		let a = parse_atom () in
+	and parseFactor () =
+		let a = parseAtom () in
 			match curr() with
 				| '*' -> skip(); (Star a)
 				| _ -> a
 
-	and parse_atom () =
+	and parseAtom () =
 		match curr() with
 			| '~' -> skip(); Empty
 			| '!' -> skip(); Zero
-			| '(' -> skip(); parse_parentised ()
-			| '+' | '*' -> failwith "Invalid use of wildcard\n"
-			| ' ' -> failwith "Premature end of expression\n"
+			| '(' -> skip(); parseParentised ()
+			| '+' | '*' -> invalid "Invalid use of wildcard\n"
+			| ' ' -> invalid "Premature end of expression\n"
 			| c -> skip(); (Symb c)
 
-	and parse_parentised () =
-		let e = parse_exp () in (
+	and parseParentised () =
+		let e = parseExp () in (
 			match curr() with
 				| ')' -> skip(); e
-				| _ -> failwith "Right-parenthesis expected\n"
+				| _ -> invalid "Right-parenthesis expected\n"
 		)
 
 	let parse s =
-		inputString := s;
-		inputStringLength := String.length s;
-		inputStringPosition := 0;
-		parse_exp ()
+		Scanner.start "RegExpSyntax" s;
+		try
+			parseExp ()
+		with Not_found ->
+			Zero
 
 	let rec toStringN n re =
 		match re with
@@ -1294,15 +1399,14 @@ end
 (*
  * ChangeLog:
  *
+ * jul/2021 (amd) - Now this module is client of the Scanner module and
+ *                  the erros are registered using the Error module.
  * jan/2021 (amd) - Module in an independent file.
  * dec/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
  *)
 
 (*
- * Description: Very simple parser for regular expressions.
- *
- * TODO: Register the errors using the Error module. Turn into a client
- * of the Scanner module.
+ * Description: A very simple parser for CFG syntax.
  *)
 
 module type CFGSyntaxSig =
@@ -1312,6 +1416,7 @@ sig
 
 	val parse : string Set.t -> rule Set.t
 	val toStringList : rule Set.t -> string list
+	val (-->) : char -> string -> rule
 	val show : rule Set.t -> unit
 end
 
@@ -1320,64 +1425,55 @@ struct
 	type rule = { head : char; body : char list; }
 	type rules = rule Set.t
 
-	let inputString = ref ""
-	let inputStringLength = ref 0
-	let inputStringPosition = ref 0
+	open Scanner
 
 	let isWhite c =
 		List.mem c [' '; '\t']
 
-	let skip () =
-		inputStringPosition := !inputStringPosition + 1
-
-	let rec curr () =
-		if !inputStringPosition >= !inputStringLength then
-			' '
-		else if isWhite (String.get !inputString !inputStringPosition) then
-			( skip(); curr() )
-		else
-			String.get !inputString !inputStringPosition
-
 	let rec parseHead () =
 		match curr() with
-			| ' ' -> failwith "Premature end of expression\n"
+			| ' ' -> invalid "Premature end of expression\n"
 			| c -> skip() ; c
 
 	let rec parseNeck () =
 		match curr() with
-			| ' ' -> failwith "Premature end of expression\n"
+			| ' ' -> invalid "Premature end of expression\n"
 			| '-' -> skip();
 					if curr() = '>' then skip()
-					else failwith "Bad neck\n"
-			| _ -> failwith "Bad neck\n"
+					else invalid "Bad neck\n"
+			| _ -> invalid "Bad neck\n"
 
 	let rec parseBody () =
 		match curr() with
 			| ' ' -> [[]]
 			| '|' -> skip(); []::parseBody ()
+			| '~' -> skip(); parseBody ()
 			| c -> skip();
 					match parseBody () with
-						| [] -> failwith "never happens"
+						| [] -> invalid "never happens"
 						| x::xs -> (c::x)::xs
 
 	let parseLine line =
-		if String.trim line = "" then Set.empty
+		if String.trim line = "" then
+			Set.empty
 		else (
-			inputString := line;
-			inputStringLength := String.length line;
-			inputStringPosition := 0;
-			let h = parseHead () in
-			let () = parseNeck () in
-			let bs = Set.make (parseBody ()) in
-				Set.map (fun b -> {head=h; body=b}) bs
+			Scanner.start "CFGSyntax" line;
+			try
+				let h = parseHead () in
+				let _ = parseNeck () in
+				let bs = Set.make (parseBody ()) in
+					Set.map (fun b -> {head=h; body=b}) bs
+			with Not_found ->
+				Set.empty
 		)
 
 	let parse rs =
 		Set.flatMap parseLine rs
 
-
 	let toString1 r =
-		let full = [r.head; ' '; '-'; '>' ; ' '] @ r.body in
+		let h = r.head in
+		let b = if r.body = [] then [epsilon] else r.body in
+		let full = [h; ' '; '-'; '>' ; ' '] @ b in
 			String.concat "" (List.map (String.make 1) full)
 
 	let toString rs =
@@ -1387,6 +1483,9 @@ struct
 	let toStringList rs =
 		let rl = Set.toList rs in
 			List.map toString1 rl
+	
+	let (-->) h b : rule =
+		{ head = h; body = Util.str2word b } ;;
 
 	let show rs =
 		Util.println [toString rs]
@@ -1416,94 +1515,7 @@ struct
 			Util.header ""
 	)
 end
-(*
- * BasicTypes.ml
- *
- * This file is part of the OCamlFlat library
- *
- * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
- * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
- *
- * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
- * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
- *
- * This software is distributed under the terms of the GPLv3 license.
- * See the included LICENSE file for details.
- *
- *  Written by Artur Miguel Dias (amd)
- *)
 
-(*
- * ChangeLog:
- *
- * mar/2021 (amd) - New types 'property', 'properties'.
- * jan/2021 (amd) - Module in an independent file.
- * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
- *)
-
-(*
- * Description: Some types and constants used across all the modules.
- *)
-
-module BasicTypes =
-struct
-	type 'a set = 'a Set.t
-
-	type symbol = char
-	type symbols = symbol set
-
-	type variable = char
-	type variables = char set
-
-	let epsilon: symbol = '~' (* used for representing the empty transitions *)
-
-	type word = symbol list
-	type words = word set
-
-	type state = string
-	type states = state set
-
-	type property = string
-	type properties = property set
-end
-
-open BasicTypes
-(*
- * Configuration.ml
- *
- * This file is part of the OCamlFlat library
- *
- * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
- * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
- *
- * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
- * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
- *
- * This software is distributed under the terms of the GPLv3 license.
- * See the included LICENSE file for details.
- *
- *  Written by Artur Miguel Dias (amd)
- *)
-
-(*
- * ChangeLog:
- *
- * jan/2021 (amd) - Module in an independent file.
- * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
- *)
- 
-module type ConfigurationSig =
-sig
-	val diagnosticsOn : unit -> bool
-end
-
-
-module Configuration : ConfigurationSig =
-struct
-	let automaticDiagnostics = ref true
-
-	let diagnosticsOn () = !automaticDiagnostics
-end
 (*
  * Examples.ml
  *
@@ -1672,12 +1684,19 @@ struct
 			re : "a+a*+bc*"
 		} |}
 
-	let re_simple = {| {
+	let re_astar = {| {
 			kind : "regular expression",
 			description : "this is a simple example",
-			name : "re_simple",
+			name : "re_astar",
 			re : "a*"
 		} |}
+
+	let fe_colors = {| {
+		kind : "finite enumeration",
+		description : "this is an example",
+		name : "fe_colors",
+		words : ["Red", "Yellow", "Blue"]
+	} |}
 
 	let cfg_simple = {| {
 			kind : "context free grammar",
@@ -1688,6 +1707,26 @@ struct
 			initial : "S",
 			rules : [	"S -> 1S0 | P",
 						"P -> 0P1 | ~" ]
+		} |}
+
+	let cfg_balanced = {| {
+			kind : "context free grammar",
+			description : "Language of balanced square bracket parentheses",
+			name : "cfg_balanced",
+			alphabet : ["[", "]"],
+			variables : ["S"],
+			initial : "S",
+			rules : [	"S -> [S] | ~"]
+		} |}
+
+	let exer_balanced = {| {
+			kind : "exercice",
+			description : "Language of balanced square bracket parentheses",
+			name : "exer_balanced",
+			problem : "CFG than generated the language of balanced parentheses",
+			inside : ["","[]","[[]]","[[[]]]"],
+			outside : ["][","[][]","[[]]]"],
+			properties : ["true"]
 		} |}
 
 	let exer_astar = {| {
@@ -1707,7 +1746,7 @@ struct
 			problem : "Convert the regular expression (a+b)*(c+d) to finite automaton.",
 			inside : ["abc","c","ab","b","abac"],
 			outside : ["","aba","bab","abba","baab","abcd"],
-			properties : ["true"]
+			properties : ["qqq"]
 		} |}
 
 	let exer_ab = {| {
@@ -1717,7 +1756,7 @@ struct
 			problem : "Convert the regular expression ab*+ba* to finite automaton.",
 			inside : ["a","ab","abb","abbbbbbbb","b","ba","baa","baaaaaa"],
 			outside : ["","aba","bab","abba","baab","c"],
-			properties : ["true"]
+			properties : ["qqq"]
 		} |}
 
 	let exer_re2fa = {| {
@@ -1727,7 +1766,7 @@ struct
 			problem : "Converta o autómato finito com alfabeto: [x, y, z], estados: [S, T, V], estado inicial: S, transições [[S, x, S], [S, y, T], [S, z, V], [T, x, T], [T, z, T], [T, y, V], [V, x, T]], e estados finais: [V] em expressão regular.",
 			inside : ["z", "xz", "yy", "yzy", "xyy", "zxxy"],
 			outside : ["x","y","xy", "xyz", "yyx", "xzxz", "xyxz"],
-			properties : ["true"]
+			properties : ["qqq"]
 		} |}
 
 	let exer_readwrite = {| {
@@ -1737,7 +1776,7 @@ struct
 			problem : "open,close,read,write",
 			inside : ["","orc","owc","orwc","owwrwrrc","ocorwc"],
 			outside : ["or","oo","o","w","r","c","orw","owrrww","corwc"],
-			properties : ["true"]
+			properties : ["qqq"]
 		} |}
 
 
@@ -1756,9 +1795,15 @@ struct
 		("re_complex", re_complex);
 		("re_convoluted", re_convoluted);
 		("re_simple", re_simple);
+		("re_astar", re_astar);
+
+		("fe_colors", fe_colors);
 
 		("cfg_simple", cfg_simple);
+		("cfg_balanced", cfg_balanced);
 
+
+		("exer_balanced", exer_balanced);
 		("exer_astar", exer_astar);
 		("exer_abcd", exer_abcd);
 		("exer_ab", exer_ab);
@@ -1773,10 +1818,20 @@ struct
 		List.assoc name oflatExamplesTable
 
 	let jsonExample name =
-		JSon.from_string (example name)
+		let j = JSon.parse (example name) in
+			if j = JSon.JNull then
+				Error.show "example" name;
+			j
 
 	let see name =
 		Util.println [example name]
+
+	let validate () =
+		List.iter (fun n -> ignore (jsonExample n)) examples
+
+	let _ =
+		if false then
+			validate ()
 
 end
 (*
@@ -1799,6 +1854,9 @@ end
 (*
  * ChangeLog:
  *
+ * jul/2021 (amd) - Improved error handling.
+ * may/2021 (amd) - Added support for an extern representation.
+ * may/2021 (amd) - Centralized the handling of kind/description/name.
  * feb/2021 (amd) - Added the alternative Predef.
  * jan/2021 (amd) - Module in an independent file.
  * jun/2019 (amd) - Initial version, inside the big file "OCamlFlat.ml".
@@ -1823,9 +1881,9 @@ struct
 	let fromAlternatives alt =
 		match alt with
 			| JSon j -> j
-			| Text str -> JSon.from_string str
-			| File str -> JSon.from_file str
-			| Predef str -> JSon.from_string (Examples.example str)
+			| Text str -> JSon.parse str
+			| File str -> JSon.fromFile str
+			| Predef str -> JSon.parse (Examples.example str)
 			| _ -> JSon.JNull
 end
 
@@ -1838,11 +1896,20 @@ struct
 		name : string
 	}
 
-	let fromJSon (j: JSon.t): t =
-		let open JSon in {
-			kind = field_string j "kind";
-			description = field_string j "description";
-			name = field_string j "name"
+	let dummyId (k: string): t = {
+		kind = k;
+		description = "_";
+		name = "_"
+	}
+
+	let fromJSon (j: JSon.t) (expectedKind: string): t =
+		let open JSon in
+		if j = JNull then
+			dummyId expectedKind
+		else {
+			kind = fieldString j "kind";
+			description = fieldString j "description";
+			name = fieldString j "name"
 		}
 		
 	let toJSon (rep: t): JSon.t =
@@ -1852,27 +1919,22 @@ struct
 			("description", JString rep.description);
 			("name", JString rep.name)
 		]
-	
-	let dummyId (k: string): t = {
-		kind = k;
-		description = "_";
-		name = "_"
-	}
-		
+
 	class virtual entity (arg: ('r,'x) Arg.alternatives) (expectedKind: string) =
 		object(self)
-			
-			val errors = Error.start ()
 		
 			val id: t =
+				Error.start ();
 				match arg with
 				| Arg.Representation r -> dummyId expectedKind
 				| Arg.RepresentationX r -> dummyId expectedKind
-				| _ -> fromJSon (Arg.fromAlternatives arg)
-		
+				| _ -> fromJSon (Arg.fromAlternatives arg) 	expectedKind
+
+			val errors = ref []
+
 			method id: t =
 				id
-			
+
 			method errors : string list =
 				!errors
 			
@@ -1885,9 +1947,8 @@ struct
 				if id.kind <> expectedKind then
 					Error.error id.kind "Wrong kind" ();
 				self#validate;
-				if Configuration.diagnosticsOn () then
-					Error.show expectedKind id.name;
-				Error.stop ()
+				errors := Error.get ();
+				Error.show expectedKind id.name
 			)
 			
 			method moduleName =
@@ -1928,6 +1989,7 @@ end
 (*
  * ChangeLog:
  *
+ * jul/2021 (amd) - Improved error handling.
  * mar/2021 (amd) - Added semantic constrains (properties) to the exercices.
  * jan/2021 (amd) - Module in an independent file.
  * set/2019 (amd) - Initial version, inside the big file "OCamlFlat.ml"
@@ -1936,9 +1998,6 @@ end
 (*
  * Description: Support to pedagogical exercises. The solutions are validated
  * using unit tests.
- *
- * TODO: Improve with support for the validation of extra properties,
- * beyond unit testing.
  *)
 
 module type ExerciseSig =
@@ -1976,12 +2035,19 @@ struct
 		properties : string set
 	}
 	
-	let fromJSon j = {
-		problem = JSon.field_string j "problem";
-		inside = Set.map Util.str2word (JSon.field_string_set j "inside");
-		outside = Set.map Util.str2word (JSon.field_string_set j "outside");
-		properties = JSon.field_string_set j "properties"
-	}
+	let fromJSon j =
+		if j = JSon.JNull || not (JSon.hasField j "kind") then {
+			problem = "_";
+			inside = Set.empty;
+			outside = Set.empty;
+			properties = Set.empty
+		}
+		else {
+			problem = JSon.fieldString j "problem";
+			inside = Set.map Util.str2word (JSon.fieldStringSet j "inside");
+			outside = Set.map Util.str2word (JSon.fieldStringSet j "outside");
+			properties = JSon.fieldStringSet j "properties"
+		}
 	
 	let toJSon (rep: t): JSon.t =
 		let open JSon in
@@ -2061,7 +2127,9 @@ end
 (*
  * ChangeLog:
  *
- * mar/2021 (amd) - Added support for semantic constrains (properties) in the exercices.
+ * jul/2021 (amd) - Improved Learn-OCaml support.
+ * mar/2021 (amd) - Added support for semantic constrains (properties) in
+ *                  the exercices, in this class and in all its subclasses.
  * jan/2021 (amd) - Module in an independent file.
  * jun/2019 (amd) - Initial version, inside the big file "OCamlFlat.ml".
  *)
@@ -2083,7 +2151,6 @@ sig
 				method handleErrors : unit
 				method toJSon: JSon.t
 				method virtual validate : unit
-				method virtual example : JSon.t
 
 				method virtual accept : word -> bool
 				method virtual generate : int -> words
@@ -2093,8 +2160,13 @@ sig
 				method checkExercise : Exercise.exercise -> bool
 				method checkExerciseFailures : Exercise.exercise
 											-> words * words * properties
+
+			(* Learn-OCaml support *)
 				method virtual moduleName : string
-				method virtual toDisplayString: string -> string
+				method virtual xTypeName : string
+				method virtual xTypeDeclString : string
+				method virtual toDisplayString : string -> string
+				method virtual example : JSon.t
 			end
 end
 
@@ -2107,7 +2179,6 @@ open Exercise
 		object(self) inherit Entity.entity arg expectedKind
 		
 			method virtual validate: unit
-			method virtual example : JSon.t
 			method virtual accept: word -> bool
 			method virtual generate: int -> words
 			method virtual tracing: unit
@@ -2115,7 +2186,7 @@ open Exercise
 			method checkProperty (prop: string) =
 				match prop with
 					| "fail" | "false" -> false
-					| "true" | "none" -> true
+					| "true" -> true
 					| _ ->
 						let mesg = "checkProperty: unknown property ("
 										^ prop ^ ")" in
@@ -2135,9 +2206,12 @@ open Exercise
 					Set.filter (fun w -> not (self#checkProperty w)) rep.properties
 				)
 
+		(* Learn-OCaml support *)
 			method virtual moduleName: string
-				
+			method virtual xTypeName: string
+			method virtual xTypeDeclString : string
 			method virtual toDisplayString: string -> string
+			method virtual example : JSon.t
 	end
 
 end
@@ -2161,6 +2235,9 @@ end
 (*
  * ChangeLog:
  *
+ * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
+ * jun/2021 (amd) - Added checks for epsilon ('~') in the #validate method.
+ * may/2021 (amd) - Added support for an extern representation.
  * jan/2021 (amd) - Module in an independent file and some cleanup.
  * dec/2019 (jg) - Main functionalities.
  * jun/2019 (amd) - Initial skeleton, inside the big file "OCamlFlat.ml".
@@ -2192,7 +2269,6 @@ module type FiniteAutomatonSig = sig
 		acceptStates : states
 	}
 	val modelDesignation : string
-	val register : tx -> (string -> bool)
 	class model :
 		(t,tx) Arg.alternatives ->
 			object
@@ -2203,7 +2279,6 @@ module type FiniteAutomatonSig = sig
 				method representation : t
 				method representationx : tx
 				method validate : unit
-				method example : JSon.t
 
 				method tracing : unit
 
@@ -2230,8 +2305,12 @@ module type FiniteAutomatonSig = sig
 				method checkExerciseFailures : Exercise.exercise
 											-> words * words * properties
 
+			(* Learn-OCaml support *)
 				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
 				method toDisplayString : string -> string
+				method example : JSon.t
 			end
 end
 
@@ -2279,13 +2358,21 @@ struct
 		acceptStates = Set.toList fa.acceptStates
 	}
 
-	let fromJSon (j: JSon.t): t = {
-		alphabet = JSon.field_char_set j "alphabet";
-		states = JSon.field_string_set j "states";
-		initialState = JSon.field_string j "initialState";
-		transitions = JSon.field_triples_set j "transitions";
-		acceptStates = JSon.field_string_set j "acceptStates"
-	}
+	let fromJSon (j: JSon.t): t =
+		if j = JSon.JNull || not (JSon.hasField j "kind") then {
+			alphabet = Set.empty;
+			states = Set.make ["_"];
+			initialState = "_";
+			transitions = Set.empty;
+			acceptStates = Set.empty
+		}
+		else {
+			alphabet = JSon.fieldCharSet j "alphabet";
+			states = JSon.fieldStringSet j "states";
+			initialState = JSon.fieldString j "initialState";
+			transitions = JSon.fieldTriplesSet j "transitions";
+			acceptStates = JSon.fieldStringSet j "acceptStates"
+		}
 
 	let toJSon (rep: t): JSon.t =
 		let open JSon in
@@ -2329,13 +2416,13 @@ struct
 		let n = Set.filter (fun (a,b,c) -> st = a && sy = b) t in
 			transitionGet3 n
 
-	let displayHeader (name: string) (moduleName: string) =
+	let displayHeader (name: string) (xTypeName: string) =
 		if name = "" then
 			""
 		else
-			("let " ^ name ^ ": " ^ moduleName ^ ".tx =\n\t\t")
+			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
 	
-	let toDisplayString (name: string) (moduleName: string) (repx: tx): string =
+	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
 		Printf.sprintf {zzz|
 		%s{
 			alphabet = %s;
@@ -2345,7 +2432,7 @@ struct
 			acceptStates = %s
 		}
 		|zzz}
-			(displayHeader name moduleName)
+			(displayHeader name xTypeName)
 			(Util.charList2DisplayString repx.alphabet)
 			(Util.stringList2DisplayString repx.states)
 			(Util.string2DisplayString repx.initialState)
@@ -2384,7 +2471,7 @@ struct
 			*)
 			method validate: unit = (
 
-				(* the alphabet must not contain "~" *)
+				(* the alphabet must not contain " " *)
 				let validAlphabet = not (Set.belongs epsilon representation.alphabet) in
 
 				(* does initial state belong to the set of all states *)
@@ -2402,40 +2489,25 @@ struct
 				let validTrns = (Set.subset fromSt representation.states) &&
 					(Set.subset sy alpha) && (Set.subset toSt representation.states) in
 
-
 				if not validAlphabet then
-					Error.error "epsilon"
-						"the alphabet contains epsilon, and it should not" ()
+					Error.error self#id.Entity.name
+						"The alphabet contains epsilon '~', and it should not" ()
 				;
 
 				if not validInitSt then
-					Error.error representation.initialState
-						"initial state does not belong to the set of all states" ()
+					Error.error self#id.Entity.name
+						"The initial state does not belong to the set of all states" ()
 				;
 
 				if not validAccSts then
 					Error.error self#id.Entity.name
-						"not all accepted states belong to the set of all states" ()
+						"Some accept states do not belong to the set of all states" ()
 				;
 
 				if not validTrns then
 					Error.error self#id.Entity.name
-						"not all transitions are valid" ()
+						"Some transitions are invalid" ()
 				)
-
-			method example : JSon.t = 
-				JSon.from_string {| {
-					kind : "finite automaton",
-					description : "this is an example",
-					name : "example",
-					alphabet: ["a", "b"],
-					states : ["START"],
-					initialState : "START",
-					transitions : [
-						["START", "a", "START"], ["START", "b", "START"]
-					],
-					acceptStates : ["START"]
-				} |}
 
 			method tracing : unit = ()
 
@@ -2949,18 +3021,44 @@ struct
 					| "finite automaton" -> true
 					| _ -> super#checkProperty prop		
 					
+		(* Learn-OCaml support *)
 			method moduleName =
 				"FiniteAutomaton"
 
+			method xTypeName =
+				"finiteAutomaton"
+
+			method xTypeDeclString : string = {|
+				type symbol = char
+				type state = string
+				type finiteAutomaton = {
+					alphabet : symbol list;
+					states : state list;
+					initialState : state;
+					transitions : (state * symbol * state) list;
+					acceptStates : state list
+				}|}
+
 			method toDisplayString (name: string): string =
-				toDisplayString name self#moduleName self#representationx
+				toDisplayString name self#xTypeName self#representationx
+
+			method example : JSon.t =
+				JSon.parse {|
+				{
+					kind : "finite automaton",
+					description : "this is an example",
+					name : "example",
+					alphabet: ["w", "z"],
+					states : ["START", "X", "Z"],
+					initialState : "START",
+					transitions : [
+						["START", "w", "X"], ["X", "z", "X"]
+					],
+					acceptStates : ["Z"]
+				}
+			|}
 
 		end
-		
-		let register solution =
-			let model = new model (Arg.RepresentationX solution) in
-				(fun x -> model#accept (Util.str2word x))
-
 end
 
 module FiniteAutomatonTests : sig end =
@@ -2988,7 +3086,7 @@ struct
 			Util.printStates (Set.toList fa2#productive);
 			Util.println []
 
-	let fa_accept = {| {
+	let faAccept = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "ab123",
@@ -3003,7 +3101,7 @@ struct
 		acceptStates : ["2", "3"]
 	} |}
 
-	let fa_accept2 = {| {
+	let faAccept2 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3026,7 +3124,7 @@ struct
 		in Util.println [msg]
 
 	let testAcceptBF () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_accept) in
+		let fa = new FiniteAutomaton.model (Arg.Text faAccept) in
 			check fa#acceptBreadthFirst [];
 			check fa#acceptBreadthFirst ['a'];
 			check fa#acceptBreadthFirst ['a';'b'];
@@ -3039,7 +3137,7 @@ struct
 			Util.println []
 
 	let testAcceptBF2 () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_accept2) in
+		let fa = new FiniteAutomaton.model (Arg.Text faAccept2) in
 			check fa#acceptBreadthFirst [];
 			check fa#acceptBreadthFirst ['a'];
 			check fa#acceptBreadthFirst ['a';'d'];
@@ -3048,7 +3146,7 @@ struct
 			Util.println []
 
 	let testAccept () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_accept) in
+		let fa = new FiniteAutomaton.model (Arg.Text faAccept) in
 			check fa#accept [];
 			check fa#accept ['a'];
 			check fa#accept ['a';'b'];
@@ -3061,7 +3159,7 @@ struct
 			Util.println []
 
 	let testAccept2 () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_accept2) in
+		let fa = new FiniteAutomaton.model (Arg.Text faAccept2) in
 			check fa#accept [];
 			check fa#accept ['a'];
 			check fa#accept ['a';'d'];
@@ -3073,7 +3171,7 @@ struct
 		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
 			fa#acceptWithTracing ['a';'b';'e']
 
-	let fa_generate = {| {
+	let faGenerate = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3088,7 +3186,7 @@ struct
 		acceptStates : ["S3"]
 	} |}
 
-	let fa_generate2 = {| {
+	let faGenerate2 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3103,7 +3201,7 @@ struct
 		acceptStates : ["S2"]
 	} |}
 
-	let fa_generate3 = {| {
+	let faGenerate3 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3116,7 +3214,7 @@ struct
 		acceptStates : ["S1"]
 	} |}
 
-	let fa_generate4 = {| {
+	let faGenerate4 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3131,7 +3229,7 @@ struct
 	} |}
 
 	let testGenerate () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_generate) in
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate) in
 			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0) );
 			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1) );
 			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (fa#generate 2) );
@@ -3139,7 +3237,7 @@ struct
 			Util.println []
 
 	let testGenerate2 () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_generate2) in
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate2) in
 			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0));
 			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1));
 			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (fa#generate 2));
@@ -3150,7 +3248,7 @@ struct
 			Util.println []
 
 	let testGenerate3 () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_generate3) in
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate3) in
 			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0));
 			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1));
 			Util.println ["generated words size 10:"]; Util.printWords (Set.toList (fa#generate 10));
@@ -3160,7 +3258,7 @@ struct
 			Util.println []
 
 	let testGenerate4 () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_generate4) in
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate4) in
 			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0));
 			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1));
 			Util.println ["generated words size 10:"]; Util.printWords (Set.toList (fa#generate 10));
@@ -3168,20 +3266,20 @@ struct
 			Util.println []
 
 	let testGenerateUntil () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_generate) in
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate) in
 			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
 			Util.println [];
-		let fa = new FiniteAutomaton.model (Arg.Text fa_generate2) in
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate2) in
 			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
 			Util.println [];
-		let fa = new FiniteAutomaton.model (Arg.Text fa_generate3) in
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate3) in
 			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
 			Util.println [];
-		let fa = new FiniteAutomaton.model (Arg.Text fa_generate4) in
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate4) in
 			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
 			Util.println []
 
-	let fa_reach = {| {
+	let faReach = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3193,7 +3291,7 @@ struct
 		acceptStates : ["S1"]
 	} |}
 
-	let fa_reach2 = {| {
+	let faReach2 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3212,14 +3310,14 @@ struct
 
 	let testReachable () =
 			let open FiniteAutomaton in
-			let fa = new FiniteAutomaton.model (Arg.Text fa_reach) in
-			let fa2 = new FiniteAutomaton.model (Arg.Text fa_reach2) in
+			let fa = new FiniteAutomaton.model (Arg.Text faReach) in
+			let fa2 = new FiniteAutomaton.model (Arg.Text faReach2) in
 			let start = fa#representation.initialState in
 			let start2 = fa2#representation.initialState in
 				Util.println ["reachable states:"]; Util.printStates (Set.toList (fa#reachable start)); Util.println [];
 				Util.println ["reachable states:"]; Util.printStates (Set.toList (fa#reachable start2)); Util.println []
 
-	let fa_productive = {| {
+	let faProductive = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3233,7 +3331,7 @@ struct
 		acceptStates : ["S4"]
 	} |}
 
-	let fa_productive2 = {| {
+	let faProductive2 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3252,13 +3350,13 @@ struct
 	} |}
 
 	let testProductive () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_productive) in
-		let fa2 = new FiniteAutomaton.model (Arg.Text fa_productive2) in
+		let fa = new FiniteAutomaton.model (Arg.Text faProductive) in
+		let fa2 = new FiniteAutomaton.model (Arg.Text faProductive2) in
 			Util.println ["productive states:"]; Util.printStates (Set.toList (fa#productive)); Util.println [];
 			Util.println ["productive states:"]; Util.printStates (Set.toList (fa2#productive)); Util.println []
 
 
-	let fa_clean = {| {
+	let faClean = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3272,7 +3370,7 @@ struct
 		acceptStates : ["S4"]
 	} |}
 
-	let fa_clean2 = {| {
+	let faClean2 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3287,8 +3385,8 @@ struct
 	} |}
 
 	let testClean () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_clean) in
-		let fa2 = new FiniteAutomaton.model (Arg.Text fa_clean2) in
+		let fa = new FiniteAutomaton.model (Arg.Text faClean) in
+		let fa2 = new FiniteAutomaton.model (Arg.Text faClean2) in
 		let mfa = fa#cleanUselessStates in
 		let mfa2 = fa2#cleanUselessStates in
 		let j = mfa#toJSon in
@@ -3296,7 +3394,7 @@ struct
 			JSon.show j; Util.println [];
 			JSon.show j2; Util.println []
 
-	let fa_isDeter = {| {
+	let faIsDeter = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "isDeter",
@@ -3310,7 +3408,7 @@ struct
 		acceptStates : ["S3"]
 	} |}
 
-	let fa_isDeter2 = {| {
+	let faIsDeter2 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "isDeter",
@@ -3325,7 +3423,7 @@ struct
 		acceptStates : ["S5"]
 	} |}
 
-	let fa_isDeter3 = {| {
+	let faIsDeter3 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "isDeter",
@@ -3340,7 +3438,7 @@ struct
 		acceptStates : ["S4"]
 	} |}
 
-	let fa_toDeter = {| {
+	let faToDeter = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3357,12 +3455,12 @@ struct
 	} |}
 
 	let testIsDeterministic () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_isDeter) in
-		let fa2 = new FiniteAutomaton.model (Arg.Text fa_isDeter2) in
-		let fa3 = new FiniteAutomaton.model (Arg.Text fa_isDeter3) in
+		let fa = new FiniteAutomaton.model (Arg.Text faIsDeter) in
+		let fa2 = new FiniteAutomaton.model (Arg.Text faIsDeter2) in
+		let fa3 = new FiniteAutomaton.model (Arg.Text faIsDeter3) in
 			if fa#isDeterministic then
 				Util.println ["automata is deterministic"] else Util.println ["automata is non-deterministic"];
-			if fa2#isDeterministic then
+		if fa2#isDeterministic then
 				Util.println ["automata is deterministic"] else Util.println ["automata is non-deterministic"];
 			if fa3#isDeterministic then
 				Util.println ["automata is deterministic"] else Util.println ["automata is non-deterministic"]
@@ -3370,11 +3468,11 @@ struct
 
 
 	let testToDeterministic () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_toDeter) in
+		let fa = new FiniteAutomaton.model (Arg.Text faToDeter) in
 		let mfa = fa#toDeterministic in
 		let j = mfa#toJSon in
 			JSon.show j;
-		let fa = new FiniteAutomaton.model (Arg.Text fa_isDeter) in
+		let fa = new FiniteAutomaton.model (Arg.Text faIsDeter) in
 		let mfa = fa#toDeterministic in
 		let j = mfa#toJSon in
 			JSon.show j
@@ -3386,7 +3484,7 @@ struct
 			Set.iter (fun s -> Util.print ["set: "]; Util.printStates (Set.toList s)) s
 
 
-	let fa_minimize = {| {
+	let faMinimize = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3403,7 +3501,7 @@ struct
 		acceptStates : ["S4"]
 	} |}
 
-	let fa_minimize2 = {| {
+	let faMinimize2 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "min",
@@ -3426,7 +3524,7 @@ struct
 		acceptStates : ["S10"]
 	} |}
 
-	let fa_minimize3 = {| {
+	let faMinimize3 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3444,7 +3542,7 @@ struct
 		acceptStates : ["S4","S5"]
 	} |}
 
-	let fa_minimize4 = {| {
+	let faMinimize4 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
@@ -3461,25 +3559,25 @@ struct
 	} |}
 
 	let testMinimize () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_minimize) in
+		let fa = new FiniteAutomaton.model (Arg.Text faMinimize) in
 		let mfa = fa#minimize in
 		let j = mfa#toJSon in
 			JSon.show j
 
 	let testMinimize2 () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_minimize2) in
+		let fa = new FiniteAutomaton.model (Arg.Text faMinimize2) in
 		let mfa = fa#minimize in
 		let j = mfa#toJSon in
 			JSon.show j
 
 	let testMinimize3 () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_minimize3) in
+		let fa = new FiniteAutomaton.model (Arg.Text faMinimize3) in
 		let mfa = fa#minimize in
 		let j = mfa#toJSon in
 			JSon.show j
 
 	let testMinimize4 () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_minimize4) in
+		let fa = new FiniteAutomaton.model (Arg.Text faMinimize4) in
 		let mfa = fa#minimize in
 		let j = mfa#toJSon in
 			JSon.show j
@@ -3563,6 +3661,8 @@ end
 (*
  * ChangeLog:
  *
+ * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
+ * may/2021 (amd) - Added support for an extern representation.
  * jan/2021 (amd) - Module in an independent file and some cleanup.
  * dec/2019 (jg) - Main functionalities.
  * jun/2019 (amd) - Initial skeleton, inside the big file "OCamlFlat.ml".
@@ -3577,15 +3677,11 @@ end
 module type RegularExpressionSig =
 sig	
 	type tx = string
-	
 	type t = RegExpSyntax.t
-
 	type reTree =
 	| Fail
 	| Tree of word * t * reTree list
-
 	val modelDesignation : string
-	val register : tx -> (string -> bool)
 	class model :
 		(t,tx) Arg.alternatives ->
 			object
@@ -3596,7 +3692,6 @@ sig
 				method representation : t
 				method representationx : tx
 				method validate : unit
-				method example : JSon.t
 
 				method accept : word -> bool
 				method allTrees : word -> unit
@@ -3613,8 +3708,12 @@ sig
 				method checkExerciseFailures : Exercise.exercise
 											-> words * words * properties
 											
+			(* Learn-OCaml support *)
 				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
 				method toDisplayString : string -> string
+				method example : JSon.t
 			end
 end
 
@@ -3639,8 +3738,11 @@ struct
 		RegExpSyntax.toString re
 
 	let fromJSon j =
-		let re = JSon.field_string j "re" in
-			RegExpSyntax.parse re
+		if j = JSon.JNull || not (JSon.hasField j "kind") then
+			RegExpSyntax.Zero
+		else
+			let re = JSon.fieldString j "re" in
+				RegExpSyntax.parse re
 
 	let toJSon (rep: t): JSon.t =
 		let open JSon in
@@ -3651,17 +3753,17 @@ struct
 	(* auxiliary functions *)
 	let seqConcat aset bset = Set.flatMap (fun s1 -> Set.map (fun s2 -> s1@s2) bset) aset
 
-	let displayHeader (name: string) (moduleName: string) =
+	let displayHeader (name: string) (xTypeName: string) =
 		if name = "" then
 			""
 		else
-			("let " ^ name ^ ": " ^ moduleName ^ ".tx =\n\t\t")
+			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
 
-	let toDisplayString (name: string) (moduleName: string) (repx: tx): string =
+	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
 		Printf.sprintf {zzz|
 		%s	%s
 		|zzz}
-			(displayHeader name moduleName)
+			(displayHeader name xTypeName)
 			(Util.string2DisplayString repx)
 
 	class model (arg: (t,tx) Arg.alternatives) =
@@ -3704,14 +3806,6 @@ struct
 				()
 				*)
 			)
-
-			method example : JSon.t = 
-				JSon.from_string {| {
-					kind : "regular expression",
-					description : "this is a simple example",
-					name : "example",
-					re : "a*+(a+bc)*"
-				} |}
 
 			method tracing: unit = ()
 
@@ -3833,7 +3927,7 @@ struct
 
 						| Star(re) ->
 							if w = [] then
-								[Tree (['~'], rep, [])]
+								[Tree ([epsilon], rep, [])]
 							else
 								(let wps = Set.remove ([],w) (partition w) in
 								let wpl = Set.toList wps in
@@ -3851,7 +3945,7 @@ struct
 
 						| Empty ->
 							if w = [] then
-								[Tree (['~'], rep, [])]
+								[Tree ([epsilon], rep, [])]
 							else
 								[Tree (w, rep, [Fail])]
 
@@ -4018,17 +4112,28 @@ struct
 					| "regular expression" -> true
 					| _ -> super#checkProperty prop
 
+		(* Learn-OCaml support *)
 			method moduleName =
 				"RegularExpression"
 
-			method toDisplayString (name: string): string =
-				toDisplayString name self#moduleName self#representationx
+			method xTypeName =
+				"regularExpression"
 
+			method xTypeDeclString : string = {|
+				type regularExpression = string
+				|}
+
+			method toDisplayString (name: string): string =
+				toDisplayString name self#xTypeName self#representationx
+
+			method example : JSon.t =
+				JSon.parse {| {
+					kind : "regular expression",
+					description : "this is a simple example",
+					name : "example",
+					re : "w*+(w+yz)*"
+				} |}
 		end
-		
-		let register solution =
-			let model = new model (Arg.RepresentationX solution) in
-				(fun x -> model#accept (Util.str2word x))
 end
 
 
@@ -4162,7 +4267,7 @@ struct
 			kind : "regular expression",
 			description : "this is an example",
 			name : "re_more",
-			re : "**"
+			re : "a*"
 	} |}
 				
 	let testMore () =
@@ -4196,6 +4301,9 @@ end
 (*
  * ChangeLog:
  *
+ * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
+ * jun/2021 (amd) - Added checks for '~' in the #validate method.
+ * may/2021 (amd) - Added support for an extern representation.
  * jan/2021 (amd) - Module in an independent file and some cleanup.
  * feb/2020 (jg) - Main functionalities.
  * dec/2019 (amd) - Initial skeleton, inside the big file "OCamlFlat.ml".
@@ -4210,24 +4318,19 @@ end
 module type ContextFreeGrammarSig =
 sig
 	type cfgTree = Leaf of char | Root of char * cfgTree list
-
 	type tx = {
 		alphabet : symbol list;
-		variables : symbol list;
+		variables : variable list;
 		initial : variable;
-		rules : CFGSyntax.rule list
+		rules : string list
 	}
-
 	type t = {
 		alphabet : symbols;
 		variables : variables;
 		initial : variable;
 		rules : CFGSyntax.rules
 	}
-
 	val modelDesignation : string
-	val register : tx -> (string -> bool)
-
 	class model :
 		(t,tx) Arg.alternatives ->
 			object
@@ -4238,7 +4341,6 @@ sig
 				method representation: t
 				method representationx : tx
 				method validate : unit
-				method example : JSon.t
 
 				method tracing: unit
 				method isRegular: bool
@@ -4251,8 +4353,12 @@ sig
 				method checkExerciseFailures : Exercise.exercise
 											-> words * words * properties
 											
+			(* Learn-OCaml support *)
 				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
 				method toDisplayString : string -> string
+				method example : JSon.t
 			end
 end
 
@@ -4264,9 +4370,9 @@ struct
 
 	type tx = {
 		alphabet : symbol list;
-		variables : symbol list;
+		variables : variable list;
 		initial : variable;
-		rules : CFGSyntax.rule list
+		rules : string list
 	}
 
 	type t = {
@@ -4282,22 +4388,29 @@ struct
 		alphabet = Set.make cfg.alphabet;
 		variables = Set.make cfg.variables;
 		initial = cfg.initial;
-		rules = Set.make cfg.rules  
+		rules = CFGSyntax.parse (Set.make cfg.rules)
 	}
 
 	let externalize (cfg: t): tx = {
 		alphabet = Set.toList cfg.alphabet;
 		variables = Set.toList cfg.variables;
 		initial = cfg.initial;
-		rules = Set.toList cfg.rules
+		rules = CFGSyntax.toStringList cfg.rules
 	}
 
-	let fromJSon j = {
-		alphabet = JSon.field_char_set j "alphabet";
-		variables = JSon.field_char_set j "variables";
-		initial = (JSon.field_string j "initial").[0];
-		rules = CFGSyntax.parse (Set.make (JSon.field_string_list j "rules"));
-	}
+	let fromJSon j =
+		if j = JSon.JNull || not (JSon.hasField j "kind") then {
+			alphabet = Set.empty;
+			variables = Set.make ['_'];
+			initial = '_';
+			rules = Set.empty;
+		}
+		else {
+			alphabet = JSon.fieldCharSet j "alphabet";
+			variables = JSon.fieldCharSet j "variables";
+			initial = (JSon.fieldString j "initial").[0];
+			rules = CFGSyntax.parse (Set.make (JSon.fieldStringList j "rules"));
+		}
 	
 	let ruleToJSon {head=h; body=b} =
 		let open JSon in
@@ -4360,13 +4473,13 @@ struct
 		let ws = Set.filter (fun w -> not (hasVar w)) ws in
 			Set.map (fun w -> removeEpsi w) ws
 
-	let displayHeader (name: string) (moduleName: string) =
+	let displayHeader (name: string) (xTypeName: string) =
 		if name = "" then
 			""
 		else
-			("let " ^ name ^ ": " ^ moduleName ^ ".tx =\n\t\t")
+			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
 
-	let toDisplayString (name: string) (moduleName: string) (repx: tx): string =
+	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
 		Printf.sprintf {zzz|
 		%s{
 			alphabet = %s;
@@ -4375,11 +4488,11 @@ struct
 			rules = %s
 		}
 		|zzz}
-			(displayHeader name moduleName)
+			(displayHeader name xTypeName)
 			(Util.charList2DisplayString repx.alphabet)
 			(Util.charList2DisplayString repx.variables)
 			(Util.char2DisplayString repx.initial)
-			(Util.stringList2DisplayString (CFGSyntax.toStringList (Set.make repx.rules)))
+			(Util.stringList2DisplayString repx.rules)
 
 	class model (arg: (t,tx) Arg.alternatives) =
 		object(self) inherit Model.model arg modelDesignation as super
@@ -4403,6 +4516,12 @@ struct
 
 			method validate: unit = (
 
+				(* the alphabet must not contain epsilon ('~') *)
+				let isValidAlphabet = not (Set.belongs epsilon representation.alphabet) in
+
+				(* the variables must not contain epsilon ('~') *)
+				let isValidVariables = not (Set.belongs epsilon representation.variables) in
+
 				let isIntersectionValid = (Set.inter representation.variables representation.alphabet) = Set.empty in
 
 				let isInitialValid = Set.belongs representation.initial representation.variables in
@@ -4418,37 +4537,36 @@ struct
 					let res = Set.exists (fun b -> not (Set.subset b allValidSymbs)) bs in
 						not res
 				in
+				
+				if not isValidAlphabet then
+					Error.error self#id.Entity.name
+						"The alphabet contains epsilon '~', and it should not" ()
+				;
+
+				if not isValidVariables then
+					Error.error self#id.Entity.name
+						"The variables contain epsilon '~', and it should not" ()
+				;
 
 				if not isIntersectionValid then
 					Error.error self#id.Entity.name
-						"intersection between alphabet and variables is not empty" ()
+						"The intersection between the alphabet and the variables is not empty" ()
 				;
 
 				if not isInitialValid then
 					Error.error (Util.ch2str representation.initial)
-						"initial does not belong to the set of all variables" ()
+						"Symbol initial does not belong to the set of all variables" ()
 				;
 
 				if not areRuleHeadsValid then
 					Error.error self#id.Entity.name
-						"not all rule heads belong to the set of all variables" ()
+						"Some rule heads do not belong to the set of all variables" ()
 				;
 
 				if not areRuleBodiesValid then
 					Error.error self#id.Entity.name
-						"not all rule bodies have valid characters" ()
+						"Some rule bodies have invalid characters" ()
 				)
-
-			method example : JSon.t = 
-				JSon.from_string {| {
-					kind : "context free grammar",
-					description : "this is an example",
-					name : "cfg_simple",
-					alphabet : ["0", "1"],
-					variables : ["S", "X"],
-					initial : "S",
-					rules : [ "S -> 1S0 | X", "X -> 0X1 | ~" ]
-				} |}
 
 			method tracing: unit = ()
 
@@ -4692,24 +4810,45 @@ struct
 
 					cleanNonWords res vs
 
-
 			method checkProperty (prop: string) =
 				match prop with
 					| "regular" -> self#isRegular
 					| "context free grammar" -> true
 					| _ -> super#checkProperty prop
 
+		(* Learn-OCaml support *)
 			method moduleName =
 				"ContextFreeGrammar"
 
-			method toDisplayString (name: string): string =
-				toDisplayString name self#moduleName self#representationx
+			method xTypeName =
+				"contextFreeGrammar"
 
+			method xTypeDeclString : string = {|
+				type symbol = char
+				type variable = char
+				type rule = string
+				type contextFreeGrammar = {
+					alphabet : symbol list;
+					variables : variable list;
+					initial : variable;
+					rules : rule list
+				}
+				|}
+
+			method toDisplayString (name: string): string =
+				toDisplayString name self#xTypeName self#representationx
+
+			method example : JSon.t =
+				JSon.parse {| {
+					kind : "context free grammar",
+					description : "this is an example",
+					name : "cfg_simple",
+					alphabet : ["0", "1"],
+					variables : ["S", "X"],
+					initial : "S",
+					rules : [ "S -> 1S0 | X", "X -> 0X1 | ~" ]
+				} |}
 		end
-		
-		let register solution =
-			let model = new model (Arg.RepresentationX solution) in
-				(fun x -> model#accept (Util.str2word x))
 end
 
 module ContextFreeGrammarTests: sig end =
@@ -4720,6 +4859,12 @@ struct
 		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
 		let j = m#toJSon in
 			JSon.show j
+
+	let test1 () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_balanced") in
+		let e = new Exercise.exercise (Arg.Predef "exer_balanced") in
+		let result = m#checkExercise e in
+			if result then Util.print ["it works"] else Util.print ["it does not work"]
 
 	let testRegular () =
 		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
@@ -4746,7 +4891,7 @@ struct
 	let runAll =
 		if active then (
 			Util.header "ContextFreeGrammarTests";
-			test0 ()
+			test1 ();
 		)
 end
 
@@ -4770,6 +4915,8 @@ end
 (*
  * ChangeLog:
  *
+ * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
+ * may/2021 (amd) - Added support for an extern representation.
  * mar/2021 (amd) - New module
  *)
 
@@ -4794,9 +4941,12 @@ struct
 		Util.words2strings (Set.toList fe)
 
 	let fromJSon j =
-		let strings = JSon.field_string_set j "words" in
-		let words = Set.map Util.str2word strings in
-			words
+		if j = JSon.JNull || not (JSon.hasField j "kind") then
+			Set.empty
+		else
+			let strings = JSon.fieldStringSet j "words" in
+			let words = Set.map Util.str2word strings in
+				words
 	
 	let toJSon (rep: t): JSon.t =
 		let open JSon in
@@ -4805,17 +4955,17 @@ struct
 			("words", JList (List.map (fun s -> JString s) strings))
 		]
 
-	let displayHeader (name: string) (moduleName: string) =
+	let displayHeader (name: string) (xTypeName: string) =
 		if name = "" then
 			""
 		else
-			("let " ^ name ^ ": " ^ moduleName ^ ".tx =\n\t\t")
+			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
 
-	let toDisplayString (name: string) (moduleName: string) (repx: tx): string =
+	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
 		Printf.sprintf {zzz|
 		%s	%s
 		|zzz}
-			(displayHeader name moduleName)
+			(displayHeader name xTypeName)
 			(Util.stringList2DisplayString repx)
 
 	class model (arg: (t,tx) Arg.alternatives) =
@@ -4840,14 +4990,6 @@ struct
 
 			method validate: unit = ()
 
-			method example : JSon.t = 
-				JSon.from_string {| {
-					kind : "finite enumeration",
-					description : "this is an example",
-					name : "example",
-					words : ["Red", "Yellow", "Blue"]
-				} |}
-
 			method tracing : unit = ()
 
 			method accept (w: word): bool =
@@ -4861,17 +5003,38 @@ struct
 					| "finite enumeration" -> true
 					| _ -> super#checkProperty prop
 
+		(* Learn-OCaml support *)
 			method moduleName =
 				"FiniteEnumeration"
 
+			method xTypeName =
+				"finiteEnumeration"
+
+			method xTypeDeclString : string = {| {
+				type symbol = char
+				type state = string
+				type transition = state * symbol * state
+
+				type finiteAutomaton = {
+					alphabet : symbol list;
+					states : state list;
+					initialState : state;
+					transitions : transition list;
+					acceptStates : state list
+				} |}
+
 			method toDisplayString (name: string): string =
-				toDisplayString name self#moduleName self#representationx
+				toDisplayString name self#xTypeName self#representationx
+
+			method example : JSon.t =
+				JSon.parse {| {
+					kind : "finite enumeration",
+					description : "this is an example",
+					name : "example",
+					words : ["Red", "Yellow", "Blue"]
+				} |}
 
 		end
-		
-		let register solution =
-			let model = new model (Arg.RepresentationX solution) in
-				(fun x -> model#accept (Util.str2word x))
 end
 
 module FiniteEnumerationTests : sig end =
@@ -4962,7 +5125,7 @@ end
 module PolyModel : PolyModelSig =
 struct
 	let json2model (j: JSon.t): Model.model =	(* will build any model *)
-		let kind = JSon.field_string j "kind" in
+		let kind = JSon.fieldString j "kind" in
 			if FiniteAutomaton.modelDesignation = kind then
 				(new FiniteAutomaton.model (Arg.JSon j) :> Model.model)
 			else if RegularExpression.modelDesignation = kind then
@@ -4975,10 +5138,10 @@ struct
 				(new FiniteAutomaton.model (Arg.JSon j) :> Model.model)
 
 	let text2model (text: string): Model.model =	(* will build any model *)
-		json2model (JSon.from_string text)
+		json2model (JSon.parse text)
 
 	let file2model (filename: string): Model.model =	(* will load any model *)
-		json2model (JSon.from_file filename)
+		json2model (JSon.fromFile filename)
 
 	let example2model (name: string): Model.model =	(* will load any model *)
 		text2model (Examples.example name)
@@ -5863,8 +6026,11 @@ end
 (*
  * ChangeLog:
  *
- * jun/2021 (amd) - added support for typed student answers. Many
- *                  improvements in the implementation.
+ * jul/2021 (amd) - Added semantic validation of the student's solution.
+ * jun/2021 (amd) - Added support for typed student answers in the file
+ *                  "template.ml". Managed to get rid of all the technical
+ *                  in the file "template.ml". Many improvements in the
+ *                  implementation.
  * mar/2021 (amd, rm) - Initial version
  *)
 
@@ -5900,7 +6066,8 @@ sig
 	val setOCamlFlatDir : string -> unit
 	val setLearnOCamlDir : string -> unit
 	val setLearnOCamlTarget : string -> unit
-	val processAnswer : Model.model -> Exercise.exercise -> (string * int) list
+	val processAnswer : Model.model
+					-> Exercise.exercise -> (string * int) list
 	val decl2json : string -> JSon.t
 	val generateExerciseDir : JSon.t -> JSon.t -> bool -> unit
 end
@@ -5942,7 +6109,7 @@ struct
 		targetDir () ^ "/" ^ fileName
 	
 	let adjust txt =
-		Util.stripHead txt 2
+		Util.stripHead txt
  
 	let createTargetDir () =
 		ignore (Sys.command ("mkdir -p " ^ targetDir ()) )
@@ -5958,6 +6125,12 @@ struct
 	(* ----- Utility functions ----- *)
 	let processUnitTest m expected w =
 			(Util.word2str w, expected, m#accept w = expected)
+
+	let semanticValidation (m: Model.model) =
+		m#errors
+
+	let convertSemanticValidationResult mesg =
+			(mesg, 0)
 
 	let processUnitTests (m: Model.model) (e: Exercise.exercise) =
 		let open Exercise in
@@ -5986,38 +6159,63 @@ struct
 		let points = if passed then 3 else 0 in
 			("Property \"" ^ property ^ "\" " ^ pf, points)
 
-	let processAnswer (m: Model.model) (e: Exercise.exercise) =
-		let unitTestsResults = processUnitTests m e in
-		let propertyResults = processProperties m e in
-			List.map convertUnitTestResult unitTestsResults
-			@
-			List.map convertPropertyResult propertyResults
+	let finalResult0 res =
+		[("###  Checking for semantic errors...", -999)]
+		@ res
+		@ [("### Errors found", -999)]
 
-	let convertKind s =
-		match s with
+	let finalResult1 res1 res2 =
+		[]
+		@ [("###  Checking for semantic errors...", -999)]
+		@ [("### Checking unit tests...", -999)]
+		@ res1
+		@ [("### Checking properties...", -999)]
+		@ res2
+		@ [("### Done", -999)]
+
+	let processAnswer (m: Model.model) (e: Exercise.exercise) =
+		let semanticValidationResults = semanticValidation m in
+		let res0 = List.map convertSemanticValidationResult semanticValidationResults in
+		if res0 <> [] then
+			finalResult0 res0
+		else
+			let unitTestsResults = processUnitTests m e in
+			let res1 = List.map convertUnitTestResult unitTestsResults in
+			let propertyResults = processProperties m e in
+			let res2 = List.map convertPropertyResult propertyResults in
+				finalResult1 res1 res2
+
+	let kind2designation kind =
+		match kind with
 		| "FiniteAutomaton" -> FiniteAutomaton.modelDesignation
 		| "RegularExpression" -> RegularExpression.modelDesignation
 		| "ContextFreeGrammar" -> ContextFreeGrammar.modelDesignation
 		| "FiniteEnumeration" -> FiniteEnumeration.modelDesignation
-		| _ -> s
+		| _ -> kind
+
+	let completeJSon kind j  =
+		match kind with
+		| "RegularExpression" ->
+			JSon.JAssoc [("re", j)]
+		| "FiniteEnumeration" ->
+			JSon.JAssoc [("words", j)]
+		| _ -> j
 
 	let decl2json s =
+		Util.show s;
 		try
 			let a = String.index_from s 0 ':' in
 			let b = String.index_from s a '.' in
 			let c = String.index_from s b '=' in
-				let kind = String.trim (String.sub s (a+1) (b-a-1)) in
-				let kind = convertKind kind in
-				let reg = String.sub s (c+1) (String.length s -c-1) in
-					if kind = RegularExpression.modelDesignation then
-						JSon.append
-							(Entity.toJSon (Entity.dummyId kind))
-							(JAssoc [("re", JSon.from_string_oon reg)])
-					else
-						JSon.append
-							(Entity.toJSon (Entity.dummyId kind))
-							(JSon.from_string_oon reg)
-		with _ -> JSon.JNull
+			let kind = String.trim (String.sub s (a+1) (b-a-1)) in
+			let ocamlExp = String.sub s (c+1) (String.length s -c-1) in
+			let jExp = JSon.parseOon ocamlExp in
+			JSon.show jExp;
+			let mainJSon = completeJSon kind jExp in
+			let jHead = Entity.toJSon (Entity.dummyId (kind2designation kind)) in
+				JSon.append jHead mainJSon
+		with _ ->
+			JSon.JNull
 	
 	(* ----- FILE descr.html ----- *)
 	let fileName =
@@ -6029,8 +6227,8 @@ struct
 		<h3> %s </h3>
 		<p> %s </p>
 	|zzz}
-		(JSon.field_string exercise "description")
-		(JSon.field_string exercise "problem")
+		(JSon.fieldString exercise "description")
+		(JSon.fieldString exercise "problem")
 	
 	let generateFile_Descr (exercise: JSon.t) =
 		let text = contents exercise in
@@ -6049,7 +6247,7 @@ struct
 		  "title"              : "%s"
 		}
 	|zzz}
-		(JSon.field_string exercise "description")
+		(JSon.fieldString exercise "description")
 	
 	let generateFile_Meta (exercise: JSon.t) =
 		let text = contents exercise in
@@ -6065,8 +6263,12 @@ struct
 		let greetings = "Hello world!"
 	|zzz}
 
-	let generateFile_Prelude () =
+	let generateFile_Prelude_old () =
 		let text = contents in
+			createTargetFile fileName text
+
+	let generateFile_Prelude (solution: Model.model) =
+		let text = solution#xTypeDeclString in
 			createTargetFile fileName text
 	
 	(* ----- FILE prepare.ml ----- *)
@@ -6086,7 +6288,7 @@ struct
 	{zzz|
 		let solution = {| %s |}
 	|zzz}
-		(JSon.to_string_n 2 solution#toJSon)
+		(JSon.toStringN 2 solution#toJSon)
 
 	let contents (solution: Model.model) =
 		solution#toDisplayString "solution"
@@ -6105,20 +6307,17 @@ struct
 	let contentsJSon (solution: Model.model) =
 		Printf.sprintf
 	{zzz|
-
 		(* Write your solution below, by using the provided example as a template *)
 
 		let solution = {| %s |}
 	|zzz}
-		(JSon.to_string_n 2 solution#example)
+		(JSon.toStringN 2 solution#example)
 
 	let contents (solution: Model.model) =
 		Printf.sprintf
 	{zzz|
-
 		(* Write your solution below, by using the provided example as a template *)
-		%s
-	|zzz}
+		%s|zzz}
 		((PolyModel.json2model solution#example)#toDisplayString "solution")
 
 	let generateFile_Template (solution: Model.model) useJSon =
@@ -6138,7 +6337,7 @@ struct
 	{zzz|
 		let exercise = {| %s |}
 	|zzz}
-		(JSon.to_string_n 2 exercise)
+		(JSon.toStringN 2 exercise)
 
 	let handleAnswerPartJSon =
 		Printf.sprintf
@@ -6159,7 +6358,7 @@ struct
 	{zzz|
 		let handleAnswer (): Learnocaml_report.t =
 			test_variable_property
-				[%%ty: %s.tx]
+				[%%ty: %s]
 				"solution"
 				(fun solution ->
 					checkAnswer
@@ -6168,7 +6367,7 @@ struct
 						(new Exercise.exercise (Arg.Text exercise))
 				)
 	|zzz}
-	solution#moduleName
+	solution#xTypeName
 	solution#moduleName
 	solution#moduleName
 		
@@ -6179,10 +6378,13 @@ struct
 		open Report
 		%s
 		let convertResult (diagnostic, points) =
-			Message (
-				[Text diagnostic],
-				if points > 0 then Success points else Failure
-			)
+			match points with
+			| _ when points > 0 ->
+				Message ([Text diagnostic], Success points)
+			| -999 ->
+				Message ([Break; Text diagnostic], Informative)
+			| _ ->
+				Message ([Text diagnostic], Failure)
 		
 		let checkAnswer (m: Model.model) (e: Exercise.exercise) =
 			let res = LearnOCaml.processAnswer m e in
@@ -6205,6 +6407,8 @@ struct
 		let text = contents ex hs
 		in
 			createTargetFile fileName text	
+
+	(* ----- generateExerciseDir ----- *)
 	
 	let generateExerciseDir exercise solution useJSon =
 		let solution: Model.model = PolyModel.json2model solution in
@@ -6212,7 +6416,7 @@ struct
 			createTargetDir ();
 			generateFile_Descr exercise;
 			generateFile_Meta exercise;
-			generateFile_Prelude ();
+			generateFile_Prelude solution;
 			generateFile_Prepare ();
 			generateFile_Solution solution useJSon;
 			generateFile_Template solution useJSon;
@@ -6238,7 +6442,7 @@ struct
 	let test1 () =
 		prepare();
 		let exercise = Examples.jsonExample "exer_astar" in
-		let solution = Examples.jsonExample "re_simple" in
+		let solution = Examples.jsonExample "re_astar" in
 			LearnOCaml.generateExerciseDir exercise solution false
 	
 	let fe_colors = {| {
@@ -6250,14 +6454,14 @@ struct
 
 	let test2 () =
 		prepare();
-		let exercise = Examples.jsonExample "exer_astar" in
-		let solution = Examples.jsonExample "cfg_simple" in
+		let exercise = Examples.jsonExample "exer_balanced" in
+		let solution = Examples.jsonExample "cfg_balanced" in
 			LearnOCaml.generateExerciseDir exercise solution false
 			
 	let test3 () =
 		prepare();
 		let exercise = Examples.jsonExample "exer_astar" in
-		let solution = JSon.from_string fe_colors in
+		let solution = JSon.parse fe_colors in
 			LearnOCaml.generateExerciseDir exercise solution false
 
 	let decl = {|
@@ -6268,21 +6472,37 @@ struct
 			initialState = "START";
 			transitions = [("START", 'a', "START")];
 			acceptStates = ["START"]
-		} |};;
+		} |}
 		
 	let decl2 = {|
 		let solution: RegularExpression.tx =
 			"z*"
-	|};;
+	|}
+		
+	let decl3 = {|
+		let solution: ContextFreeGrammar.tx =
+		{
+			alphabet = ['0'; '1'];
+			variables = ['S'; 'P'];
+			initial = 'S';
+			rules = [	"S -> 1S0 | P";
+						"P -> 0P1 | ~" ]
+		}
+	|}
+		
+	let decl4 = {|
+		let solution: FiniteEnumeration.tx =
+			["A"; "B"; "C"; "D"; "E"]
+	|}
 
 	let test4 () =
-		let j = LearnOCaml.decl2json decl2 in
+		let j = LearnOCaml.decl2json decl3 in
 			JSon.show j
 	
 	let runAll =
 		if active then (
 			Util.header "LearnOCamlTests";
-			test4 ()
+			test0 ()
 		)
 end
 
@@ -6364,3 +6584,8 @@ open ContextFreeGrammar
 open TopLevel
 open Examples
 open Tests
+
+type finiteAutomaton = FiniteAutomaton.tx
+type regularExpression = RegularExpression.tx
+type contextFreeGrammar = ContextFreeGrammar.tx
+type finiteEnumeration = FiniteEnumeration.tx

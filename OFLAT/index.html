@@ -65,10 +65,45 @@
         reader.readAsText(input.files[0]);
       };
 
+      var loc = window.location.search;
+      window.onload = function test () {
+      if (loc === "?learn-ocaml") {
+        alert (loc);
+        var element = document.createElement("button");
+        element.setAttribute("id", "dinamic");
+        element.setAttribute("onclick", "jscode.getModel ()");
+        element.innerHTML = 'Learn-OCaml';
+        var foo = document.getElementById("oflat");
+        foo.appendChild(element);
+      }
+      jscode.start ();
+      // Set up broadcast channel
+      bc=new window.BroadcastChannel('sample_channel');
+        
+        // Handler for accepting messages that are broadcast
+        bc.onmessage=(message)=>{
+          info = message.data;
+          if (info === 'hello') {
+            bc.postMessage('ok');
+          }
+          else if (info === 'ok')
+            ;
+          else
+            {alert (info);
+            jscode.createAutomaton (info)}
+        }
+    }
+
+    function bcSend (automaton){
+      bc.postMessage(automaton);
+    }
+
       function closeFunction () {
         var modal = document.getElementById("myModal");
         modal.style.display = "none";
       }
+
+
 
 
   </script>

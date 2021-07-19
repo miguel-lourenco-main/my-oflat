@@ -42,6 +42,9 @@ module rec FiniteAutomatonGraphics : sig
 
       method tracing : unit
 
+      method xTypeDeclString : string
+      method xTypeName : string
+
       method acceptBreadthFirst: word -> bool
       method accept : word -> bool
       method acceptWithTracing : word -> unit

@@ -40,11 +40,11 @@ module JSCallingOCaml =
       struct
         Js.Unsafe.global##.jscode :=
             object%js
-              method getAutomaton =
-                let automaton = Controller.getAutomaton () in
+              method getModel =
+                let automaton = Controller.getModel () in
                 (*let blah = Js.string automaton in
                 JS.log (blah)*)
-                Graphics.doAction automaton
+                Graphics.bcSend automaton
 
               method createAutomaton info =
                 Controller.createFromLearn info
@@ -62,6 +62,17 @@ module JSCallingOCaml =
                 Graphics.getWords()
               
               method testComplete =
+                (*let d = Dom_html.document in
+                let iFrame = Dom_html.createIframe d in
+                let iWin = iFrame##.contentWindow in
+                let prompt query default =
+                  Js.Opt.get
+                    (iWin##prompt (Js.string query) (Js.string default))
+                    (fun () -> Js.string default)
+                  |> Js.to_string in
+                let blah = prompt "test" "adeus" in
+                JS.log (b)**)
+                
                 Graphics.complete()
               
               method stepbystep =
