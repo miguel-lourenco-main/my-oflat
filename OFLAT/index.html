@@ -30,83 +30,84 @@
     <script src="OFLAT.js"></script>
     <script src="GraphLibrary.js"></script>
     <link rel="stylesheet" href="Formatting.css">
-    <link rel="manifest" href="manifest.json">
+    <!-- link rel="manifest" href="manifest.json" -->
   </head>
-  <body>
-    <script>
-      
-      screen.addEventListener("orientationchange", function () {
-        screen.lockOrientation('landscape');
-      });
 
-      function myFunction() {
-        var x = document.getElementById("selectConversion");
-        var y = x.selectedIndex;
-        jscode.selectConversions (y);
-        x.selectedIndex = 0;
-      }
+<body onload="startup();">
+<script>
+	function selectConversion() {
+		let x = document.getElementById("selectConversion");
+		let y = x.selectedIndex;
+		jscode.selectConversions (y);
+		x.selectedIndex = 0;
+	}
 
-      function blah() {
-        var x = document.getElementById("selectLang");
-        var y = x.selectedIndex;
-        jscode.selectLang (y);
-        x.selectedIndex = 0;
-      }
+	function selectLang() {
+		let x = document.getElementById("selectLang");
+		let y = x.selectedIndex;
+		jscode.selectLang (y);
+		x.selectedIndex = 0;
+	}
 
-      var openFile = function(event) {
-        var input = event.target;
+	function openFile(event) {
+		let input = event.target;
+		let reader = new FileReader();
+		reader.onload =
+			function() {
+				let text = reader.result;
+				jscode.readFromFile (text);
+			};
+		reader.readAsText(input.files[0]);
+	}
 
-        var reader = new FileReader();
-        reader.onload = function(){
-          var text = reader.result;
-          jscode.readFromFile (text);
+	function closeFunction () {
+		let modal = document.getElementById("myModal");
+		modal.style.display = "none";
+	}
 
-        };
-        reader.readAsText(input.files[0]);
-      };
+	function createLearnOcamlButton() {
+		let loc = window.location.search;
+		if (loc === "?learn-ocaml") {
+			let element = document.createElement("button");
+			element.setAttribute("id", "dinamic");
+			element.setAttribute("onclick", "jscode.getModel()");
+			element.innerHTML = "Learn-OCaml";
+			document.getElementById("oflat").appendChild(element);
+		}
+	}
 
-      var loc = window.location.search;
-      window.onload = function test () {
-      if (loc === "?learn-ocaml") {
-        alert (loc);
-        var element = document.createElement("button");
-        element.setAttribute("id", "dinamic");
-        element.setAttribute("onclick", "jscode.getModel ()");
-        element.innerHTML = 'Learn-OCaml';
-        var foo = document.getElementById("oflat");
-        foo.appendChild(element);
-      }
-      jscode.start ();
-      // Set up broadcast channel
-      bc=new window.BroadcastChannel('sample_channel');
-        
-        // Handler for accepting messages that are broadcast
-        bc.onmessage=(message)=>{
-          info = message.data;
-          if (info === 'hello') {
-            bc.postMessage('ok');
-          }
-          else if (info === 'ok')
-            ;
-          else
-            {alert (info);
-            jscode.createAutomaton (info)}
-        }
-    }
+	function show(a, b) {
+		let debug = false;
+		let text = a + ": " + b;
+		if( debug )
+			console.log(text);
+	}
 
-    function bcSend (automaton){
-      bc.postMessage(automaton);
-    }
+	let bc = null;
 
-      function closeFunction () {
-        var modal = document.getElementById("myModal");
-        modal.style.display = "none";
-      }
+	function bcSend(message) {
+		show("SEND", message);
+		bc.postMessage(message);
+	}
 
+	function bcReceive(message) {
+		let text = message.data;
+		show("RECEIVE", text);
+		jscode.createAutomaton(text);
+	}
+	
+	function createBroadcastChannel() {
+		bc = new window.BroadcastChannel("oflat_channel");
+		bc.onmessage = bcReceive;
+	}	
 
+	function startup () {
+		createLearnOcamlButton();
+		jscode.start ();
+		createBroadcastChannel();
+	}
 
-
-  </script>
+</script>
 
     <div class="sidenav">
       <div id="oflat">
@@ -149,7 +150,7 @@
       </div>
       <hr>
       <div class="tooltip" onmouseover="jscode.tooltipConvert ()">
-        <select name="selectConversion" id="selectConversion" class="selectBoxes" onchange="myFunction()">
+        <select name="selectConversion" id="selectConversion" class="selectBoxes" onchange="selectConversion()">
           <option id="selectConv" value="selectConv"></option>
           <option id="selectRegex" value="selectRegex" disabled></option>
           <option id="selectAutomaton" value="selectAutomaton" disabled></option>
@@ -174,7 +175,7 @@
         <div id = "tooltipFeedback" class = "tooltiptext4"></div>
       </div>
       <div class="tooltip4" onmouseover="jscode.tooltipLang ()">
-        <select name="selectLang" id="selectLang" class="selectBoxes" onchange="blah()">
+        <select name="selectLang" id="selectLang" class="selectBoxes" onchange="selectLang()">
           <option value="selectedL" id="selectedL" selected></option>
           <option value="selectPT" id="selectPT"></option>
           <option value="selectEN" id="selectEN"></option>

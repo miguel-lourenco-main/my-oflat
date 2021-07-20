@@ -32,6 +32,30 @@ $(SRCDIR)/$(OCAMLFLATLIB).cmo: $(SRCDIR)/$(OCAMLFLATLIB).ml
 run: $(APPDIR)/$(OUTFILE).js
 	cd $(APPDIR) ; $(OPEN) index.html
 
+.PHONY: edit
+edit:
+	geany OFLAT.geany src/* &
+
+.PHONY: git0
+git0:
+	git status
+
+.PHONY: git1
+git1:
+	git diff
+
+.PHONY: git2
+git2:
+	git add src/* OFLAT/* Makefile OFLAT.geany
+
+.PHONY: git3
+git3:
+	git commit
+
+.PHONY: git4
+git4:
+	git push origin master
+
 .PHONY: clean
 clean:
 	cd $(SRCDIR); rm -f *.cmi *.cmo *.byte

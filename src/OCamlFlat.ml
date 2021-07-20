@@ -1515,7 +1515,6 @@ struct
 			Util.header ""
 	)
 end
-
 (*
  * Examples.ml
  *
@@ -1720,7 +1719,7 @@ struct
 		} |}
 
 	let exer_balanced = {| {
-			kind : "exercice",
+			kind : "exercise",
 			description : "Language of balanced square bracket parentheses",
 			name : "exer_balanced",
 			problem : "CFG than generated the language of balanced parentheses",
@@ -1730,7 +1729,7 @@ struct
 		} |}
 
 	let exer_astar = {| {
-			kind : "exercice",
+			kind : "exercise",
 			description : "Exercise astar",
 			name : "exer_astar",
 			problem : "Convert the regular expression a* to finite automaton.",
@@ -1740,7 +1739,7 @@ struct
 		} |}
 
 	let exer_abcd = {| {
-			kind : "exercice",
+			kind : "exercise",
 			description : "this is an example",
 			name : "exer_abcd",
 			problem : "Convert the regular expression (a+b)*(c+d) to finite automaton.",
@@ -1750,7 +1749,7 @@ struct
 		} |}
 
 	let exer_ab = {| {
-			kind : "exercice",
+			kind : "exercise",
 			description : "this is an example",
 			name : "exer_ab",
 			problem : "Convert the regular expression ab*+ba* to finite automaton.",
@@ -1760,7 +1759,7 @@ struct
 		} |}
 
 	let exer_re2fa = {| {
-			kind : "exercice",
+			kind : "exercise",
 			description : "this is an example",
 			name : "exer_re2fa",
 			problem : "Converta o autómato finito com alfabeto: [x, y, z], estados: [S, T, V], estado inicial: S, transições [[S, x, S], [S, y, T], [S, z, V], [T, x, T], [T, z, T], [T, y, V], [V, x, T]], e estados finais: [V] em expressão regular.",
@@ -1770,7 +1769,7 @@ struct
 		} |}
 
 	let exer_readwrite = {| {
-			kind : "exercice",
+			kind : "exercise",
 			description : "this is an example",
 			name : "exer_readwrite",
 			problem : "open,close,read,write",
@@ -1990,7 +1989,7 @@ end
  * ChangeLog:
  *
  * jul/2021 (amd) - Improved error handling.
- * mar/2021 (amd) - Added semantic constrains (properties) to the exercices.
+ * mar/2021 (amd) - Added semantic constrains (properties) to the exercises.
  * jan/2021 (amd) - Module in an independent file.
  * set/2019 (amd) - Initial version, inside the big file "OCamlFlat.ml"
  *)
@@ -2065,7 +2064,7 @@ struct
 		]
 
 	class exercise (arg: (t,t) Arg.alternatives ) =
-		object(self) inherit Entity.entity arg "exercice" as super
+		object(self) inherit Entity.entity arg "exercise" as super
 
 			val representation: t =
 				match arg with
@@ -2129,7 +2128,7 @@ end
  *
  * jul/2021 (amd) - Improved Learn-OCaml support.
  * mar/2021 (amd) - Added support for semantic constrains (properties) in
- *                  the exercices, in this class and in all its subclasses.
+ *                  the exercises, in this class and in all its subclasses.
  * jan/2021 (amd) - Module in an independent file.
  * jun/2019 (amd) - Initial version, inside the big file "OCamlFlat.ml".
  *)
@@ -5049,7 +5048,7 @@ struct
 	} |}
 	
 	let exer_colors = {| {
-		kind : "exercice",
+		kind : "exercise",
 		description : "this is an example",
 		name : "exer_colors",
 		problem : "Colors of length 3",
@@ -6187,30 +6186,33 @@ struct
 
 	let kind2designation kind =
 		match kind with
-		| "FiniteAutomaton" -> FiniteAutomaton.modelDesignation
-		| "RegularExpression" -> RegularExpression.modelDesignation
-		| "ContextFreeGrammar" -> ContextFreeGrammar.modelDesignation
-		| "FiniteEnumeration" -> FiniteEnumeration.modelDesignation
-		| _ -> kind
+		| "finiteAutomaton" | "FiniteAutomaton.tx" ->
+			FiniteAutomaton.modelDesignation
+		| "regularExpression" | "RegularExpression.tx" ->
+			RegularExpression.modelDesignation
+		| "contextFreeGrammar" | "ContextFreeGrammar.tx" ->
+			ContextFreeGrammar.modelDesignation
+		| "finiteEnumeration" | "FiniteEnumeration.tx" ->
+			FiniteEnumeration.modelDesignation
+		| _ ->
+			"*** invalid ***"
 
 	let completeJSon kind j  =
 		match kind with
-		| "RegularExpression" ->
+		| "regularExpression" | "RegularExpression.tx" ->
 			JSon.JAssoc [("re", j)]
-		| "FiniteEnumeration" ->
+		| "finiteEnumeration" | "FiniteEnumeration.tx" ->
 			JSon.JAssoc [("words", j)]
-		| _ -> j
+		| _ ->
+			j
 
 	let decl2json s =
-		Util.show s;
 		try
 			let a = String.index_from s 0 ':' in
-			let b = String.index_from s a '.' in
-			let c = String.index_from s b '=' in
+			let b = String.index_from s a '=' in
 			let kind = String.trim (String.sub s (a+1) (b-a-1)) in
-			let ocamlExp = String.sub s (c+1) (String.length s -c-1) in
+			let ocamlExp = String.sub s (b+1) (String.length s -b-1) in
 			let jExp = JSon.parseOon ocamlExp in
-			JSon.show jExp;
 			let mainJSon = completeJSon kind jExp in
 			let jHead = Entity.toJSon (Entity.dummyId (kind2designation kind)) in
 				JSon.append jHead mainJSon
@@ -6426,11 +6428,16 @@ end
 
 module LearnOCamlTests =
 struct
-	let active = false
+	let active = true
 
 	let prepare () =
 		LearnOCaml.setOCamlFlatDir "~/work/OCamlFlat";
 		LearnOCaml.setLearnOCamlDir "~/work/OCamlFlat/lo";
+		LearnOCaml.setLearnOCamlTarget "default"
+
+	let prepare0 () =
+		LearnOCaml.setOCamlFlatDir "~/work/OCamlFlat";
+		LearnOCaml.setLearnOCamlDir "~/work/learn/my-learn-ocaml-repository/exercises";
 		LearnOCaml.setLearnOCamlTarget "default"
 	
 	let test0 () =
@@ -6465,7 +6472,7 @@ struct
 			LearnOCaml.generateExerciseDir exercise solution false
 
 	let decl = {|
-		let solution: FiniteAutomaton.tx =
+		let solution: finiteAutomaton =
 		{
 			alphabet = ['a'];
 			states = ["START"];
@@ -6496,13 +6503,45 @@ struct
 	|}
 
 	let test4 () =
-		let j = LearnOCaml.decl2json decl3 in
+		let j = LearnOCaml.decl2json decl4 in
 			JSon.show j
-	
+			
+	let exer_DFA_other1 = {| {
+      kind : "exercise",
+      description : "Exercise 1 of DFA creation",
+      name : "exer_DFA_other1",
+      problem: "Consider the alphabet {a,b}. Define a DFA whose languages are words with odd number of b's."
+      inside: ["b", "bbb", "aba", "abbba", "abbbabb", "ababaab"],
+      outside: ["a", "abb", "abbaa", "abbbb", "c", "abbbba"],
+      properties: ["true"]
+    } |}
+
+    let sol_DFA_other1 = {| {
+      kind: "finite automaton",
+      description: "Solution exercise 1 of  creation of DFA",
+      name: "sol_DFA_other1",
+      alphabet: ["a", "b"],
+      states : ["A", "B"],
+      initialState : "A",
+      transitions : [
+        ["A", "a", "A"], ["A", "b", "B"], ["B", "a", "B"], ["B", "b", "A"]
+      ],
+      acceptStates : ["B"]
+    } |}
+   
+   	let testZ () =
+		prepare();
+		let exercise = JSon.parse  exer_DFA_other1 in
+		JSon.show exercise;
+		Error.show "zzz" "AA";
+		let solution = JSon.parse sol_DFA_other1 in
+			LearnOCaml.generateExerciseDir exercise solution false
+
+ 
 	let runAll =
 		if active then (
 			Util.header "LearnOCamlTests";
-			test0 ()
+			testZ ()
 		)
 end
 
