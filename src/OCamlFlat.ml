@@ -202,7 +202,7 @@ sig
 	val show : string -> unit
 
 	val handleHomeDir : string -> string
-
+	val testing : bool -> bool
 end
 
 module Util : UtilSig =
@@ -384,6 +384,9 @@ struct
 				else
 					"/home/" ^ String.sub s 1 (n - 1)
 			else s
+			
+	let testing(active) =
+		active && try ignore (Sys.getenv("TESTING")); true with _ -> false	
 end
 
 module UtilTests =
@@ -399,7 +402,7 @@ struct
 			Util.println [a; b]
 
 	let runAll : unit =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "UtilTests";
 			test0 ();
 			test1 ()
@@ -1172,7 +1175,7 @@ struct
 			JSon.show oon2
 
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "JSonTests";
 			test ()
 		)
@@ -1373,7 +1376,7 @@ module RegExpSyntaxTests = struct
 			RegExpSyntax.show re
 
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "RegExpSyntaxTests";
 			test0 ();
 			test1 ()
@@ -1506,7 +1509,7 @@ struct
 			CFGSyntax.show rules
 
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "CFGSyntaxTests";
 			Util.header "test0";
 			test0 ();
@@ -1963,7 +1966,7 @@ struct
 		()
 
 	let runAll =
-		if active then
+		if Util.testing(active) then
 			Util.header "EntityTests";
 			test0 ()
 end
@@ -2099,7 +2102,7 @@ struct
 			JSon.show je
 
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "ExercicesTests";
 			test0 ()
 		)
@@ -3626,7 +3629,7 @@ struct
 	*)
 	
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "FiniteAutomatonTests";
 			testExercice ();
 			test0 ();
@@ -4274,7 +4277,7 @@ struct
 			re#allTrees ['a';'a']
 
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "RegularExpressionTests";
 			testMore ()
 		)
@@ -4888,7 +4891,7 @@ struct
 			Util.printWords (Set.toList ws)
 
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "ContextFreeGrammarTests";
 			test1 ();
 		)
@@ -5066,7 +5069,7 @@ struct
 			Util.printStrings (Set.toList props)
 		
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "FiniteEnumerationTests";
 			test0 ();
 
@@ -5618,9 +5621,8 @@ struct
 		let res = cfg2re m in
 			JSon.show res#toJSon
 
-
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "PolyModelTests";
 			testSimplify ()
 		)
@@ -6505,43 +6507,11 @@ struct
 	let test4 () =
 		let j = LearnOCaml.decl2json decl4 in
 			JSon.show j
-			
-	let exer_DFA_other1 = {| {
-      kind : "exercise",
-      description : "Exercise 1 of DFA creation",
-      name : "exer_DFA_other1",
-      problem: "Consider the alphabet {a,b}. Define a DFA whose languages are words with odd number of b's."
-      inside: ["b", "bbb", "aba", "abbba", "abbbabb", "ababaab"],
-      outside: ["a", "abb", "abbaa", "abbbb", "c", "abbbba"],
-      properties: ["true"]
-    } |}
-
-    let sol_DFA_other1 = {| {
-      kind: "finite automaton",
-      description: "Solution exercise 1 of  creation of DFA",
-      name: "sol_DFA_other1",
-      alphabet: ["a", "b"],
-      states : ["A", "B"],
-      initialState : "A",
-      transitions : [
-        ["A", "a", "A"], ["A", "b", "B"], ["B", "a", "B"], ["B", "b", "A"]
-      ],
-      acceptStates : ["B"]
-    } |}
-   
-   	let testZ () =
-		prepare();
-		let exercise = JSon.parse  exer_DFA_other1 in
-		JSon.show exercise;
-		Error.show "zzz" "AA";
-		let solution = JSon.parse sol_DFA_other1 in
-			LearnOCaml.generateExerciseDir exercise solution false
-
  
 	let runAll =
-		if active then (
+		if Util.testing(active) then (
 			Util.header "LearnOCamlTests";
-			testZ ()
+			test0 ()
 		)
 end
 
@@ -6601,22 +6571,20 @@ Learnocaml_report.t:
  * tests in several modules and this stuff needs to be reviewed.
  *)
 
-module type TestsSig =
-sig
-	val tests: unit -> unit
-end
-
-module Tests : TestsSig =
+module Tests : sig end =
 struct
 	open TopLevel
 	open Examples
+	
+	let active = true
 
 	let test1 () =
 		let a = fa_predef "dfa_1" in
 			Util.println [if fa_accept a "ab" then "OK" else "ERROR"]
 
-	let tests () =
-		test1 ()
+	let runAll =
+		if Util.testing(active) then
+			test1 ()
 end
 open FiniteAutomaton
 open ContextFreeGrammar

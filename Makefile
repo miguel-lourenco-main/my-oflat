@@ -20,7 +20,7 @@ else
 endif
 
 $(APPDIR)/$(OUTFILE).js: $(SRCDIR)/OCamlFlat.cmo $(addprefix src/, $(OFLATFILES))
-	cd $(SRCDIR);															\
+	cd $(SRCDIR) &&															\
 	ocamlfind $(COMP) $(FLAGS) -I $(SRCDIR) -package $(PACKAGES) -linkpkg	\
 			-o $(OUTFILE).byte $(OCAMLFLATLIB).cmo $(OFLATFILES)
 	js_of_ocaml $(APPDIR)/GraphLibrary.js $(SRCDIR)/$(OUTFILE).byte -o $(APPDIR)/$(OUTFILE).js
@@ -30,7 +30,7 @@ $(SRCDIR)/$(OCAMLFLATLIB).cmo: $(SRCDIR)/$(OCAMLFLATLIB).ml
 
 .PHONY: run
 run: $(APPDIR)/$(OUTFILE).js
-	cd $(APPDIR) ; $(OPEN) index.html
+	cd $(APPDIR) && $(OPEN) index.html
 
 .PHONY: edit
 edit:
@@ -47,14 +47,20 @@ git1:
 .PHONY: git2
 git2:
 	git add src/* OFLAT/* Makefile OFLAT.geany
+	git status
 
 .PHONY: git3
 git3:
 	git commit
+	git status
 
 .PHONY: git4
 git4:
 	git push origin master
+
+.PHONY: update
+update:
+	cp -a $(APP)/* ~/www/z-MISC/factor/OFLAT
 
 .PHONY: clean
 clean:

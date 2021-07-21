@@ -66,19 +66,15 @@
 	}
 
 	function createLearnOcamlButton() {
-		let loc = window.location.search;
-		if (loc === "?learn-ocaml") {
-			let element = document.createElement("button");
-			element.setAttribute("id", "dinamic");
-			element.setAttribute("onclick", "jscode.getModel()");
-			element.innerHTML = "Learn-OCaml";
-			document.getElementById("oflat").appendChild(element);
-		}
+		let element = document.createElement("button");
+		element.setAttribute("id", "dinamic");
+		element.setAttribute("onclick", "jscode.getModel()");
+		element.innerHTML = "Learn-OCaml";
+		document.getElementById("oflat").appendChild(element);
 	}
 
-	function show(a, b) {
+	function show(text) {
 		let debug = false;
-		let text = a + ": " + b;
 		if( debug )
 			console.log(text);
 	}
@@ -86,13 +82,13 @@
 	let bc = null;
 
 	function bcSend(message) {
-		show("SEND", message);
+		show("SEND: " + message);
 		bc.postMessage(message);
 	}
 
 	function bcReceive(message) {
 		let text = message.data;
-		show("RECEIVE", text);
+		show("RECEIVE: " + text);
 		jscode.createAutomaton(text);
 	}
 	
@@ -102,9 +98,12 @@
 	}	
 
 	function startup () {
-		createLearnOcamlButton();
+		let loc = window.location.search;
+		if (loc === "?learn-ocaml") {
+			createLearnOcamlButton();
+			createBroadcastChannel();
+		}
 		jscode.start ();
-		createBroadcastChannel();
 	}
 
 </script>
