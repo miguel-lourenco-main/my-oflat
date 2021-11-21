@@ -702,6 +702,71 @@ let i18nPropertyMinimized () =
       i18n ["Properties to satisfy:";
       "Propriedades para satisfazer:";
       "Propriétés à satisfaire:"]
+
+
+let i18nPromptTextTestWord () =
+  i18n ["Please enter the word to test";
+  "Por favor indique a palavra para testar";
+  "Veuillez saisir le mot à tester"]
+
+ let i18nTextRegex () =
+  i18n ["Please enter the regular expression";
+  "Por favor indique a expressão regular";
+  "Veuillez saisir l'expression régulière"]
+
+  let i18nWhichTransition () =
+    i18n ["Which of the symbols do you want to delete?";
+    "Qual dos simbolos quer apagar?";
+    "Lequel des symboles souhaitez-vous supprimer?"]
+
+  let i18nTextMaximumSize () =
+    i18n ["Please enter the maximum size for the words";
+    "Por favor indique o tamanho máximo para as palavras";
+    "Veuillez saisir la taille maximale des mots"]
+  
+  let i18nTextRemove () = 
+      i18n["Remove"; "Remover";"Supprimer"]
+
+  let i18nTextAdd () =
+    i18n ["Add state";"Adicionar estado"; "Ajouter un état"]
+      
+  let i18nTextAddInitial () =
+    i18n ["Add initial state"; "Adicionar estado inicial"; "Ajouter un état initial"]
+      
+  let i18nTextAddFinal () = 
+    i18n ["Add final state"; "Adicionar estado final"; "Ajouter l'état final"]
+      
+  let i18nTextAddTransition () =
+    i18n ["Add transition"; "Adicionar transição"; "Ajouter une transition"]
+      
+  let i18nTextTurnFinal () =
+    i18n ["Make final"; "Tornar final"; "Rendre définitif"]
+      
+  let i18nTextRemoveFinal () =
+     i18n ["Remove final"; "Remover final"; "Supprimer la finale"]
+      
+  let i18nTextTurnInitial () = 
+     i18n ["Make initial"; "Tornar inicial"; "Faire initiale"]
+      
+  let i18nTextEnterState () =
+    i18n ["Please enter the state name"; 
+    "Por favor indique o nome do estado";
+    "Veuillez saisir le nom de l'état"]
+      
+  let i18nTextEnterStartState () =
+    i18n ["Please enter the start state";
+    "Por favor indique o nome do estado de partida";
+    "Veuillez saisir l'état de départ"]
+      
+  let i18nTextEnterTransition () =
+    i18n ["Please enter the transition symbol";
+    "Por favor indique o simbolo da transição";
+    "Veuillez saisir le symbole de transition"]
+      
+  let i18nTextEnterEndState () =
+    i18n ["Please enter the end state";
+    "Por favor indique o estado de chegada";
+    "Veuillez saisir l'état final"]
     
       (** ---------------- Antigos (fora de uso) ----------------- 
 

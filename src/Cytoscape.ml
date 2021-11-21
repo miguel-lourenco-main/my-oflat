@@ -1,0 +1,655 @@
+open Js_of_ocaml
+open Js
+open JS
+open Lang
+open Listeners
+open Random
+ 
+class type position =
+  object
+    method x : int readonly_prop
+    method y : int readonly_prop
+  end
+
+class type ['a] style =
+  object
+    method selector : js_string t prop
+    method style : 'a prop
+  end
+
+module DataItem =
+struct
+
+  class type data =
+    object
+      method id : js_string t prop
+      method source : js_string t prop
+      method target : js_string t prop
+      method name : js_string t prop
+      method symbol : js_string t prop
+    end
+
+  class type t =
+    object
+      method data : data Js.t prop
+      method group : js_string Js.t prop
+      method position : position Js.t prop
+      method renderedPosition : position Js.t prop
+      method classes : js_string Js.t prop
+      method length : number Js.t prop
+      method remove : unit -> 'res Js_of_ocaml.Js.meth 
+      method addClass: js_string Js.t -> 'res Js_of_ocaml.Js.meth
+      method removeClass: js_string Js.t -> 'res Js_of_ocaml.Js.meth
+      method unlock : 'res Js_of_ocaml.Js.meth 
+    end
+end
+
+class type layout_options =
+  object
+    method name : js_string t readonly_prop
+    method rankDir : js_string t readonly_prop
+  end
+
+class type layout =
+  object
+    method run : unit meth
+  end
+
+class type props =
+  object
+    method container : Dom_html.element t prop
+    method elements : DataItem.t t js_array t prop
+    method style : Unsafe.any style t js_array t prop
+    method layout : layout_options t prop
+    method zoom : int prop
+    method pan : position t prop
+    method minZoom : float prop
+    method maxZoom : float prop
+    method zoomingEnabled : bool t prop
+    method userZoomingEnabled : bool t prop
+    method panningEnabled : bool t prop
+    method userPanningEnabled :bool t prop
+    method boxSelectionEnabled : bool t prop
+    method selectionType : js_string t prop
+    method touchTapThreshold : int prop
+    method desktopTapThreshold : int prop
+    method autolock : bool t prop
+    method autoungrabify : bool t prop
+    method autounselectify : bool t prop
+    method headless : bool t prop
+    method styleEnabled : bool t prop
+    method hideEdgesOnViewport : bool t prop
+    method textureOnViewport : bool t prop
+    method motionBlur : bool t prop
+    method motionBlurOpacity : float prop
+    method wheelSensitivity : float prop
+    method pixelRatio : js_string t prop
+  end
+
+class type cytoscape =
+  object
+    method add : DataItem.t t -> unit meth
+    method remove : DataItem.t t -> unit meth
+    method mount : Dom_html.element t -> unit meth
+    method layout : layout_options t -> layout t meth
+    method resize : unit meth
+    method on_4 : js_string t -> js_string t opt -> ((< > t) Js.t -> (DataItem.t t) Js.t -> (DataItem.t) Js.t -> (DataItem.t t) Js.t -> unit) -> unit meth
+    (*method on : js_string t -> js_string t opt -> ((< > t) js_array t -> unit) -> unit meth**)
+    method on : js_string t -> js_string t opt -> (Dom_html.event Js.t -> unit) -> unit meth
+    method edgehandles: unit -> 'res meth
+    method getElementById: js_string t -> DataItem.t t meth
+    method cxtmenu : 'b t  -> 'res meth
+    method style_0 : Unsafe.any style t meth
+    method style_n : Unsafe.any style t js_array t -> unit meth
+    method destroy: unit -> unit meth
+    method autolock: bool -> unit Js.meth
+    method fit : unit meth
+  end
+
+type cytoscape_cs = (props t -> cytoscape t) constr
+
+let cytoscape_cs : cytoscape_cs = Unsafe.variable "cytoscape"
+
+let default_style : Unsafe.any style t js_array t =
+  let node_style = Unsafe.coerce @@ object%js
+      val selector = string "node"
+      val style = def (object%js
+          val label = string "data(id)"
+        end)
+    end in
+  array [| node_style |]
+
+let default_layout : layout_options t =
+  object%js val name = string "preset" 
+    val rankDir = Js.string "LR"
+end
+
+let position x y : position t =
+  object%js val x = x val y = y end
+
+let node ?pos id name classes: DataItem.t t =
+  let data : DataItem.data t = Unsafe.obj [||] in
+  data##.id := string id;
+  data##.name := string name;
+  let node : DataItem.t t = Unsafe.obj [||] in
+  node##.data := data;
+  node##.group := string "nodes";
+  node##.classes := string classes;
+  (match pos with None -> () | Some (x, y) -> node##.position := position x y);
+  node
+
+let edge id source target symb: DataItem.t t =
+  let data : DataItem.data t = Unsafe.obj [||] in
+  data##.id := string id;
+  data##.source := string source;
+  data##.target := string target;
+  data##.symbol := string symb;
+  let edge : DataItem.t t = Unsafe.obj [||] in
+  edge##.data := data;
+  edge##.group := string "edges";
+  edge
+
+let mk_graph ?(style=default_style) ?(layout=default_layout) ?(props=[]) container_id =
+  let container = Dom_html.getElementById container_id in
+  let props = array @@ Array.of_list props in
+  let g : props t = Unsafe.obj [||] in
+  g##.container := container;
+  g##.elements := props;
+  g##.style := style;
+  g##.layout := layout;
+  g
+
+let display props = new%js cytoscape_cs props
+
+let add_node ?pos g id nodename classes =
+  let test = node ?pos id nodename classes in
+  g##add (test)
+
+let add_edge g id source target symb =
+  g##add (edge id source target symb)
+
+let random_layout g : layout t =
+  let layout_opt = object%js
+    val name = string "random"
+  end in
+  g##layout layout_opt
+
+let run_layout (l : layout t) =
+  l##run
+
+let on cy event selector cb =
+  match selector with
+    | "" -> cy##on_4 (string event) Js.null cb
+    | _ -> cy##on_4 (string event) (Js.some (string selector)) cb
+
+let my_layout : layout_options Js.t = (**Added layout**)
+  object%js val name = Js.string "grid"
+            val rankDir = Js.string "LR"
+          end
+
+let reLayout : layout_options Js.t = (**Added layout**)
+  object%js val name = Js.string "dagre"
+            val rankDir = Js.string "TB"
+          end
+
+let menu = 
+  Js.Unsafe.coerce @@ object%js
+    val menuRadius = fun element -> (70)
+    val selector = Js.string "node"
+    val commands = 
+      let menu1 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextRemove())
+        val select = fun element -> 
+          (let name = element##id() in 
+          let name1 = Js.to_string name in
+          Listeners.elementId := name1;
+          !Listeners.removeNode ())
+      end) in
+      let menu2 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextTurnFinal())
+        val select = fun element -> 
+          (let name = element##id() in
+          let name1 = Js.to_string name in
+          Listeners.elementId := name1;
+          JS.log (name1);
+          !Listeners.turnFinal())
+      end) in
+      let menu3 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextRemoveFinal())
+        val select = fun element -> 
+          (let name = element##id() in
+            let name1 = Js.to_string name in
+            Listeners.elementId := name1;
+            !Listeners.removeTypeFinal())
+      end) in 
+      let menu4 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextTurnInitial())
+        val select = fun element ->
+          (let name = element##id() in
+          let name1 = Js.to_string name in
+          Listeners.elementId := name1;
+          !Listeners.turnNodeInitial())
+      end) in
+      Js.array [|menu1; menu2; menu3; menu4|]
+  end 
+
+let menu2 = 
+  Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "core"
+    val commands = 
+      let menu1 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAdd ())
+        val select = fun element -> 
+          (Listeners.elementId := (JS.prompt (Lang.i18nTextEnterState ()) "A");
+          !Listeners.addNode())
+      end) in
+      let menu2 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAddInitial ())
+        val select = fun element -> 
+          (Listeners.elementId := (JS.prompt (Lang.i18nTextEnterState ()) "A");
+          !Listeners.addInitialNode())
+      end) in 
+      let menu3 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAddFinal ())
+        val select = fun element ->
+        (Listeners.elementId := (JS.prompt (Lang.i18nTextEnterState ()) "A");
+        !Listeners.addFinalNode ())
+      end) in 
+      let menu4 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAddTransition ())
+        val select = fun element ->
+          (Listeners.startId := (JS.prompt (Lang.i18nTextEnterStartState ()) "A");
+          Listeners.symb := (JS.prompt (Lang.i18nTextEnterTransition ()) "c");
+          Listeners.endId := (JS.prompt (Lang.i18nTextEnterEndState ()) "A");
+          !Listeners.addTransition ())
+        end) in 
+      Js.array [|menu1; menu2; menu3; menu4|]
+  end
+
+  let menu3 = 
+    Js.Unsafe.coerce @@ object%js
+      val selector = Js.string "edge"
+      val commands = 
+        let menu1 = Js.def (object%js
+          val content = Js.string (Lang.i18nTextRemove ())
+          val select = fun element -> 
+            (let source = element##source() in 
+              Listeners.startId := (Js.to_string (source##id()));
+              let target = element##target() in 
+            Listeners.endId := (Js.to_string (target##id()));
+            Listeners.symb := (Js.to_string (element##data##.symbol));
+            !Listeners.removeTransition ())
+        end) in
+        Js.array [|menu1|]
+    end
+
+let paintNodeStyle node color: Js.Unsafe.any style Js.t Js.js_array Js.t =
+  let node_name_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ("#" ^ node)
+      val style = Js.def (object%js
+        val backgroundColor = Js.string color
+      end)
+  end in
+  Js.array [|node_name_style|]
+
+let myStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
+  let node_name_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "node[name]"
+      val style = Js.def (object%js
+        val content = Js.string "data(name)"
+        val textHalign = Js.string "center"
+        val textValign = Js.string "bottom"
+        val width = Js.string "40px"
+        val height = Js.string "40px"
+      end)
+  end in
+  let edge_symbol_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "edge[symbol]"
+      val style = Js.def (object%js
+        val content = Js.string "data(symbol)"
+      end)
+    end in
+  let edge_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "edge"
+    val style = Js.def (object%js
+      val curveStyle = Js.string "bezier"
+      val targetArrowShape = Js.string "triangle"
+    end)
+  end in
+  let node_transparent_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "#transparent"
+    val style = Js.def (object%js
+      val visibility = Js.string "hidden"
+    end)
+  end in
+  let node_style_success = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ".SUCCESS"
+    val style = Js.def (object%js
+      val borderWidth = Js.string "7px"
+      val borderColor = Js.string "black"
+      val borderStyle = Js.string "double"
+    end)
+  end in
+  let eh_handle_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ".eh-handle"
+      val style = Js.def (object%js
+        val backgroundColor = Js.string "red"
+        val width = Js.string "12"
+        val height = Js.string "12"
+        val shape = Js.string "ellipse"
+        val overlayOpacity = Js.string "0"
+        val borderWidth = Js.string "12"
+        val borderOpacity = Js.string "0"
+      end)
+  end in
+  let eh_hover_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ".eh-hover"
+      val style = Js.def (object%js
+        val backgroundColor = Js.string "red"
+      end)
+  end in
+  let eh_source_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ".eh-source"
+      val style = Js.def (object%js
+        val borderWidth = Js.string "2"
+        val borderColor = Js.string "red"
+      end)
+  end in
+  let eh_target_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ".eh-target"
+      val style = Js.def (object%js
+        val borderWidth = Js.string "2"
+        val borderColor = Js.string "red"
+      end)
+  end in
+  let eh_preview_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ".eh-preview"
+      val style = Js.def (object%js
+        val backgroundColor = Js.string "red"
+        val lineColor = Js.string "red"
+        val targetArrowColor = Js.string "red"
+        val sourceArrowColor = Js.string "red"
+      end)
+  end in
+  let eh_ghost_edge_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ".eh-ghost-edge"
+      val style = Js.def (object%js
+        val backgroundColor = Js.string "red"
+        val lineColor = Js.string "red"
+        val targetArrowColor = Js.string "red"
+        val sourceArrowColor = Js.string "red"
+      end)
+  end in
+  let eh_ghost_edge_preview_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ".eh-ghost-edge.eh-preview-active"
+      val style = Js.def (object%js
+        val opacity = Js.string "0"
+      end)
+  end in
+  Js.array [| node_name_style; edge_symbol_style; edge_style;
+              node_transparent_style; node_style_success;
+              eh_handle_style; eh_hover_style; eh_source_style;
+              eh_target_style; eh_preview_style; eh_ghost_edge_style;
+              eh_ghost_edge_preview_style |]
+
+let myStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
+  let node_name_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "node[name]"
+    val style = Js.def (object%js
+      val content = Js.string "data(name)"
+      val textHalign = Js.string "center"
+      val textValign = Js.string "bottom"
+      val width = Js.string "40px"
+      val height = Js.string "40px"
+    end)
+  end in
+  let edge_symbol_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "edge[symbol]"
+    val style = Js.def (object%js
+      val content = Js.string "data(symbol)"
+    end)
+  end in
+  let edge_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "edge"
+    val style = Js.def (object%js
+      val curveStyle = Js.string "bezier"
+      val targetArrowShape = Js.string "triangle"
+    end)
+  end in
+  let node_transparent_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "#transparent1"
+    val style = Js.def (object%js
+      val visibility = Js.string "hidden"
+    end)
+  end in
+  let node_style_success = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ".SUCCESS"
+    val style = Js.def (object%js
+      val borderWidth = Js.string "7px"
+      val borderColor = Js.string "black"
+      val borderStyle = Js.string "double"
+    end)
+  end in
+  Js.array [| node_name_style; edge_symbol_style; edge_style;
+              node_transparent_style; node_style_success |]
+
+  let reStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = 
+    let node_name_style = Js.Unsafe.coerce @@ object%js
+      val selector = Js.string "node[name]"
+      val style = Js.def (object%js
+        val content = Js.string "data(name)"
+        val textHalign = Js.string "center"
+        val textValign = Js.string "center"
+        val width = Js.string "40px"
+        val height = Js.string "40px"
+      end)
+    end in
+    let node_style = Js.Unsafe.coerce @@ object%js
+      val selector = Js.string "node"
+      val style = Js.def (object%js
+        val backgroundColor = Js.string "white"
+      end)
+    end in
+    let edge_style = Js.Unsafe.coerce @@ object%js
+      val selector = Js.string "edge"
+      val style = Js.def (object%js
+        val curveStyle = Js.string "bezier"
+        val targetArrowShape = Js.string "triangle"
+        val width = Js.string "4"
+        val lineColor = Js.string "#9dbaea"
+        val targetArrowColor = Js.string "#9dbaea"
+      end)
+    end in
+    Js.array [| node_name_style; node_style; edge_style |]
+
+
+let initCy () =
+  let props = mk_graph ~style:myStyle ~layout: my_layout "cy" in
+    let cy = display props in
+    let eh = cy##edgehandles() in
+    eh##enableDrawMode();
+    Js.Unsafe.global##.cy := cy; 
+    on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
+      let source = Js.Unsafe.coerce sourceNode in 
+        Listeners.startId := (Js.to_string (source##data##.id ));
+    let target = Js.Unsafe.coerce targetNode in 
+        Listeners.endId := (Js.to_string (target##data##.id));
+    Listeners.symb := (JS.prompt (Lang.i18nTextEnterTransition ()) "c");
+    let element = Js.Unsafe.coerce addedEles in 
+    let ele = element##data##.id in 
+      let getElement = cy##getElementById (ele) in 
+        cy##remove (getElement);
+    !Listeners.addTransition ());
+    cy##cxtmenu(menu);
+    cy##cxtmenu(menu2);
+    cy##cxtmenu(menu3);
+    add_node ~pos:(0,200) cy "transparent" "transparent" "transparent";
+    cy##autolock( false );
+    JS.log (cy);
+  cy
+
+let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =
+  cy##getElementById (Js.string node)
+
+let addEdge cy (first, symb, second) =
+  let nId = first ^ second in
+    let getEdge = elementId cy nId in
+      if (Js.float_of_number getEdge##.length) = 0. then
+        add_edge cy nId first second (String.make 1 symb)
+      else 
+        (let  test1 = Js.Unsafe.coerce (getEdge) in
+          let k = Js.to_string (test1##data##.symbol) in 
+        cy##remove (getEdge);
+        let newSymbol = k ^ ", " ^ (String.make 1 symb) in
+        add_edge cy nId first second newSymbol)
+
+let addNode cy node isStart isFinal =
+  let x = Random.int 1399 in
+  let y = Random.int 299 in 
+  let verify = elementId cy node in
+    if ((Js.float_of_number verify##.length) < 1.) then
+      if (isFinal = true) then
+        if (isStart = true) then
+          (add_node ~pos:(100, 200) cy node node "SUCCESS";
+            addEdge cy ("transparent", ' ', node) )
+        else
+          add_node ~pos:(x, y) cy node node "SUCCESS"
+      else 
+        if (isStart = true) then
+          (add_node ~pos:(100, 200) cy node node "NOT";
+          addEdge cy ("transparent", ' ', node) )
+        else 
+          add_node ~pos:(x, y) cy node node "NOT"
+
+let removeNode cy node =
+  let element = elementId cy node in
+    cy##remove(element)
+
+let turnFinal cy name =
+  let nn = elementId cy name in
+    nn##addClass(Js.string "SUCCESS")
+
+let removeFinal cy name =
+    let nn = elementId cy name in
+      nn##removeClass (Js.string "SUCCESS")
+
+let removeEdge cy source symb target =
+  let nId = (source ^ source) in
+  let getEdge = cy##getElementById (Js.string nId) in
+  let magic = Js.Unsafe.coerce getEdge in
+  let k = magic##data##.symbol in 
+  cy##remove(getEdge);
+  let g = ref "" in
+  for i = 0 to k##.length do
+    let j = Js.to_string (k##charAt (i)) in
+    JS.log (j);
+    if j <> "," && j <> " " && j <> symb && j <> "" then
+      (JS.log (j);
+      if (String.length !g) = 0 then
+        g := j
+      else 
+        g := !g ^ ", " ^ j;
+      JS.log (JS.string ("g is " ^ !g)))
+  done;
+  cy##remove(getEdge);
+  if (String.length !g > 0) then
+    add_edge cy nId source target !g
+
+let destroyGraph cy =
+  cy##destroy()
+
+let destroyGraph2 cy2 =
+  cy2##destroy()
+
+let fit cy = 
+  cy##resize;
+  cy##fit
+
+let initCy2 () =
+  let props = mk_graph ~style:myStyle2 ~layout: my_layout "cy2" in
+    let cy2 = display props in
+    Js.Unsafe.global##.cy2 := cy2; 
+    add_node ~pos:(0,200) cy2 "transparent1" "transparent1" "transparent1";
+    cy2##autolock( false );
+    cy2
+
+let addNode2 cy2 node isStart isFinal =
+  let x = Random.int 1399 in
+  let y = Random.int 299 in 
+  let verify = elementId cy2 node in
+    if ((Js.float_of_number verify##.length) < 1.) then
+      if (isFinal = true) then
+        if (isStart = true) then
+          (add_node ~pos:(100, 200) cy2 node node "SUCCESS";
+          addEdge cy2 ("transparent1", ' ', node) )
+        else
+          add_node ~pos:(x, y) cy2 node node "SUCCESS"
+      else 
+        if (isStart = true) then
+          (add_node ~pos:(100, 200) cy2 node node "NOT";
+          addEdge cy2 ("transparent1", ' ', node) )
+        else 
+          add_node ~pos:(x, y) cy2 node node "NOT"
+
+
+(*let paintNode cy node color =
+  JS.log("Inicio");
+  let test = Js.Unsafe.coerce cy##style_0 in 
+  test##selector(Js.string ("edge[symbol]"))##style(
+    Js.def (object%js
+  val backgroundColor = Js.string color
+end));
+  JS.log ("fim")
+  (*let append = Js.array [| Js.Unsafe.coerce @@ object%js
+    val selector = Js.string ("#" ^ node)
+    val style = Js.def (object%js
+      val backgroundColor = Js.string color
+    end)
+  end |] in
+  let test = Js.Unsafe.coerce (cy##style_0()) in
+  let len = test##length in 
+  JS.log (len)*)
+  (*let newStyle = Array.append (test append) in
+  cy##style_n (newStyle)*)*)
+
+let startTree () =
+  let props = mk_graph ~style:reStyle "cy" in
+    let cy = display props in
+    JS.log (cy);
+    Js.Unsafe.global##.cy := cy; 
+    run_layout (cy##layout reLayout);
+    cy
+
+    let startTree1 () =
+      let props = mk_graph ~style:reStyle "cy2" in
+        let cy2 = display props in
+        JS.log (cy2);
+        Js.Unsafe.global##.cy2 := cy2; 
+        run_layout (cy2##layout reLayout);
+        cy2
+
+let makeTreeNode cy id node =
+  add_node cy id node "";
+  JS.log ("adicionado no cytoscape");
+  JS.log (cy);
+  run_layout (cy##layout reLayout)
+
+let makeTreeEdge cy idNode1 idNode2 =
+  let nId = idNode1 ^ "_" ^ idNode2 in
+    add_edge cy nId idNode1 idNode2 "";
+    run_layout (cy##layout reLayout)
+
+let changeDirection cy2 layoutDir =
+  if (layoutDir = "LR") then
+    (run_layout (cy2##layout (object%js 
+                            val name = Js.string "dagre"
+                            val rankDir = Js.string "TB"
+                            end));
+    "TB")
+  else 
+    (run_layout (cy2##layout (object%js 
+                            val name = Js.string "dagre"
+                            val rankDir = Js.string "LR"
+                            end));
+    "LR")
+

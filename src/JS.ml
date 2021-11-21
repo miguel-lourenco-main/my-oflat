@@ -19,28 +19,34 @@ open Js_of_ocaml
 
 module JS = 
 struct 
-  let global =
+    let global =
       Js.Unsafe.global
   
-  let eval s =
+    let eval s =
       Js.Unsafe.eval_string s
       
-  let exec s =
+    let exec s =
       ignore (eval s)
 
-  let console =
+    let console =
       Firebug.console
 
-  let string s =
+    let string s =
       Js.string s
 
-  let log j =
+    let log j =
       ignore (console##log j)
 
-  let alert j =
+    let alert j =
       ignore (global##alert j)
 
-  let alertStr s =
+    let alertStr s =
       alert (Js.string s)
+
+    let prompt text default =
+        Js.Opt.get
+            (Dom_html.window##prompt (Js.string text) (Js.string default))
+                  (fun () -> failwith "teste")
+                  |> Js.to_string
   
 end 

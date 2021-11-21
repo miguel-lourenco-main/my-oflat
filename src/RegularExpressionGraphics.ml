@@ -20,6 +20,7 @@ open BasicTypes
 open RegExpSyntax
 open Js_of_ocaml
 open Lang
+open JS
 
   module rec RegularExpressionGraphics : sig
     type t = RegExpSyntax.t
@@ -68,7 +69,7 @@ open Lang
     
           method countTree: reTree -> int
     
-          method printTree: reTree -> string
+          method printTree: reTree -> (Cytoscape.cytoscape Js_of_ocaml.Js.t) -> string
     
           method allTrees : word -> unit
     
@@ -112,6 +113,12 @@ open Lang
                 let (x,xs) = cut s in
                     x::stringAsList xs
         ;;
+        let nGetName = ref 0
+
+        let genName () = 
+          let prefix = "N" in 
+            nGetName := !nGetName + 1;
+            prefix ^ (Int.to_string !nGetName)
     
       let rec isNotFail t = 
             match t with
@@ -186,17 +193,32 @@ open Lang
               
               acc w self#representation
     
-          method printTree t =
+          method printTree t (cy: Cytoscape.cytoscape Js_of_ocaml.Js.t) =
             match t with 
-              Fail -> "Fail" ^ "|/"
+              Fail -> let rootName = genName () in 
+                      Cytoscape.makeTreeNode cy rootName "Fail";
+                      rootName
               | Tree ([], re, []) -> ""
-              | Tree ([], re, x::xs) -> (self#printTree x) ^ "" ^ (self#printTree (Tree ([], re, xs))) ^ ""
-              | Tree (w, re, []) -> let text = String.concat "" (List.map (String.make 1) w) in
+              | Tree ([], re, x::xs) -> let l = (self#printTree x cy) in
+                                        ignore ((self#printTree (Tree ([], re, xs)) cy));
+                                        l
+              | Tree (w, re, []) -> let rootName = genName () in 
+                                    let text = String.concat "" (List.map (String.make 1) w) in
                                     let regex = RegExpSyntax.toString re in
-                                    text ^ "<=>" ^ regex ^ "|/"
-              | Tree (w, re, x::xs) -> let regex = RegExpSyntax.toString re in
-                                        let text = String.concat "" (List.map (String.make 1) w) in
-                                        text ^ "<=>" ^ regex ^ "|"  ^ (self#printTree x) ^ "" ^ (self#printTree (Tree ([], re, xs))) ^ "/"
+                                    let text1 = text ^ "<=>" ^ regex in
+                                    Cytoscape.makeTreeNode cy rootName text1;
+                                    rootName
+              | Tree (w, re, x::xs) -> let rootName = genName () in 
+                                       let regex = RegExpSyntax.toString re in
+                                       let text = String.concat "" (List.map (String.make 1) w) in
+                                       let text1 = text ^ "<=>" ^ regex in
+                                       let l = (self#printTree x cy) in 
+                                       let l1 = (self#printTree (Tree ([], re, xs)) cy) in 
+                                       Cytoscape.makeTreeNode cy rootName text1;
+                                       Cytoscape.makeTreeEdge cy rootName l;
+                                       if (l1 <> "") then
+                                          Cytoscape.makeTreeEdge cy rootName l1;
+                                       rootName
     
           method accept1 (w: word): reTree  = 
             let partition w = 

@@ -31,8 +31,9 @@ module HtmlPageClient: sig
   open BasicTypes
   val oneBox: unit -> unit
   val twoBoxes: unit -> unit
-  val clearBox1: unit -> unit
-  val clearBox2: unit -> unit
+  val clearBox1: Cytoscape.cytoscape Js_of_ocaml.Js.t option -> unit
+  val clearBox2: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
+  val clearBox2_1: Cytoscape.cytoscape Js_of_ocaml.Js.t option -> unit
   val fitBoxRegex: unit -> unit
   val closeBoxRegex: unit -> unit
 
@@ -84,6 +85,9 @@ module HtmlPageClient: sig
   val putTreeResult: string -> unit
 
   val showModal: unit -> unit
+
+  val disableButton: string -> unit
+  val enableButton: string -> unit
 
 end 
 = 
@@ -268,32 +272,37 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         let space = br "br" in 
           Dom.appendChild element space
 
-  let clearBox1 () = 
-    putInnerHtml "regExp" ""
+  let clearBox1 cy = 
+    putInnerHtml "regExp" "";
+    match cy with 
+      | None -> ()
+      | Some  cy -> Cytoscape.destroyGraph cy
 
-  let clearBox2 () = 
+  let clearBox2 cy2 = 
+    putInnerHtml "buttonBox1" "";
+    putInnerHtml "textBox" ""; 
+    Cytoscape.destroyGraph2 cy2
+
+  let clearBox2_1 cy2 = 
     putInnerHtml "buttonBox1" "";
     putInnerHtml "textBox" "";
-    Graphics.destroyGraph1 ()
+    match cy2 with 
+      | None -> ()
+      | Some  cy2 -> Cytoscape.destroyGraph2 cy2
+
 
   let oneBox () = 
     let box1 = Dom_html.getElementById "Box1" in
       box1##.style##.width:= Js.string "99%";
     let box2 = Dom_html.getElementById "Box2" in
       box2##.style##.width:= Js.string "0%";
-    putInnerHtml "buttonBox1" "";
-    StateVariables.completeSize();
-    Graphics.destroyGraph1 ();
-    Graphics.fit ()
+    putInnerHtml "buttonBox1" ""
 
-  let twoBoxes () = 
-    clearBox2();
+  let twoBoxes () =
     let box1 = Dom_html.getElementById "Box1" in
       box1##.style##.width:= Js.string "49.5%";
     let box2 = Dom_html.getElementById "Box2" in
-      box2##.style##.width:= Js.string "49.5%";
-      StateVariables.halfSize();
-      Graphics.fit ()
+      box2##.style##.width:= Js.string "49.5%"
       
   let fitBoxRegex () = 
 	let regExp = Dom_html.getElementById "regExp" in
@@ -315,6 +324,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     c
 
   let putInfoAutomata info = 
+    JS.log ("Estou a por informacao");
     let textBox = Dom_html.getElementById "textBox" in
       let test = pre "infoAutomata" info in 
         Dom.appendChild textBox test
@@ -530,6 +540,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         Dom.appendChild textBox checkButton
   
   let defineResult result =
+    JS.log ("Entrou?");
     let resultBox = Dom_html.getElementById "resultBox" in
       resultBox##.innerHTML := Js.string "";
     if result then 
@@ -634,6 +645,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         Dom.appendChild aboutBox text22
 
     let feedback () = 
+      JS.log ("Start Feedback");
       let cy = Dom_html.getElementById "regExp" in
         cy##.innerHTML := Js.string "";
       let cy = Dom_html.getElementById "infoBox" in

@@ -95,18 +95,6 @@ struct
   let changeDirection () =
     JS.exec ("changeDirection()")
   
-  let getWords () =
-    JS.exec ("getNumber()")
-
-  let startRegex () =
-    JS.exec ("startRegex()")
-
-  let complete () =
-    JS.exec ("complete()")
-
-  let startStep () =
-    JS.exec ("startStep()")
-  
   let turnFinal name =
     JS.exec ("turnFinal('" ^ name ^ "')")
 
@@ -115,9 +103,6 @@ struct
 
   let changeLang name =
     JS.exec ("changeLanguage('" ^ name ^ "')")
-
-  let erase (nString, nString1) =   
-    JS.exec ("erase('" ^ nString ^ "', '" ^ nString1 ^ "')")
 
     let bcSend name =
       let name2 = String.escaped name in 

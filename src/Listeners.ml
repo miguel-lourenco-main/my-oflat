@@ -24,6 +24,14 @@
   module Listeners = 
     struct
       let closeRightListener = ref (fun () -> ())
+      let createTextListener = ref (fun () -> ())
+      let text = ref ""
+
+      let elementId = ref ""
+      let startId = ref ""
+      let symb = ref ""
+      let endId = ref ""
+
       let changeListener = ref (fun () -> ())
       let getCompleteAutomatonListener = ref (fun () -> ())
       let closeCompleteAutomatonListener = ref (fun () -> ())
@@ -40,7 +48,38 @@
       let nextTreeListener = ref (fun () -> ())
       let resultCountListener = ref (fun () -> ())
       let defineNumberTreesListener = ref (fun () -> ())
-      let createTextListener = ref (fun () -> ())
+      let defineInformationBoxListener = ref (fun () -> ())
+      let removeNode = ref (fun () -> ())
+      let turnFinal = ref (fun () -> ())
+      let addNode = ref (fun () -> ())
+      let removeTypeFinal = ref (fun() -> ())
+      let turnNodeInitial = ref (fun() -> ())
+      let addInitialNode = ref (fun() -> ())
+      let addFinalNode = ref (fun() -> ())
+      let addTransition = ref (fun() -> ())
+      let removeTransition = ref (fun() -> ())
+
+    end
+
+  module ListenersFA = 
+    struct
+      include Listeners
+      let changeListener = ref (fun () -> ())
+      let getCompleteAutomatonListener = ref (fun () -> ())
+      let closeCompleteAutomatonListener = ref (fun () -> ())
+      let cleanUselessListener = ref (fun () -> ())
+      let getDeterministicListener = ref (fun () -> ())
+      let defineMinimizedListener = ref (fun () -> ())
+      let paintAllProductivesListener = ref (fun () -> ())
+      let paintAllReachableListener = ref (fun () -> ())
+      let paintAllUsefulListener = ref (fun () -> ())
+      let changeDirectionListener = ref (fun () -> ())
+      let checkExerciseListener = ref (fun () -> ())
+      let clearExerciseListener = ref (fun () -> ())
+      let previousTreeListener = ref (fun () -> ())
+      let nextTreeListener = ref (fun () -> ())
+      let resultCountListener = ref (fun () -> ())
+      let defineNumberTreesListener = ref (fun () -> ())
       let defineInformationBoxListener = ref (fun () -> ())
       let text = ref ""
 

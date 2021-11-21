@@ -28,6 +28,8 @@ open Lang
 open Listeners
 open RegularExpressionGraphics
 open JS
+open FiniteAutomatonGraphics
+open Lang
 
 let explode s =
   let rec exp i l =
@@ -41,53 +43,81 @@ module JSCallingOCaml =
         Js.Unsafe.global##.jscode :=
             object%js
               method getModel =
-                let automaton = Controller.getModel () in
-                (*let blah = Js.string automaton in
-                JS.log (blah)*)
+                let automaton = !ctrlL#getModel () in
                 Graphics.bcSend automaton
 
               method createAutomaton info =
-                Controller.createFromLearn info
+                Controller.substituteBox1 ();
+                let st = Js.to_string info in 
+                let j = LearnOCaml.decl2json st in
+                if j = JSon.JNull then
+                  JS.alertStr "Invalid format"
+                else 
+                  let kind = JSon.fieldString j "kind" in
+                    if FiniteAutomaton.modelDesignation = kind then
+                      (let fa = new FiniteAutomatonGraphics.model (JSon j) in 
+                      createFAController fa false;
+                      !ctrlL#defineExample ())
+                    else
+                      (let re = new RegularExpressionGraphics.model (JSon j) in 
+                        createREController re false;
+                        !ctrlL#defineExample ());
+                Controller.setTitle ()
 
               method startGraph =
-              Controller.startGraph ()
+                Controller.substituteBox1 ();
+                let example = new FiniteAutomatonGraphics.model (Representation {
+                  alphabet = Set.empty;
+                  states = Set.make ["START"]; 
+                  initialState = "START";
+                  transitions = Set.empty;
+                  acceptStates = Set.empty
+                  }) in 
+                createFAController example false;
+                !ctrlL#startGraph ();
+                Controller.setTitle ()
               
               method startRegex =
-                Graphics.startRegex ()
+                let text = JS.prompt (Lang.i18nTextRegex ()) "ab" in 
+                let re = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse text)) in 
+                Controller.substituteBox1 ();
+                createREController re false;
+                !ctrlL#defineExample ()
     
               method fitGraph =
-                Graphics.fit ()
+                Cytoscape.fit !ctrlL#getCy
               
               method generateWords =
-                Graphics.getWords()
+                Controller.substituteBox2 ();
+                changeCtrlR (zeroCtrl);
+                HtmlPageClient.putCy2Buttons ();
+                let text = JS.prompt (i18nTextMaximumSize ()) "4" in 
+                let size = int_of_string text in 
+                  !ctrlL#getWords size
               
               method testComplete =
-                (*let d = Dom_html.document in
-                let iFrame = Dom_html.createIframe d in
-                let iWin = iFrame##.contentWindow in
-                let prompt query default =
-                  Js.Opt.get
-                    (iWin##prompt (Js.string query) (Js.string default))
-                    (fun () -> Js.string default)
-                  |> Js.to_string in
-                let blah = prompt "test" "adeus" in
-                JS.log (b)**)
-                
-                Graphics.complete()
+              HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;
+              HtmlPageClient.oneBox ();
+                let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
+                !ctrlL#accept text
               
               method stepbystep =
-                Graphics.startStep ()
+                let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
+                !ctrlL#startStep text;
+                let element = Dom_html.getElementById "regExp" in
+                let sentence = !ctrlL#getNewSentence in 
+                element##.innerHTML := sentence 
 
               method backwards =
-                Controller.backStep();
+                !ctrlL#backStep;
                 let element = Dom_html.getElementById "regExp" in
-                  let sentence = Controller.getNewSentence() in 
+                  let sentence = !ctrlL#getNewSentence in 
                   element##.innerHTML := sentence
               
               method forward =
-                Controller.nextStep();
+                !ctrlL#nextStep;
                 let element = Dom_html.getElementById "regExp" in
-                  let sentence = Controller.getNewSentence() in 
+                  let sentence = !ctrlL#getNewSentence in 
                   element##.innerHTML := sentence
 
               method cleanAuto =
@@ -97,11 +127,18 @@ module JSCallingOCaml =
                   Graphics.resetStyle ()
 
               method selectConversions n =
+                Controller.substituteBox2 ();
                 if n = 1 then
-                  (Controller.automatonToRegExp ())
+                  (let re = !ctrlL#automatonToRegExp in 
+                    createREController re true;
+                    !ctrlR#defineExample2 ())
                 else 
                   (if n = 2 then
-                    Controller.fromExpressionToAutomaton ())
+                  let aut = !ctrlL#fromExpressionToAutomaton() in
+                    createFAController aut true;
+                    !ctrlR#defineExample2 ();
+                    Cytoscape.fit !ctrlR#getCy2);
+                  Cytoscape.fit !ctrlL#getCy
 
               method selectLang n =
                 if n = 1 then
@@ -121,10 +158,14 @@ module JSCallingOCaml =
                 !Listeners.createTextListener ()
 
               method feedback =
-                Controller.feedback()
+                Controller.substituteBox1 ();
+                changeCtrlL (textCtrl :> controller);
+                !ctrlL#feedback
               
-              method about =
-                Controller.about()
+              method about  =
+                Controller.substituteBox1 ();
+                changeCtrlL (textCtrl :> controller);
+                !ctrlL#about
 
               method tooltipRegex =
                 let textBox = Dom_html.getElementById "tooltipDefine" in
@@ -176,65 +217,46 @@ module JSCallingOCaml =
     
               method m3 n =
                 let name = Js.to_string n in
-                Controller.eliminateNode name
+                !ctrlL#eliminateNode name
     
               method m4 node =
                 let name = Js.to_string node in
-                Controller.addNode name
+                !ctrlL#addNode name
               
                 method m5 node = 
                 let name = Js.to_string node in
-                Controller.addFinalNode name
+                !ctrlL#addFinalNode name
               
                 method m6 node =
                 let name = Js.to_string node in
-                Controller.addInitialNode name
+                !ctrlL#addInitialNode name
     
                 method m7 node1 node2 symbol = 
                 let name1 = Js.to_string node1 in
                 let name2 = Js.to_string node2 in
                 let s = Js.to_string symbol in
                   let c4 = String.get s 0 in
-                Controller.createTransition (name1, c4, name2)           
+                  !ctrlL#createTransition (name1, c4, name2)           
               
                 method m8 node1 node2 symb = 
                 let name1 = Js.to_string node1 in
                 let name2 = Js.to_string node2 in
                 let s = Js.to_string symb in
                   if String.length s > 1 then
-                    Graphics.erase (name1, name2)
+                    (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
+                      let charFromString = String.get text 0 in 
+                    !ctrlL#eliminateTransition (name1, charFromString, name2))
                   else 
                   (let c4 = String.get s 0 in
-                  Controller.eliminateTransition (name1, c4, name2))
-
-                method m10 number =
-                  let numb = Js.to_string number in
-                  let size = int_of_string numb in 
-                  Controller.getWords size
-    
-              method m12 reg =
-                let i = Js.to_string reg in
-                let re = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse i)) in 
-                Controller.defineRegularExpression re
-                
-              method m13 complete =
-                let v = Js.to_string complete in
-                Controller.accept v
-
-              method m14 text = 
-                let v = Js.to_string text in
-                Controller.startStep v;
-                let element = Dom_html.getElementById "regExp" in
-                let sentence = Controller.getNewSentence() in 
-                element##.innerHTML := sentence 
+                  !ctrlL#eliminateTransition (name1, c4, name2))
     
                 method m15 text =
                 let name = Js.to_string text in
-                Controller.turnFinalNode name
+                !ctrlL#turnFinalNode name
               
               method m16 text =
                 let name = Js.to_string text in
-                Controller.removeFinalNode name
+                !ctrlL#removeFinalNode name
 
               method start =
               if (!Lang.lang <> "en" && !Lang.lang <> "pt" && !Lang.lang <> "fr") then

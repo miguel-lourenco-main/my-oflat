@@ -20,6 +20,7 @@ open BasicTypes
 open JS
 open Graphics
 open Lang
+open Cytoscape
 
 module rec FiniteAutomatonGraphics : sig
 	type transition = state * symbol * state
@@ -79,18 +80,18 @@ module rec FiniteAutomatonGraphics : sig
       val mutable isOver : bool
 
       method changeSentence: unit -> unit
-      method inputEdges: unit
-      method inputEdges1: unit
-      method inputNodes : unit
-      method inputNodes1: unit
+      method inputEdges: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
+      method inputEdges1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
+      method inputNodes : Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
+      method inputNodes1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method next: unit
       method paint: state -> int -> bool -> bool -> unit
       method paintStates: int -> state OCamlFlat.Set.t -> bool -> unit
       method accept3: word -> bool Lwt.t
       method startAccept: unit
       method back: unit
-      method drawExample: unit
-      method drawExample1: unit
+      method drawExample: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
+      method drawExample1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
 
       method addInitialNode: state -> bool -> bool -> FiniteAutomatonGraphics.model
       method addNode: state -> bool -> FiniteAutomatonGraphics.model
@@ -114,8 +115,8 @@ module rec FiniteAutomatonGraphics : sig
       method numberStates: int
       method numberTransitions: int
       method getColors:int
-      method drawMinimize: string array -> int -> unit
-      method inputNodesPainting: string array -> int -> unit
+      method drawMinimize: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
+      method inputNodesPainting: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
 	end
 end
 = 
@@ -238,25 +239,25 @@ struct
               newSentence := !newSentence ^ String.make 1 (List.nth !sentence i);
             done)
 
-      method inputNodes  = 
-        Set.iter (fun el -> (Graphics.createNode el (el = self#representation.initialState) (Set.belongs el self#representation.acceptStates)) ) self#representation.states
+      method inputNodes cy = 
+        Set.iter (fun el -> (JS.log (el); Cytoscape.addNode cy el (el = self#representation.initialState) (Set.belongs el self#representation.acceptStates)) ) self#representation.states
 
-      method inputNodes1  = 
-        Set.iter (fun el -> (Graphics.createNode1 el (el = self#representation.initialState) (Set.belongs el self#representation.acceptStates)) ) self#representation.states
+      method inputNodes1  cy2 = 
+        Set.iter (fun el -> (Cytoscape.addNode2 cy2 el (el = self#representation.initialState) (Set.belongs el self#representation.acceptStates)) ) self#representation.states
 
-      method inputNodesPainting colors number = 
+      method inputNodesPainting cy2 colors number = 
         let listStates = Set.toList self#representation.states in 
         for i=0 to number-1 do
           let newState = List.nth listStates i in 
-          Graphics.createNode1 newState (newState = self#representation.initialState) (Set.belongs newState self#representation.acceptStates);
+          Cytoscape.addNode2 cy2 newState (newState = self#representation.initialState) (Set.belongs newState self#representation.acceptStates);
           let color = Array.get colors i in
           paintMinimized newState color
         done
       
 
-      method inputEdges  = Set.iter (fun el -> (Graphics.createEdge el) ) self#representation.transitions
+      method inputEdges cy = Set.iter (fun el -> (Cytoscape.addEdge cy el) ) self#representation.transitions
 
-      method inputEdges1  = Set.iter (fun el -> (Graphics.createEdge1 el) ) self#representation.transitions
+      method inputEdges1 cy2 = Set.iter (fun el -> (Cytoscape.addEdge cy2 el) ) self#representation.transitions
 
       method paint state length final alphExists = 
           if alphExists then
@@ -326,22 +327,23 @@ struct
 
       method back =
         position <- position - 1;
+        isOver <- false;
         if position < 0 then
           (position <- 0; JS.alertStr (Lang.i18nAlertArrivedInitial ()))
         else 
           (self#paintStates ((List.length !sentence) - position) (Array.get steps position) (Set.belongs (List.nth !sentence (position)) self#representation.alphabet); self#changeSentence())
 
-      method drawExample = 
-        self#inputNodes;
-        self#inputEdges
+      method drawExample cy = 
+        self#inputNodes cy;
+        self#inputEdges cy
 
-      method drawExample1 = 
-        self#inputNodes1;
-        self#inputEdges1
+      method drawExample1 cy2 = 
+        self#inputNodes1 cy2;
+        self#inputEdges1 cy2
       
-      method drawMinimize colors number =
-        self#inputNodesPainting colors number;
-        self#inputEdges1
+      method drawMinimize cy2 colors number =
+        self#inputNodesPainting cy2 colors number;
+        self#inputEdges1 cy2
 
       method addInitialNode node firstNode exists =
         if firstNode then
