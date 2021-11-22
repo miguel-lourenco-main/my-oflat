@@ -1,6 +1,5 @@
 //Starts the log recording with the Segment Key
 function logInit(){
-    alert ("Entrou");
     // Create a queue, but don't obliterate an existing one!
     var analytics = window.analytics = window.analytics || [];
     // If the real analytics.js is already on the page return.

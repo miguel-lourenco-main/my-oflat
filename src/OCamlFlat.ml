@@ -1748,7 +1748,7 @@ struct
 			problem : "Convert the regular expression (a+b)*(c+d) to finite automaton.",
 			inside : ["abc","c","ab","b","abac"],
 			outside : ["","aba","bab","abba","baab","abcd"],
-			properties : ["qqq"]
+			properties : ["true"]
 		} |}
 
 	let exer_ab = {| {
@@ -1758,7 +1758,7 @@ struct
 			problem : "Convert the regular expression ab*+ba* to finite automaton.",
 			inside : ["a","ab","abb","abbbbbbbb","b","ba","baa","baaaaaa"],
 			outside : ["","aba","bab","abba","baab","c"],
-			properties : ["qqq"]
+			properties : ["true"]
 		} |}
 
 	let exer_re2fa = {| {
@@ -1768,7 +1768,7 @@ struct
 			problem : "Converta o autómato finito com alfabeto: [x, y, z], estados: [S, T, V], estado inicial: S, transições [[S, x, S], [S, y, T], [S, z, V], [T, x, T], [T, z, T], [T, y, V], [V, x, T]], e estados finais: [V] em expressão regular.",
 			inside : ["z", "xz", "yy", "yzy", "xyy", "zxxy"],
 			outside : ["x","y","xy", "xyz", "yyx", "xzxz", "xyxz"],
-			properties : ["qqq"]
+			properties : ["true"]
 		} |}
 
 	let exer_readwrite = {| {
@@ -1778,7 +1778,7 @@ struct
 			problem : "open,close,read,write",
 			inside : ["","orc","owc","orwc","owwrwrrc","ocorwc"],
 			outside : ["or","oo","o","w","r","c","orw","owrrww","corwc"],
-			properties : ["qqq"]
+			properties : ["true"]
 		} |}
 
 
