@@ -59,7 +59,7 @@ module Lang =
     i18n ["OFLAT"; "OFLAT"; "OFLAT"]
 
   let i18nVersion () = 
-    i18n ["Version 1.3"; "Versão 1.3"; "Version 1.3"]
+    i18n ["Version 2.0"; "Versão 2.0"; "Version 2.0"]
 
   let i18nDefine () = 
     i18n ["Define regular expression"; "Definir expressão regular"; "Définir une expression régulière"]

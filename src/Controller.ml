@@ -412,7 +412,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       let genName () = 
         let prefix = "N" in 
         nGetName := !nGetName + 1;
-        prefix ^ (Int.to_string !nGetName)
+        prefix ^ (string_of_int !nGetName)
       in
       let cy = self#getCy in
       let rec makeTree (re: RegExpSyntax.t) =

@@ -704,7 +704,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     putInnerHtml "project" (Lang.i18nProject ());
     putInnerHtml "footerButton3" (Lang.i18nFactor ());
     putInnerHtml "and" (Lang.i18nAnd ());
-    putInnerHtml "leaf" (Lang.i18nLeafs ());
+    (* putInnerHtml "leaf" (Lang.i18nLeafs ()); *)
     putInnerHtml "financing" (Lang.i18nFinancing ());
     putInnerHtml "footerButton1" (Lang.i18nFooter ());
     putInnerHtml "and1" (Lang.i18nAnd ());

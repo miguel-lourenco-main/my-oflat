@@ -71,15 +71,37 @@ function logInit(){
     // Make the first page call to load the integrations. If you'd like to manually name or tag the page, edit or move this call however you'd like.
     analytics.page();
   }
+
+
+let loggingIsOn = false;
+let showIsOn = false;
   
   //To record a log everytime a button is clicked
   //  buttonType and buttonName can be 'automata' and 'limpar', for example
   //  More proprieties like "type" or "button" can be defined, if necessary
   function logEntry(opName, modelType) {
-    analytics.track('Button Clicked', {
-      type: modelType,
-      name: opName
-    });
+    if (loggingIsOn) {
+      if (showIsOn)
+        alert('log("' + opName + '", "' + modelType + '")');
+      analytics.track('Button Clicked', {
+        type: modelType,
+        name: opName
+      });
+    }
   }
 
-  logInit ();
+function main(){
+    if (window.location.search == "?logging") {
+      loggingIsOn = true;
+      showIsOn = false;
+      logInit ();
+    }
+    else if (window.location.search == "?logging2") {
+      loggingIsOn = true;
+      showIsOn = true;
+      logInit ();
+    }
+}
+
+main ();
+

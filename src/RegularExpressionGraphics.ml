@@ -118,7 +118,7 @@ open JS
         let genName () = 
           let prefix = "N" in 
             nGetName := !nGetName + 1;
-            prefix ^ (Int.to_string !nGetName)
+            prefix ^ (string_of_int !nGetName)
     
       let rec isNotFail t = 
             match t with

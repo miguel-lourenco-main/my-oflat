@@ -30,7 +30,11 @@ $(SRCDIR)/$(OCAMLFLATLIB).cmo: $(SRCDIR)/$(OCAMLFLATLIB).ml
 
 .PHONY: run
 run: $(APPDIR)/$(OUTFILE).js
-	cd $(APPDIR) && $(OPEN) index.html
+	cd $(APPDIR) && $(OPEN) index.html &
+
+.PHONY: runl
+runl: $(APPDIR)/$(OUTFILE).js
+	cd $(APPDIR) && $(OPEN) "file://"`pwd`"/index.html?logging2"
 
 .PHONY: edit
 edit:
