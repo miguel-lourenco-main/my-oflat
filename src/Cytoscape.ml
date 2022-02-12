@@ -40,7 +40,8 @@ struct
       method remove : unit -> 'res Js_of_ocaml.Js.meth 
       method addClass: js_string Js.t -> 'res Js_of_ocaml.Js.meth
       method removeClass: js_string Js.t -> 'res Js_of_ocaml.Js.meth
-      method unlock : 'res Js_of_ocaml.Js.meth 
+      method lock : unit Js_of_ocaml.Js.meth
+      method unlock : unit Js_of_ocaml.Js.meth 
     end
 end
 
@@ -511,12 +512,14 @@ let addNode cy node isStart isFinal =
       if (isFinal = true) then
         if (isStart = true) then
           (add_node ~pos:(100, 200) cy node node "SUCCESS";
-            addEdge cy ("transparent", ' ', node) )
+          (elementId cy node)##lock;
+          addEdge cy ("transparent", ' ', node) )
         else
           add_node ~pos:(x, y) cy node node "SUCCESS"
       else 
         if (isStart = true) then
           (add_node ~pos:(100, 200) cy node node "NOT";
+          (elementId cy node)##lock;
           addEdge cy ("transparent", ' ', node) )
         else 
           add_node ~pos:(x, y) cy node node "NOT"
