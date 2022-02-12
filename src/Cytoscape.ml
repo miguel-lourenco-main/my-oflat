@@ -467,7 +467,7 @@ let initCy () =
   let props = mk_graph ~style:myStyle ~layout: my_layout "cy" in
     let cy = display props in
     let eh = cy##edgehandles() in
-    eh##enableDrawMode();
+(*    eh##enableDrawMode();*)
     Js.Unsafe.global##.cy := cy; 
     on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
       let source = Js.Unsafe.coerce sourceNode in 
