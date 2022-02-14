@@ -256,7 +256,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
             let cy = self#getCy in 
             Cytoscape.destroyGraph cy;
             self#initGraph ();
-            Cytoscape.initCy ();
+            let cy = self#getCy in 
             myFA#drawExample cy;
             !Listeners.defineInformationBoxListener()
 
