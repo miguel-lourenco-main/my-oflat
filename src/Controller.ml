@@ -185,7 +185,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
 	  method addNode (st: state) : unit = 
         self#operationFA "add Node";
-        if (Set.belongs st fa#representation.states) then 
+        JS.log myFA#representation.states;
+        if (Set.belongs st myFA#representation.states) then 
           (JS.alertStr (Lang.i18nAlertExists ()))
         else 
           (myFA <- myFA#addNode st false;
