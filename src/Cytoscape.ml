@@ -537,7 +537,7 @@ let removeFinal cy name =
       nn##removeClass (Js.string "SUCCESS")
 
 let removeEdge cy source symb target =
-  let nId = (source ^ source) in
+  let nId = (source ^ target) in
   let getEdge = cy##getElementById (Js.string nId) in
   let magic = Js.Unsafe.coerce getEdge in
   let k = magic##data##.symbol in 
