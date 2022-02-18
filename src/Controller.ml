@@ -213,7 +213,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         self#updateButtons;
         HtmlPageClient.putCyAutomataButtons ();
         HtmlPageClient.closeBoxRegex ();
-        cy <- Some (Cytoscape.initCy());
+        self#initGraph ();
         myFA#drawExample self#getCy;
         !Listeners.defineInformationBoxListener();
         Cytoscape.fit self#getCy
@@ -459,6 +459,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         HtmlPageClient.putCy2Buttons ();
         re1#startAllTrees w;
         resultTree <- re1#accept w;
+        Cytoscape.fit self#getCy;
+        Cytoscape.fit self#getCy2;
         if (resultTree) then
           (!Listeners.resultCountListener ();
           let right = re1#getRightTrees in 
@@ -730,6 +732,7 @@ module Controller
                   (let auto = (!ctrlL#returnAutomata)#cleanUselessStates1 in 
                   createFAController auto true;
                   HtmlPageClient.twoBoxes ();
+                  HtmlPageClient.clearBox2_1 (!ctrlL#getCy2_1);
                   !ctrlR#defineExample2 ();
                   Cytoscape.fit !ctrlR#getCy2;
                   Cytoscape.fit !ctrlL#getCy);;
@@ -741,6 +744,7 @@ module Controller
                   (let auto = (!ctrlL#returnAutomata)#toDeterministic1 in 
                   createFAController auto true;
                   HtmlPageClient.twoBoxes ();
+                  HtmlPageClient.clearBox2_1 (!ctrlL#getCy2_1);
                   !ctrlR#defineExample2 ();
                   Cytoscape.fit !ctrlR#getCy2;
                   Cytoscape.fit !ctrlL#getCy);;
@@ -812,12 +816,11 @@ module Controller
                 changeCtrlR (textCtrl :> controller);
                 HtmlPageClient.closeInfo();
                 let getInfo = JSon.toString ((!ctrlL#returnAutomata)#toJSon) in
-                  HtmlPageClient.putInfoAutomata getInfo;
+                HtmlPageClient.putInfoAutomata getInfo;
                 Cytoscape.fit !ctrlL#getCy;;
       
     Listeners.closeCompleteAutomatonListener :=
       fun () -> !ctrlR#closeRightAction;
-                changeCtrlL (zeroCtrl);
                 Cytoscape.fit !ctrlL#getCy;;
 
     Listeners.resultCountListener := 
