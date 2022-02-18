@@ -461,9 +461,14 @@ let myStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
         val targetArrowColor = Js.string "#9dbaea"
       end)
     end in
-    Js.array [| node_name_style; node_style; edge_style |]
-
-
+    let node_fail_style = Js.Unsafe.coerce @@ object%js
+      val selector = Js.string "node[name = \'Fail\']"
+      val style = Js.def (object%js
+        val color = Js.string "red"
+      end)
+    end in
+    Js.array [| node_name_style; node_style; edge_style; node_fail_style |]
+        
 let initCy () =
   let props = mk_graph ~style:myStyle ~layout: my_layout "cy" in
     let cy = display props in
@@ -623,13 +628,13 @@ let startTree () =
     run_layout (cy##layout reLayout);
     cy
 
-    let startTree1 () =
-      let props = mk_graph ~style:reStyle "cy2" in
-        let cy2 = display props in
-        JS.log (cy2);
-        Js.Unsafe.global##.cy2 := cy2; 
-        run_layout (cy2##layout reLayout);
-        cy2
+let startTree1 () =
+  let props = mk_graph ~style:reStyle "cy2" in
+    let cy2 = display props in
+    JS.log (cy2);
+    Js.Unsafe.global##.cy2 := cy2; 
+    run_layout (cy2##layout reLayout);
+    cy2
 
 let makeTreeNode cy id node =
   add_node cy id node "";
