@@ -250,9 +250,9 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
                     if c3 == '~' then 
                       (ignore (myFA <- myFA#newEpsylonTransition (v1, c3, v2)))
                     else 
-                      (ignore (myFA <- (myFA#newTransition (v1, c3, v2)));
-                      Cytoscape.addEdge self#getCy (v1, c3, v2);
-                      !Listeners.defineInformationBoxListener())
+                      (ignore (myFA <- (myFA#newTransition (v1, c3, v2))));
+                    Cytoscape.addEdge self#getCy (v1, c3, v2);
+                    !Listeners.defineInformationBoxListener()
               )
           )
       
