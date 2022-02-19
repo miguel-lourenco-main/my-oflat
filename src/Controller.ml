@@ -698,7 +698,6 @@ module Controller
                       let newAutomata = !ctrlR#returnAutomata in 
                         createFAController newAutomata false;
                       !ctrlL#defineExample();
-                      !ctrlL#returnAutomata#drawExample !ctrlL#getCy;
                       !Listeners.defineInformationBoxListener();
                       HtmlPageClient.clearBox2 !ctrlR#getCy2;
                       let rexp = Dom_html.getElementById "regExp" in
