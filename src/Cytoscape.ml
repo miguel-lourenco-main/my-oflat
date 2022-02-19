@@ -241,28 +241,36 @@ let menu2 =
       let menu1 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAdd ())
         val select = fun element -> 
-          (Listeners.elementId := (JS.prompt (Lang.i18nTextEnterState ()) "A");
-          !Listeners.addNode())
+          (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
+          match Js.Opt.to_option promptResult with
+          | None -> ()
+          | Some v -> (Listeners.elementId := (Js.to_string v);
+                    !Listeners.addNode())
+          )
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddInitial ())
         val select = fun element -> 
-          (Listeners.elementId := (JS.prompt (Lang.i18nTextEnterState ()) "A");
-          !Listeners.addInitialNode())
+          (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
+          match Js.Opt.to_option promptResult with
+          | None -> ()
+          | Some v -> (Listeners.elementId := (Js.to_string v);
+                    !Listeners.addInitialNode())
+          )
       end) in 
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddFinal ())
         val select = fun element ->
-        (Listeners.elementId := (JS.prompt (Lang.i18nTextEnterState ()) "A");
-        !Listeners.addFinalNode ())
+          (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
+          match Js.Opt.to_option promptResult with
+          | None -> ()
+          | Some v -> (Listeners.elementId := (Js.to_string v);
+                    !Listeners.addFinalNode())
+          )
       end) in 
       let menu4 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddTransition ())
-        val select = fun element ->
-          (Listeners.startId := (JS.prompt (Lang.i18nTextEnterStartState ()) "A");
-          Listeners.symb := (JS.prompt (Lang.i18nTextEnterTransition ()) "c");
-          Listeners.endId := (JS.prompt (Lang.i18nTextEnterEndState ()) "A");
-          !Listeners.addTransition ())
+        val select = fun element -> !Listeners.addTransition ()
         end) in 
       Js.array [|menu1; menu2; menu3; menu4|]
   end
@@ -277,9 +285,9 @@ let menu2 =
             (let source = element##source() in 
               Listeners.startId := (Js.to_string (source##id()));
               let target = element##target() in 
-            Listeners.endId := (Js.to_string (target##id()));
-            Listeners.symb := (Js.to_string (element##data##.symbol));
-            !Listeners.removeTransition ())
+              Listeners.endId := (Js.to_string (target##id()));
+              Listeners.symb := (Js.to_string (element##data##.symbol));
+              !Listeners.removeTransition ())
         end) in
         Js.array [|menu1|]
     end
@@ -471,27 +479,32 @@ let myStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
         
 let initCy () =
   let props = mk_graph ~style:myStyle ~layout: my_layout "cy" in
-    let cy = display props in
+  let cy = display props in
 (*    let eh = cy##edgehandles() in*)
 (*    eh##enableDrawMode();*)
-    Js.Unsafe.global##.cy := cy; 
-    on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
-      let source = Js.Unsafe.coerce sourceNode in 
-        Listeners.startId := (Js.to_string (source##data##.id ));
+  Js.Unsafe.global##.cy := cy; 
+  on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
+    let source = Js.Unsafe.coerce sourceNode in 
+      Listeners.startId := (Js.to_string (source##data##.id ));
     let target = Js.Unsafe.coerce targetNode in 
-        Listeners.endId := (Js.to_string (target##data##.id));
-    Listeners.symb := (JS.prompt (Lang.i18nTextEnterTransition ()) "c");
-    let element = Js.Unsafe.coerce addedEles in 
-    let ele = element##data##.id in 
-      let getElement = cy##getElementById (ele) in 
-        cy##remove (getElement);
-    !Listeners.addTransition ());
-    cy##cxtmenu(menu);
-    cy##cxtmenu(menu2);
-    cy##cxtmenu(menu3);
-    add_node ~pos:(0,200) cy "transparent" "transparent" "transparent";
-    cy##autolock( false );
-    JS.log (cy);
+      Listeners.endId := (Js.to_string (target##data##.id));
+    let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in
+    match Js.Opt.to_option promptResult with
+    | None -> ()
+    | Some v -> 
+        Listeners.symb := (Js.to_string v);
+        let element = Js.Unsafe.coerce addedEles in 
+        let ele = element##data##.id in 
+        let getElement = cy##getElementById (ele) in 
+          cy##remove (getElement);
+    !Listeners.addTransition ()
+  );
+  cy##cxtmenu(menu);
+  cy##cxtmenu(menu2);
+  cy##cxtmenu(menu3);
+  add_node ~pos:(0,200) cy "transparent" "transparent" "transparent";
+  cy##autolock( false );
+  JS.log (cy);
   cy
 
 let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =

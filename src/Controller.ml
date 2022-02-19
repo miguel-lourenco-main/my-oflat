@@ -60,7 +60,7 @@ open Random
       method defineExample2 (): unit = failwith "define Example cy 2"
       method automatonToRegExp : RegularExpressionGraphics.model = failwith "automaton to regex"
       method fromExpressionToAutomaton () : FiniteAutomatonGraphics.model = failwith "Regex to automaton"
-      method createTransition ((c1: state), (c2: symbol), (c3: state)): unit = failwith "createTransition"
+      method createTransition : unit = failwith "createTransition"
       method eliminateTransition ((c1: state), (c2: symbol), (c3: state)): unit = failwith "eliminateTransition"
       method defineMinimize (listColors: string array) (number : int) : unit = failwith "minimize"
       method addFinalNode (st: state): unit = failwith "addFinalNode"
@@ -224,23 +224,37 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         myFA#drawExample1 self#getCy2;
         !Listeners.defineInformationBoxListener()
 
-      method createTransition (v1, c3, v2) =
+      method createTransition =
         self#operationFA "add transition";
-        if (Set.belongs (v1, c3, v2) (myFA#representation.transitions)) then
-          JS.alertStr ((Lang.i18nAlertTheTransition ()) ^ "(" ^ v1 ^ ", " ^ String.make 1 c3 ^ ", " ^ v2 ^ ")" ^ (Lang.i18nAlertAlreadyExists ())) 
-        else 
-          (if (Set.belongs v1 (myFA#representation.states)) != true then
-            JS.alertStr (Lang.i18nAlertStartState ())
-          else 
-            if (Set.belongs v2 (myFA#representation.states)) != true then
-              JS.alertStr (Lang.i18nAlertArrivalState ())
-            else 
-              (if c3 == '~' then 
-                (ignore (myFA <- myFA#newEpsylonTransition (v1, c3, v2)))
-              else 
-                (ignore (myFA <- (myFA#newTransition (v1, c3, v2)));
-                Cytoscape.addEdge self#getCy (v1, c3, v2)));
-        !Listeners.defineInformationBoxListener())
+        let promptResult = (JS.prompt (Lang.i18nTextEnterStartState ()) "A") in
+        match Js.Opt.to_option promptResult with
+        | None -> ()
+        | Some v1 -> 
+          let v1 = Js.to_string v1 in
+          if Set.belongs v1 (myFA#representation.states) != true
+          then JS.alertStr (Lang.i18nAlertStartState ())
+          else (
+            let promptResult = (JS.prompt (Lang.i18nTextEnterEndState ()) "A") in
+            match Js.Opt.to_option promptResult with
+            | None -> ()
+            | Some v2 -> 
+              let v2 = Js.to_string v2 in
+              if (Set.belongs v2 (myFA#representation.states)) != true
+              then JS.alertStr (Lang.i18nAlertArrivalState ())
+              else (
+                let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in
+                match Js.Opt.to_option promptResult with
+                | None -> ()
+                | Some c3 -> 
+                    let c3 = String.get (Js.to_string c3) 0 in
+                    if c3 == '~' then 
+                      (ignore (myFA <- myFA#newEpsylonTransition (v1, c3, v2)))
+                    else 
+                      (ignore (myFA <- (myFA#newTransition (v1, c3, v2)));
+                      Cytoscape.addEdge self#getCy (v1, c3, v2);
+                      !Listeners.defineInformationBoxListener())
+              )
+          )
       
       method addFinalNode node =
         self#operationFA "add final node";
@@ -905,15 +919,16 @@ module Controller
 
   Listeners.addFinalNode := fun () -> !ctrlL#addFinalNode !Listeners.elementId;;
 
-  Listeners.addTransition := fun () -> 
-    (let c4 = String.get !Listeners.symb 0 in
-    !ctrlL#createTransition (!Listeners.startId, c4, !Listeners.endId));;
+  Listeners.addTransition := fun () -> !ctrlL#createTransition ;;
   
   Listeners.removeTransition := fun () -> 
     if String.length !Listeners.symb > 1 then
       (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
-        let charFromString = String.get text 0 in 
-          !ctrlL#eliminateTransition (!Listeners.startId, charFromString, !Listeners.endId))
+      match Js.Opt.to_option text with
+      | None -> ()
+      | Some v -> let charFromString = String.get (Js.to_string v) 0 in 
+                  !ctrlL#eliminateTransition (!Listeners.startId, charFromString, !Listeners.endId)
+      )
     else 
       (let c4 = String.get !Listeners.symb 0 in
         !ctrlL#eliminateTransition (!Listeners.startId, c4, !Listeners.endId))

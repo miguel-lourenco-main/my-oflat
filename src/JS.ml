@@ -44,9 +44,12 @@ struct
       alert (Js.string s)
 
     let prompt text default =
-        Js.Opt.get
-            (Dom_html.window##prompt (Js.string text) (Js.string default))
-                  (fun () -> failwith "teste")
-                  |> Js.to_string
+      Dom_html.window##prompt (Js.string text) (Js.string default)
+
+(*    let prompt text default =*)
+(*        Js.Opt.get*)
+(*            (Dom_html.window##prompt (Js.string text) (Js.string default))*)
+(*                  (fun () -> failwith "teste")*)
+(*                  |> Js.to_string*)
   
 end 
