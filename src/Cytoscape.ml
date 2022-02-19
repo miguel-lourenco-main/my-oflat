@@ -99,7 +99,7 @@ class type cytoscape =
     method on : js_string t -> js_string t opt -> (Dom_html.event Js.t -> unit) -> unit meth
     method edgehandles: unit -> 'res meth
     method getElementById: js_string t -> DataItem.t t meth
-    method cxtmenu : 'b t  -> 'res meth
+    method cxtmenu : 'b t  -> unit meth
     method style_0 : Unsafe.any style t meth
     method style_n : Unsafe.any style t js_array t -> unit meth
     method destroy: unit -> unit meth
@@ -472,7 +472,7 @@ let myStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
 let initCy () =
   let props = mk_graph ~style:myStyle ~layout: my_layout "cy" in
     let cy = display props in
-    let eh = cy##edgehandles() in
+(*    let eh = cy##edgehandles() in*)
 (*    eh##enableDrawMode();*)
     Js.Unsafe.global##.cy := cy; 
     on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
