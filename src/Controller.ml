@@ -277,7 +277,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
       method eliminateTransition (v1, c3, v2) =
         self#operationFA "erase transition";
-        if (Set.belongs (v1, c3, v2) fa#representation.transitions) then
+        if (Set.belongs (v1, c3, v2) myFA#representation.transitions) then
           (myFA <- (myFA#eliminateTransition(v1, c3, v2));
         Cytoscape.removeEdge self#getCy v1 (String.make 1 c3) v2;
           !Listeners.defineInformationBoxListener())
@@ -286,7 +286,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       
        method turnFinalNode node =
         self#operationFA "make node final";
-        if (Set.belongs node fa#representation.acceptStates) then
+        if (Set.belongs node myFA#representation.acceptStates) then
             (JS.alertStr (Lang.i18nAlertAlreadyFinal ()))
         else
           (myFA <- (myFA#changeToFinal node);
@@ -311,8 +311,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
           if (node = myFA#representation.initialState )then 
             JS.alertStr (Lang.i18nAlertDelete ()) 
           else 
-            if (Set.belongs node (myFA)#representation.states) then 
-              (let isFinal = Set.belongs node (fa)#representation.acceptStates in 
+            if (Set.belongs node myFA#representation.states) then 
+              (let isFinal = Set.belongs node myFA#representation.acceptStates in 
               myFA <- myFA#eliminateNode node false isFinal;
               Set.iter (fun el -> (eliminateNodeTransitions el node)) myFA#representation.transitions;
               Cytoscape.removeNode self#getCy node;
