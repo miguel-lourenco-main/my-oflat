@@ -104,21 +104,21 @@ module JSCallingOCaml =
               method stepbystep =
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
                 !ctrlL#startStep text;
-                let element = Dom_html.getElementById "regExp" in
-                let sentence = !ctrlL#getNewSentence in 
-                element##.innerHTML := sentence 
+(*                let element = Dom_html.getElementById "regExp" in*)
+(*                let sentence = !ctrlL#getNewSentence in *)
+(*                element##.innerHTML := sentence *)
 
               method backwards =
                 !ctrlL#backStep;
-                let element = Dom_html.getElementById "regExp" in
-                  let sentence = !ctrlL#getNewSentence in 
-                  element##.innerHTML := sentence
+(*                let element = Dom_html.getElementById "regExp" in*)
+(*                  let sentence = !ctrlL#getNewSentence in *)
+(*                  element##.innerHTML := sentence*)
               
               method forward =
                 !ctrlL#nextStep;
-                let element = Dom_html.getElementById "regExp" in
-                  let sentence = !ctrlL#getNewSentence in 
-                  element##.innerHTML := sentence
+(*                let element = Dom_html.getElementById "regExp" in*)
+(*                  let sentence = !ctrlL#getNewSentence in *)
+(*                  element##.innerHTML := sentence*)
 
               method cleanAuto =
                 let element = Dom_html.getElementById "regExp" in

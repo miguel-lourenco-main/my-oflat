@@ -27,6 +27,7 @@ open JS
 open Graphics
 open FiniteAutomatonGraphics
 open RegularExpressionGraphics
+open ContextFreeGrammarGraphics
 open Lang
 open Listeners
 open HtmlPageClient
@@ -51,6 +52,7 @@ open Random
 
       val listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "clearAuto"; "selectRegex"]
       val listOnlyExpressionButtons = ["selectAutomaton"]
+      val listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
       val listOtherButtons = ["testing"; "generate"; "fitGraph"]
 
 	    method addNode (st: state) : unit = failwith "addNode"
@@ -107,6 +109,7 @@ open Random
 	    method updateButtons = 
         List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
         List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
+        List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyCFGButtons;
         List.iter (fun el -> HtmlPageClient.disableButton el) listOtherButtons
 
       method setTitle: unit = HtmlPageClient.defineMainTitle ("")
@@ -144,12 +147,15 @@ open Random
       method returnAutomata : FiniteAutomatonGraphics.model = failwith "return automata"
       method getFA : FiniteAutomatonGraphics.model = failwith "get automata"
       method getRE : RegularExpressionGraphics.model = failwith "get RE"
+      method returnCFG : ContextFreeGrammarGraphics.model = failwith "get CFG"
       method getExercise : Exercise.exercise = failwith "get RE"
       method getResultTree : bool = failwith "get Result Tree"
       method getWordAsList () : char list = failwith "get word as list"
 
       method createModel : unit = failwith "create model"
       
+      method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) = ()
+      method getCFGInfo (g : ContextFreeGrammarGraphics.model) = ""
     end
 
 class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
@@ -212,6 +218,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         self#updateButtons;
         HtmlPageClient.putCyAutomataButtons ();
         HtmlPageClient.closeBoxRegex ();
+        HtmlPageClient.restoreCy(); (*Restore from possible CFG modifications*)
         cy <- Some (Cytoscape.initCy());
         myFA#drawExample self#getCy;
         !Listeners.defineInformationBoxListener();
@@ -313,6 +320,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 	  method updateButtons =
       List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
       List.iter (fun el -> HtmlPageClient.enableButton el) listOnlyAutomataButtons;
+      List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> HtmlPageClient.enableButton el) listOtherButtons
 
     method getWords v = 
@@ -407,6 +415,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     method defineExample () =
       self#operationRE "create";
+      HtmlPageClient.restoreCy (); (*Restore from possible CFG modifications*)
       cy <- Some (Cytoscape.startTree ());
       let nGetName = ref 0 in
       let genName () = 
@@ -446,6 +455,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         self#updateButtons;
         HtmlPageClient.putCyREButtons();
         HtmlPageClient.fitBoxRegex ();
+        Cytoscape.fit self#getCy;
         let test = RegExpSyntax.toString re1#representation in
           HtmlPageClient.defineRE test
 
@@ -484,6 +494,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 	  method updateButtons = 
       List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
       List.iter (fun el -> HtmlPageClient.enableButton el) listOnlyExpressionButtons;
+      List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> HtmlPageClient.enableButton el) listOtherButtons
     
     method getWords v = 
@@ -507,6 +518,132 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     
 
     end
+
+  class cfgController (cfg: ContextFreeGrammarGraphics.model) (s:bool) =
+    object(self) inherit controller as super
+    
+    val mutable myCFG = cfg
+    
+    val side = s
+    
+    (*TODO Log related?*)
+    method operationCFG opName: unit =
+      (*FIXME super#operation opName "CFG"*) ()
+    
+    method model: Model.model =
+      (myCFG :> Model.model)
+    
+    method returnCFG = myCFG
+    
+    method changeCFG res = myCFG <- res
+    
+    (*TODO What is this?*)
+    method getModel () =
+      myCFG#toDisplayString "solution"
+      
+    method initGraph() =
+      cy <- Some (Cytoscape.initCy())
+
+    method setTitle =
+      HtmlPageClient.defineMainTitle (ContextFreeGrammar.modelDesignation)
+  
+    method returnType = ContextFreeGrammar.modelDesignation
+    
+    method defineExample () = 
+      self#operationCFG "create example";
+      self#updateButtons;
+      HtmlPageClient.putCyCFGButtons();
+      HtmlPageClient.cfgBoxRegex();
+      HtmlPageClient.cfgCyClose();
+      HtmlPageClient.defineCFG();
+      cy <- Some (Cytoscape.initCy());
+      myCFG#createGrammarTableHtml "";
+      !ListenersCFG.defineCFGInformationBoxListener()
+      
+    method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) =
+      self#operationCFG "create example2";
+      (*StateVariables.changeCy2ToCFG ();*)
+      HtmlPageClient.twoBoxes();
+      HtmlPageClient.putCy2Buttons ();
+      HtmlPageClient.printCFG2Grammar (self#getCFGInfo f.grammar) f.tType (ContextFreeGrammarGraphics.productionsTableId2());
+      f.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2())
+
+    (*TODO Code with same result but this time for box2*)
+    method getCFGInfo cfg =
+      let ll1 = cfg#isLL1 in
+      let lr = cfg#isLeftRecursive in
+      let lf = cfg#isLeftFactoring in
+      let pConf = cfg#hasParsingTableConflict in
+      let c = cfg#isClean in
+      let prod = cfg#isFullyProductive in
+      let access = cfg#isFullyAccessible in
+        "<span id=\"isLL1\">" ^ (if ll1 then Lang.i18nIsLL1 () else Lang.i18nIsNotLL1 ()) ^ "</span>" ^
+        "<span id=\"isLeftRecursive\">" ^ (if lr then Lang.i18nIsLeftRecursive () else Lang.i18nIsNotLeftRecursive ()) ^ "</span>" ^
+        "<span id=\"isLeftFactoring\">" ^ (if lf then Lang.i18nIsLeftFactoring () else Lang.i18nIsNotLeftFactoring ()) ^ "</span>" ^
+        "<span id=\"hasParsingTableConflict\">" ^ (if pConf then Lang.i18nHasParsingTableConflict () else Lang.i18nHasNotParsingTableConflict ()) ^ "</span>" ^
+        "<span id=\"isCFGClean\">" ^ (if c then Lang.i18nIsCFGClean () else Lang.i18nIsNotCFGClean()
+                        ^ (if not prod then Lang.i18nNotProd() else "")
+                        ^ (if not access then Lang.i18nNotAccess() else "")) ^ "</span>"
+
+    method accept word = 
+      self#operationCFG "accept";
+      if myCFG#isLL1
+      then (self#acceptCFGLL1 word; Lwt.return_true)
+      else (JS.alertStr (Lang.i18nIsNotLL1()); Lwt.return_true)
+
+    method private acceptCFGLL1 word = 
+      self#startStep word;
+      let steps = myCFG#nSteps - 1 in
+      let rec tic n =
+        match n with
+        | 0 -> Lwt.return()
+        | _ -> Lwt.bind 
+                  (Js_of_ocaml_lwt.Lwt_js.sleep 1.0)
+                  (fun () -> self#nextStep; tic (n-1))
+      in
+      ignore (tic steps)
+
+    method getWords v = 
+      self#operationCFG "accepted words";
+      let var = myCFG#generate v in 
+        HtmlPageClient.putWords var
+
+    method private printCFGStep cfg = 
+      (*FIXME Does not show right view automatically!*)
+      (*if StateVariables.getCy2Type() <> StateVariables.getCfgTablesType()*)
+      (*then( *)
+        HtmlPageClient.twoBoxes();
+        StateVariables.changeCy2ToInfo ();
+        HtmlPageClient.putCy2Buttons ();
+        HtmlPageClient.prepareCFG2Tables ()
+      (*)*)
+
+    method startStep word =
+      self#operationCFG "accept start";
+      HtmlPageClient.cfgCyOpen();
+      if myCFG#isLL1
+        then (self#printCFGStep myCFG;
+             myCFG#startAccept (Util.str2word word))
+        else JS.alertStr (Lang.i18nIsNotLL1())
+    
+    method nextStep =
+      self#operationCFG "accept next";
+      self#printCFGStep myCFG;
+      myCFG#next
+          
+    method backStep = 
+      self#operationCFG "accept back";
+      self#printCFGStep myCFG;
+      myCFG#back
+
+
+  	method updateButtons = 
+      List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
+      List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
+      List.iter (fun el -> HtmlPageClient.enableButton el) listOnlyCFGButtons;
+      List.iter (fun el -> HtmlPageClient.enableButton el) listOtherButtons
+  
+  end
 
   class exerController (exer: Exercise.exercise) (on: bool) (title: string) =
     object(self) inherit controller as super
@@ -602,14 +739,23 @@ let createREController re lr =
       ctrlL := (c :> controller);
     end
 
-    let createExerController ex lr title =
-      let c = new exerController ex lr title in
-        if lr then begin 
-          ctrlR := (c :> controller);
-        end
-        else begin 
-          ctrlL := (c :> controller);
-        end
+let createCFGController cfg lr =
+  let c = new cfgController cfg lr in
+    if lr then begin
+      ctrlR := (c :> controller);
+    end
+    else begin
+      ctrlL := (c :> controller);
+    end
+
+let createExerController ex lr title =
+  let c = new exerController ex lr title in
+    if lr then begin 
+      ctrlR := (c :> controller);
+    end
+    else begin 
+      ctrlL := (c :> controller);
+    end
 
   
 let changeCtrlL (nc: controller) =
@@ -639,7 +785,7 @@ module Controller
         !ctrlL#setTitle;;
 
     let substituteBox1 () =
-      if (!ctrlR#getIsOn = true) then 
+      if !ctrlR#getIsOn then 
         HtmlPageClient.clearBox1 !ctrlL#getCy_1
       else 
         (HtmlPageClient.clearBox1 !ctrlL#getCy_1;
@@ -792,13 +938,19 @@ module Controller
                   let re = new RegularExpressionGraphics.model (JSon j) in 
                   createREController re false;
                   !ctrlL#defineExample ())
-              else 
-                (substituteBox2 ();
-                  let enu = new Exercise.exercise (JSon j) in 
-                  createExerController enu true "Exercise";
-                  !ctrlR#defineExample2 ());
-            setTitle();
-            !ctrlL#printErrors);;
+              else
+                if ContextFreeGrammarGraphics.modelDesignation() = kind then
+                  (substituteBox1 ();
+                    let cfg = new ContextFreeGrammarGraphics.model (JSon j) in 
+                    createCFGController cfg false;
+                    !ctrlL#defineExample ())
+                else 
+                  (substituteBox2 ();
+                    let enu = new Exercise.exercise (JSon j) in 
+                    createExerController enu true "Exercise";
+                    !ctrlR#defineExample2 ());
+              setTitle();
+              !ctrlL#printErrors);;
 
     Listeners.changeListener := 
     fun () -> 
@@ -905,6 +1057,110 @@ module Controller
     (let c4 = String.get !Listeners.symb 0 in
     !ctrlL#createTransition (!Listeners.startId, c4, !Listeners.endId));;
   
+  ListenersCFG.defineCFGInformationBoxListener :=
+    fun () -> (let cfg = !ctrlL#returnCFG in 
+    HtmlPageClient.defineInformationBoxAutomaton();
+    let ll1 = cfg#isLL1 in 
+      HtmlPageClient.getIsLL1 ll1;
+    let lr = cfg#isLeftRecursive in 
+      HtmlPageClient.getIsLeftRecursive lr;
+    let lf = cfg#isLeftFactoring in 
+      HtmlPageClient.getIsLeftFactoring lf;
+    let pConf = cfg#hasParsingTableConflict in
+      HtmlPageClient.getHasParsingTableConflict pConf;
+    let c = cfg#isClean in
+    let prod = cfg#isFullyProductive in
+    let access = cfg#isFullyAccessible in
+      HtmlPageClient.getIsCFGClean c prod access);;
+
+      
+    ListenersCFG.cleanCFGListener :=
+      fun () -> let cfg = !ctrlL#returnCFG in
+                if ( not cfg#isClean ) 
+                then !ctrlL#box2CFGShow cfg#clean1
+                else JS.alertStr (Lang.i18nAlertIsClean());;
+    
+    ListenersCFG.previousNewCFGListener :=
+      fun () -> let newCFG = (!ctrlL#returnCFG)#getPreviousTransformed in
+                createCFGController newCFG.grammar true;
+                HtmlPageClient.printCFG2Grammar (!ctrlL#getCFGInfo newCFG.grammar) newCFG.tType (ContextFreeGrammarGraphics.productionsTableId2());
+                newCFG.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2());;
+
+    ListenersCFG.nextNewCFGListener :=
+      fun () -> let newCFG = (!ctrlL#returnCFG)#getNextTransformed in
+                createCFGController newCFG.grammar true;
+                HtmlPageClient.printCFG2Grammar (!ctrlL#getCFGInfo newCFG.grammar) newCFG.tType (ContextFreeGrammarGraphics.productionsTableId2());
+                newCFG.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2());;
+
+    ListenersCFG.removeLeftRecursionListener :=
+      fun () -> let cfg = !ctrlL#returnCFG in
+                if cfg#isLeftRecursive
+                then !ctrlL#box2CFGShow cfg#removeLeftRecursion1
+                else JS.alertStr (Lang.i18nAlertNotLeftRecursive());;
+      
+    ListenersCFG.leftFactoringListener :=
+      fun () -> let cfg = !ctrlL#returnCFG in
+                if cfg#isLeftFactoring
+                then !ctrlL#box2CFGShow cfg#leftFactoring1
+                else JS.alertStr (Lang.i18nAlertNotLeftFactoring());;
+    
+    ListenersCFG.removeEpsilonListener :=
+      fun () -> let cfg = !ctrlL#returnCFG in
+                if cfg#hasEmptyProductions
+                then !ctrlL#box2CFGShow !ctrlL#returnCFG#removeEmptyProductions1
+                else JS.alertStr (Lang.i18nAlertNoEmptyProductions());;
+
+    ListenersCFG.removeUnitListener :=
+      fun () -> let cfg = !ctrlL#returnCFG in
+                if cfg#hasUnitProductions
+                then !ctrlL#box2CFGShow !ctrlL#returnCFG#removeUnitProductions1
+                else JS.alertStr (Lang.i18nAlertNoUnitProductions());;
+
+    ListenersCFG.transformLL1Listener :=
+      fun () -> let cfg = !ctrlL#returnCFG in
+                if not cfg#isLL1
+                then !ctrlL#box2CFGShow cfg#transformToLL1X
+                else JS.alertStr (Lang.i18nAlertIsLL1());;
+
+    ListenersCFG.tablesListener :=
+      fun () -> let cfg = !ctrlL#returnCFG in
+                (*FIXME StateVariables.changeCy2ToCFGTables ();*)
+                HtmlPageClient.twoBoxes ();
+                HtmlPageClient.putCy2Buttons ();
+                HtmlPageClient.prepareCFG2Tables ();
+                cfg#createFirstAndFollowTableHtml;
+                cfg#createParsingTableHtml;;
+    
+    ListenersCFG.recursiveDescedentParserListener :=
+      fun () -> let cfg = !ctrlL#returnCFG in
+                if not cfg#isLL1
+                then JS.alertStr (Lang.i18nIsNotLL1())
+                else  (
+                  (*FIXME StateVariables.changeCy2RDParser ();*)
+                  HtmlPageClient.twoBoxes();
+                  HtmlPageClient.putCy2Buttons ();
+                  let optsList = cfg#rdparserOpts in
+                  HtmlPageClient.prepareCFG2RecursiveDescedentParser optsList (!ctrlL#returnCFG#generateRecursiveDescendentParser));;
+    
+		ListenersCFG.simpleToggleListener :=
+			fun () -> let cfg = !ctrlL#returnCFG in
+								cfg#toggleSimplified;
+                let elem = Dom_html.getElementById_opt (ContextFreeGrammarGraphics.firstFollowTableId()) in
+                match elem with
+                | None -> ()
+                | Some e -> let otherE = Dom_html.getElementById (ContextFreeGrammarGraphics.parsingTableId()) in
+                            e##.innerHTML := Js.string "";
+                            otherE##.innerHTML := Js.string "";
+                            cfg#createFirstAndFollowTableHtml;
+                            cfg#createParsingTableHtml;;
+
+    ListenersCFG.getCompleteCFGListener :=
+      fun () -> substituteBox2 ();
+                changeCtrlR (textCtrl :> controller);
+                HtmlPageClient.closeInfo();
+                let getInfo = JSon.toString ((!ctrlL#returnCFG)#toJSon) in
+                  HtmlPageClient.putInfoAutomata getInfo;
+
   Listeners.removeTransition := fun () -> 
     if String.length !Listeners.symb > 1 then
       (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
@@ -913,6 +1169,6 @@ module Controller
     else 
       (let c4 = String.get !Listeners.symb 0 in
         !ctrlL#eliminateTransition (!Listeners.startId, c4, !Listeners.endId))
-    
+  
 
   end

@@ -135,6 +135,9 @@ let i18nMainTitle2 () =
 let i18nMainTitle3 () = 
   i18n ["Exercises"; "Exercícios"; "Des exercices"]
 
+let i18nMainTitle4 () =
+  i18n ["Context free grammars"; "Gramáticas independentes de contexto"; "Grammaire sans contexte"]
+
 (** ---------------- Footer ----------------- **)
 
 let i18nDeveloped () = 
@@ -221,6 +224,133 @@ let i18nNumberTransitions () =
 
 let i18nDirection () = 
   i18n ["Change tree direction"; "Mudar direção da árvore"; "Changer la direction de l'arbre"]
+
+(** ---------------- Context Free Grammars ---------------- **)
+
+let i18nCFGFirst () =
+  i18n ["FIRST";
+        "PRIMEIROS";
+        "PREMIER"]
+
+let i18nCFGFollow () =
+  i18n ["FOLLOW";
+        "SEGUINTES";
+        "SUIVANT"]
+
+let i18nCFGSpecification () = 
+  i18n ["See grammar specification"; "Ver especificação da gramática"; "Voir les spécifications de grammaire"]
+
+let i18nRemoveLeftRecursion () =
+  i18n ["Remove left recursion"; "Remover recursividade esquerda"; "Supprimer la récursivité gauche"]
+  
+let i18nRemoveUnproductive () =
+  i18n ["Remove unproductive symbols"; "Remover símbolos não produtivos"; "Supprimer les symboles improductifs"]
+
+let i18nRemoveInaccessible () =
+  i18n ["Remove inaccessible symbols"; "Remover símbolos inacessíveis"; "Supprimer les symboles inaccessibles"]
+
+let i18nLeftFactoring () =
+  i18n ["Left factoring"; "Fatorizar à esquerda"; "Factorisation à gauche"]
+
+let i18nRemoveEpsilonProductions () =
+  i18n ["Remove ε productions"; "Remover produções ε"; "Supprimer ε productions"]
+
+let i18nRemoveUnitProductions () =
+  i18n ["Remove unit productions"; "Remover produções unitárias"; "Supprimer les productions unitaires"]
+
+let i18nTransformToLL1 () =
+  i18n ["Transform to a LL1 Grammar"; "Transformar numa gramática LL1"; "Transformer en une grammaire LL1"]
+
+let i18nFirstAndFollow () =
+  i18n ["First and follow set"; "Conjuntos dos primeiros e seguintes"; "Ensemble premier et suivi"]
+  
+let i18nParsingTable () =
+  i18n ["Parsing table";
+        "Tabela de análise sintática";
+        "Table d'analyse"]
+  
+let i18nSetTables () =
+  i18n ["First, Follow and Parsing tables";
+        "Tabelas dos primeiros, seguintes e análise sintática";
+        "Tout d'abord, suivre et analyser les tables"]  
+
+let i18nRDParser () =
+  i18n ["Recursive descendent parser";
+        "Analisador descendente recursivo";
+        "Analyseur descendant récursif"]  
+
+let i18nToggle () =
+  i18n ["Toggle mode";
+        "Alternar modo";
+        "Basculer le mode"]
+
+let i18nRDParserCopyButtonDefault () =
+  i18n ["Copy to clipboard";
+        "Copiar";
+        "Copie"]
+
+let i18nRDParserCopyButtonClick () =
+  i18n ["Copied";
+        "Copiado";
+        "Copié"]
+
+let i18nCFGLL1Accept () =
+  i18n ["Test word acceptance"; "Testar aceitação de uma palavra"; "Tester l'acceptation des mots"]
+
+let i18nIsLL1 () =
+  i18n ["The grammar is LL1. "; "A gramática é LL1. "; "La grammaire est LL1. "]
+
+let i18nIsNotLL1 () =
+  i18n ["The grammar is not LL1. "; "A gramática não é LL1. "; "La grammaire n'est pas LL1. "]
+  
+let i18nIsLeftRecursive () =
+  i18n ["The grammar is left recursive. "; "A gramática é recursiva à esquerda. "; "La grammaire est laissée récursive. "]
+  
+let i18nIsNotLeftRecursive () =
+  i18n ["The grammar is not left recursive. "; "A gramática não é recursiva à esquerda. "; "La grammaire n'est pas laissée récursive. "]
+  
+let i18nIsLeftFactoring () =
+  i18n ["The grammar can be left factored. "; "A gramática pode ser fatorizada à esquerda. "; "La grammaire peut être factorisée. "]
+  
+let i18nIsNotLeftFactoring () =
+  i18n ["The grammar is already left factored. "; "A gramática é fatorizada à esquerda. "; "La grammaire est déjà factorisée à gauche. "]
+
+let i18nHasParsingTableConflict () =
+  i18n ["There are conflicts on the parsing table. ";
+        "Existem conflitos na tabela de análise sintática. ";
+        "Il y a des conflits sur la table d'analyse. "]
+
+let i18nHasNotParsingTableConflict () =
+  i18n ["There are no conflicts on the parsing table. ";
+        "Não existem conflitos na tabela de análise sintática. ";
+        "Il n'y a pas de conflits sur la table d'analyse. "]
+
+let i18nIsCFGClean () =
+  i18n ["The grammar is clean. "; "A gramática é limpa. "; "La grammaire est propre. "]
+  
+let i18nIsNotCFGClean () =
+  i18n ["The grammar is not clean. "; "A gramática não é limpa. "; "La grammaire n'est pas propre. "]
+  
+let i18nNotProd () =
+  i18n ["The grammar has unproductive symbols. "; "A gramática tem símbolos não produtivos. "; "La grammaire a des symboles improductifs. "]
+  
+let i18nNotAccess () =
+  i18n ["The grammar has inaccessible symbols. "; "A gramática tem símbolos não acessíveis. "; "La grammaire a des symboles inaccessibles. "]
+    
+let i18nNewGrammar () =
+  i18n ["New grammar"; "Nova gramática"; "Nouvelle grammaire"]
+  
+let i18nAcceptInput () =
+  i18n ["Input"; "Entrada"; "Entrée"]
+
+let i18nAcceptRecognized () =
+  i18n ["Recognized"; "Reconhecido"; "Reconnu"]
+  
+let i18nAcceptStack () =
+  i18n ["Stack"; "Pilha"; "Empiler"]
+  
+let i18nAcceptProduction () =
+  i18n ["Production"; "Produção"; "Production"]
 
 (** ---------------- Exercises ----------------- **)
 
@@ -377,6 +507,49 @@ let i18nAlertArrivedInitial () =
   i18n ["You are in the initial state. It is not possible to go backwards from this point"; 
   "Não é possível andar para trás do estado inicial";
   "Vous êtes dans l'état initial. Il n'est pas possible de revenir en arrière à partir de ce point"]
+
+let i18nAlertNotLeftRecursive () =
+  i18n ["Grammar is not left recursive";
+  "A gramática não é recursiva à esquerda";
+  "La grammaire n'est pas récursive"]
+
+let i18nAlertIsLL1 () = i18nIsLL1()
+
+let i18nAlertNotLeftFactoring () =
+  i18n ["Grammar does not need to be left factored";
+  "A gramática não precisa de ser fatorizada à esquerda";
+  "La grammaire n'a pas besoin d'être factorisée"]
+
+let i18nAlertIsClean () =
+  i18n ["Grammar is already clean";
+  "A gramática já é limpa";
+  "La grammaire est déjà propre"]
+  
+let i18nAlertNoEmptyProductions () =
+  i18n ["Grammar does not have any epsilon productions";
+  "A gramática não tem produções epsilon";
+  "La grammaire n'a pas de productions epsilon"]
+  
+let i18nAlertNoUnitProductions () =
+  i18n ["Grammar does not have any unit productions";
+  "A gramática não tem produções unitárias";
+  "La grammaire n'a pas de productions unitaires"]
+
+let i18nAlertCFGAcceptNoInput () =
+  i18n ["Word not accepted because there are no more input symbols to analyze and the remaining stack symbols do not derive an empty word.";
+  "A palavra não é aceite porque não existem mais símbolos de entrada a analisar e os símbolos que sobram na pilha não derivam a palavra vazia.";
+  "Mot non accepté car il n'y a plus de symboles d'entrée à analyser et les symboles de pile restants ne dérivent pas un mot vide."]
+  
+let i18nAlertCFGAcceptNoStack () =
+  i18n ["Word not accepted because there are no more symbols on the stack but there are still symbols on the input to analyze.";
+  "A palavra não é aceite porque não existem mais símbolos na pilha mas existem ainda símbolos de entrada por analisar.";
+  "Mot non accepté car il n'y a plus de symboles sur la pile mais il y a encore des symboles sur l'entrée à analyser."]
+  
+let i18nAlertCFGAcceptNoProduction () =
+  i18n ["Word not accepted because there is no production found with the given variable and terminal symbols.";
+  "A palavra não é aceite porque não existe produção com os símbolos variável e terminal fornecidos.";
+  "Mot non accepté car aucune production n'a été trouvée avec la variable et les symboles terminaux donnés."]
+
 
 (** ---------------- Feedback ----------------- **)
 
@@ -767,7 +940,73 @@ let i18nPromptTextTestWord () =
     i18n ["Please enter the end state";
     "Por favor indique o estado de chegada";
     "Veuillez saisir l'état final"]
-    
+
+let i18nCFGTooltipSpecification () = 
+  i18n ["Show the specification of the grammar in a new box"; 
+  "Mostra a especificação da gramática numa nova caixa";
+  "Afficher la spécification de la grammaire dans une nouvelle boîte"]
+  
+let i18nTooltipCFGClean () =
+  i18n ["Removes unproductive and inaccessible symbols from the grammar";
+        "Remover símbolos não produtivos e inacessíveis da gramática";
+        "Supprime les symboles improductifs et inaccessibles de la grammaire"]
+        
+let i18nTooltipRemoveLeftRecursion () =
+  i18n ["Removes left recursion productions from the grammar";
+        "Remover produções recursivas à esquerda da gramática";
+        "Supprime les productions de récursivité gauche de la grammaire"]
+
+let i18nTooltipLeftFactoring () =
+  i18n ["Left factorize grammar productions";
+        "Fazer factorização esquerda das produções da gramática";
+        "Factoriser à gauche les productions de grammaire"]
+
+let i18nTooltipRemoveEpsilonProductions () =
+  i18n ["Removes all ε productions from the grammar";
+        "Remove todas as produções ε da gramática";
+        "Supprime toutes les productions ε de la grammaire"]
+
+let i18nTooltipRemoveUnitProductions () =
+  i18n ["Removes all unit productions from the grammar";
+        "Remove todas as produções unitárias da gramática";
+        "Supprime toutes les productions unitaires de la grammaire"]
+
+let i18nTooltipTransformLL1 () =
+  i18n ["Attempts to transform the current grammar into an equivalent LL1 grammar for the same language as the original grammar";
+        "Tenta fazer a transformação da gramática atual para uma gramática equivalente LL1 para a mesma linguagem da gramática original";
+        "Tente de transformer la grammaire actuelle en une grammaire LL1 équivalente pour la même langue que la grammaire d'origine"]
+
+let i18nTooltipFirstAndFollow () =
+  i18n ["Finds the all first and follow sets";
+        "Encontra todos os conjuntos dos primeiros e seguintes";
+        "Trouve tous les premiers et suivants ensembles"]
+
+let i18nTooltipLookahead () =
+  i18n ["Finds the lookahead set from a word";
+        "Encontra o conjunto dos diretores a partir de uma palavra";
+        "Recherche l'ensemble d'anticipation à partir d'un mot"]
+
+let i18nTooltipCFGLL1Accept () =
+  i18n ["Verifies if word is accepted by the language generated by a LL1 grammar using a parsing table";
+        "Verifica se a palavra é aceite pela linguagem gerada pela gramática LL1 recorrendo ao uso da tabela de análise sintática";
+        "Vérifie si le mot est accepté par le langage généré par une grammaire LL1 à l'aide d'une table d'analyse"]
+        
+let i18nTooltipSetTables () =
+  i18n ["Show tables for first, follows and parsing table";
+        "Mostra as tabelas dos primeiros, seguintes e de análise sintática";
+        "Afficher les tables pour la première, les suivantes et la table d'analyse"]
+        
+let i18nTooltipRDParser () =
+  i18n ["Generates code for a recursive descendent parser in the chosen programming language";
+        "Gera código para um analisador descendente recursivo na linguagem de programação escolhida";
+        "Génère du code pour un analyseur descendant récursif dans le langage de programmation choisi"]
+
+let i18nTooltipToggleMode () =
+  i18n ["Toggles between simple and traditional modes";
+        "Alterna entre os modos simples e tradicional";
+        "Bascule entre les modes simple et traditionnel"]
+
+
       (** ---------------- Antigos (fora de uso) ----------------- 
 
     let defineInputTitle lang =

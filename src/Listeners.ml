@@ -84,3 +84,24 @@
       let text = ref ""
 
     end
+    
+  module ListenersCFG =
+    struct
+      include Listeners
+      let getCompleteCFGListener = ref (fun () -> ())
+      let cleanCFGListener = ref (fun () -> ())
+      let removeLeftRecursionListener = ref (fun () -> ())
+      let leftFactoringListener = ref (fun () -> ())
+      let defineCFGInformationBoxListener = ref (fun () -> ())
+      let defineCFGInformationBox2Listener = ref (fun () -> ())
+      let tablesListener = ref (fun () -> ())
+      let parsingTableListener = ref (fun () -> ())
+      let generateCFGListener = ref (fun () -> ())
+      let recursiveDescedentParserListener = ref (fun () -> ())
+      let simpleToggleListener = ref (fun () -> ())
+      let removeEpsilonListener = ref (fun () -> ())
+      let removeUnitListener = ref (fun () -> ())
+      let previousNewCFGListener = ref (fun () -> ())
+      let nextNewCFGListener = ref (fun () -> ())
+      let transformLL1Listener = ref (fun () -> ())
+  end
