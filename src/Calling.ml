@@ -79,10 +79,13 @@ module JSCallingOCaml =
               
               method startRegex =
                 let text = JS.prompt (Lang.i18nTextRegex ()) "ab" in 
-                let re = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse text)) in 
-                Controller.substituteBox1 ();
-                createREController re false;
-                !ctrlL#defineExample ()
+                match Js.Opt.to_option text with
+                | None -> ()
+                | Some v -> 
+                    let re = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse (Js.to_string v))) in 
+                    Controller.substituteBox1 ();
+                    createREController re false;
+                    !ctrlL#defineExample ()
     
               method fitGraph =
                 Cytoscape.fit !ctrlL#getCy
@@ -92,21 +95,31 @@ module JSCallingOCaml =
                 changeCtrlR (zeroCtrl);
                 HtmlPageClient.putCy2Buttons ();
                 let text = JS.prompt (i18nTextMaximumSize ()) "4" in 
-                let size = int_of_string text in 
-                  !ctrlL#getWords size
+                match Js.Opt.to_option text with
+                | None -> ()
+                | Some v -> 
+                    let size = int_of_string (Js.to_string v) in 
+                      !ctrlL#getWords size
               
               method testComplete =
-              HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;
-              HtmlPageClient.oneBox ();
+                HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;
+                HtmlPageClient.oneBox ();
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
-                !ctrlL#accept text
+                match Js.Opt.to_option text with
+                | None -> Lwt.return_false
+                | Some v -> !ctrlL#accept (Js.to_string v)
               
               method stepbystep =
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
-                !ctrlL#startStep text;
 (*                let element = Dom_html.getElementById "regExp" in*)
 (*                let sentence = !ctrlL#getNewSentence in *)
 (*                element##.innerHTML := sentence *)
+                match Js.Opt.to_option text with
+                | None -> ()
+                | Some v -> !ctrlL#startStep (Js.to_string v);
+                            let element = Dom_html.getElementById "regExp" in
+                            let sentence = !ctrlL#getNewSentence in 
+                            element##.innerHTML := sentence 
 
               method backwards =
                 !ctrlL#backStep;
@@ -236,7 +249,7 @@ module JSCallingOCaml =
                 let name2 = Js.to_string node2 in
                 let s = Js.to_string symbol in
                   let c4 = String.get s 0 in
-                  !ctrlL#createTransition (name1, c4, name2)           
+                  !ctrlL#createTransition  
               
                 method m8 node1 node2 symb = 
                 let name1 = Js.to_string node1 in
@@ -244,8 +257,12 @@ module JSCallingOCaml =
                 let s = Js.to_string symb in
                   if String.length s > 1 then
                     (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
-                      let charFromString = String.get text 0 in 
-                    !ctrlL#eliminateTransition (name1, charFromString, name2))
+                    match Js.Opt.to_option text with
+                    | None -> ()
+                    | Some v -> 
+                      let charFromString = String.get (Js.to_string v) 0 in 
+                      !ctrlL#eliminateTransition (name1, charFromString, name2)
+                    )
                   else 
                   (let c4 = String.get s 0 in
                   !ctrlL#eliminateTransition (name1, c4, name2))

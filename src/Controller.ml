@@ -62,7 +62,7 @@ open Random
       method defineExample2 (): unit = failwith "define Example cy 2"
       method automatonToRegExp : RegularExpressionGraphics.model = failwith "automaton to regex"
       method fromExpressionToAutomaton () : FiniteAutomatonGraphics.model = failwith "Regex to automaton"
-      method createTransition ((c1: state), (c2: symbol), (c3: state)): unit = failwith "createTransition"
+      method createTransition : unit = failwith "createTransition"
       method eliminateTransition ((c1: state), (c2: symbol), (c3: state)): unit = failwith "eliminateTransition"
       method defineMinimize (listColors: string array) (number : int) : unit = failwith "minimize"
       method addFinalNode (st: state): unit = failwith "addFinalNode"
@@ -191,7 +191,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
 	  method addNode (st: state) : unit = 
         self#operationFA "add Node";
-        if (Set.belongs st fa#representation.states) then 
+        JS.log myFA#representation.states;
+        if (Set.belongs st myFA#representation.states) then 
           (JS.alertStr (Lang.i18nAlertExists ()))
         else 
           (myFA <- myFA#addNode st false;
@@ -219,7 +220,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         HtmlPageClient.putCyAutomataButtons ();
         HtmlPageClient.closeBoxRegex ();
         HtmlPageClient.restoreCy(); (*Restore from possible CFG modifications*)
-        cy <- Some (Cytoscape.initCy());
+        self#initGraph ();
         myFA#drawExample self#getCy;
         !Listeners.defineInformationBoxListener();
         Cytoscape.fit self#getCy
@@ -230,23 +231,37 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         myFA#drawExample1 self#getCy2;
         !Listeners.defineInformationBoxListener()
 
-      method createTransition (v1, c3, v2) =
+      method createTransition =
         self#operationFA "add transition";
-        if (Set.belongs (v1, c3, v2) (myFA#representation.transitions)) then
-          JS.alertStr ((Lang.i18nAlertTheTransition ()) ^ "(" ^ v1 ^ ", " ^ String.make 1 c3 ^ ", " ^ v2 ^ ")" ^ (Lang.i18nAlertAlreadyExists ())) 
-        else 
-          (if (Set.belongs v1 (myFA#representation.states)) != true then
-            JS.alertStr (Lang.i18nAlertStartState ())
-          else 
-            if (Set.belongs v2 (myFA#representation.states)) != true then
-              JS.alertStr (Lang.i18nAlertArrivalState ())
-            else 
-              (if c3 == '~' then 
-                (ignore (myFA <- myFA#newEpsylonTransition (v1, c3, v2)))
-              else 
-                (ignore (myFA <- (myFA#newTransition (v1, c3, v2)));
-                Cytoscape.addEdge self#getCy (v1, c3, v2)));
-        !Listeners.defineInformationBoxListener())
+        let promptResult = (JS.prompt (Lang.i18nTextEnterStartState ()) "A") in
+        match Js.Opt.to_option promptResult with
+        | None -> ()
+        | Some v1 -> 
+          let v1 = Js.to_string v1 in
+          if Set.belongs v1 (myFA#representation.states) != true
+          then JS.alertStr (Lang.i18nAlertStartState ())
+          else (
+            let promptResult = (JS.prompt (Lang.i18nTextEnterEndState ()) "A") in
+            match Js.Opt.to_option promptResult with
+            | None -> ()
+            | Some v2 -> 
+              let v2 = Js.to_string v2 in
+              if (Set.belongs v2 (myFA#representation.states)) != true
+              then JS.alertStr (Lang.i18nAlertArrivalState ())
+              else (
+                let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in
+                match Js.Opt.to_option promptResult with
+                | None -> ()
+                | Some c3 -> 
+                    let c3 = String.get (Js.to_string c3) 0 in
+                    if c3 == '~' then 
+                      (ignore (myFA <- myFA#newEpsylonTransition (v1, c3, v2)))
+                    else 
+                      (ignore (myFA <- (myFA#newTransition (v1, c3, v2))));
+                    Cytoscape.addEdge self#getCy (v1, c3, v2);
+                    !Listeners.defineInformationBoxListener()
+              )
+          )
       
       method addFinalNode node =
         self#operationFA "add final node";
@@ -263,13 +278,13 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
             let cy = self#getCy in 
             Cytoscape.destroyGraph cy;
             self#initGraph ();
-            Cytoscape.initCy ();
+            let cy = self#getCy in 
             myFA#drawExample cy;
             !Listeners.defineInformationBoxListener()
 
       method eliminateTransition (v1, c3, v2) =
         self#operationFA "erase transition";
-        if (Set.belongs (v1, c3, v2) fa#representation.transitions) then
+        if (Set.belongs (v1, c3, v2) myFA#representation.transitions) then
           (myFA <- (myFA#eliminateTransition(v1, c3, v2));
         Cytoscape.removeEdge self#getCy v1 (String.make 1 c3) v2;
           !Listeners.defineInformationBoxListener())
@@ -278,7 +293,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       
        method turnFinalNode node =
         self#operationFA "make node final";
-        if (Set.belongs node fa#representation.acceptStates) then
+        if (Set.belongs node myFA#representation.acceptStates) then
             (JS.alertStr (Lang.i18nAlertAlreadyFinal ()))
         else
           (myFA <- (myFA#changeToFinal node);
@@ -303,8 +318,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
           if (node = myFA#representation.initialState )then 
             JS.alertStr (Lang.i18nAlertDelete ()) 
           else 
-            if (Set.belongs node (myFA)#representation.states) then 
-              (let isFinal = Set.belongs node (fa)#representation.acceptStates in 
+            if (Set.belongs node myFA#representation.states) then 
+              (let isFinal = Set.belongs node myFA#representation.acceptStates in 
               myFA <- myFA#eliminateNode node false isFinal;
               Set.iter (fun el -> (eliminateNodeTransitions el node)) myFA#representation.transitions;
               Cytoscape.removeNode self#getCy node;
@@ -468,6 +483,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         HtmlPageClient.putCy2Buttons ();
         re1#startAllTrees w;
         resultTree <- re1#accept w;
+        Cytoscape.fit self#getCy;
+        Cytoscape.fit self#getCy2;
         if (resultTree) then
           (!Listeners.resultCountListener ();
           let right = re1#getRightTrees in 
@@ -827,7 +844,6 @@ module Controller
                       let newAutomata = !ctrlR#returnAutomata in 
                         createFAController newAutomata false;
                       !ctrlL#defineExample();
-                      !ctrlL#returnAutomata#drawExample !ctrlL#getCy;
                       !Listeners.defineInformationBoxListener();
                       HtmlPageClient.clearBox2 !ctrlR#getCy2;
                       let rexp = Dom_html.getElementById "regExp" in
@@ -875,6 +891,7 @@ module Controller
                   (let auto = (!ctrlL#returnAutomata)#cleanUselessStates1 in 
                   createFAController auto true;
                   HtmlPageClient.twoBoxes ();
+                  HtmlPageClient.clearBox2_1 (!ctrlL#getCy2_1);
                   !ctrlR#defineExample2 ();
                   Cytoscape.fit !ctrlR#getCy2;
                   Cytoscape.fit !ctrlL#getCy);;
@@ -886,6 +903,7 @@ module Controller
                   (let auto = (!ctrlL#returnAutomata)#toDeterministic1 in 
                   createFAController auto true;
                   HtmlPageClient.twoBoxes ();
+                  HtmlPageClient.clearBox2_1 (!ctrlL#getCy2_1);
                   !ctrlR#defineExample2 ();
                   Cytoscape.fit !ctrlR#getCy2;
                   Cytoscape.fit !ctrlL#getCy);;
@@ -963,12 +981,11 @@ module Controller
                 changeCtrlR (textCtrl :> controller);
                 HtmlPageClient.closeInfo();
                 let getInfo = JSon.toString ((!ctrlL#returnAutomata)#toJSon) in
-                  HtmlPageClient.putInfoAutomata getInfo;
+                HtmlPageClient.putInfoAutomata getInfo;
                 Cytoscape.fit !ctrlL#getCy;;
       
     Listeners.closeCompleteAutomatonListener :=
       fun () -> !ctrlR#closeRightAction;
-                changeCtrlL (zeroCtrl);
                 Cytoscape.fit !ctrlL#getCy;;
 
     Listeners.resultCountListener := 
@@ -1053,9 +1070,7 @@ module Controller
 
   Listeners.addFinalNode := fun () -> !ctrlL#addFinalNode !Listeners.elementId;;
 
-  Listeners.addTransition := fun () -> 
-    (let c4 = String.get !Listeners.symb 0 in
-    !ctrlL#createTransition (!Listeners.startId, c4, !Listeners.endId));;
+  Listeners.addTransition := fun () -> !ctrlL#createTransition ;;
   
   ListenersCFG.defineCFGInformationBoxListener :=
     fun () -> (let cfg = !ctrlL#returnCFG in 
@@ -1164,8 +1179,11 @@ module Controller
   Listeners.removeTransition := fun () -> 
     if String.length !Listeners.symb > 1 then
       (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
-        let charFromString = String.get text 0 in 
-          !ctrlL#eliminateTransition (!Listeners.startId, charFromString, !Listeners.endId))
+      match Js.Opt.to_option text with
+      | None -> ()
+      | Some v -> let charFromString = String.get (Js.to_string v) 0 in 
+                  !ctrlL#eliminateTransition (!Listeners.startId, charFromString, !Listeners.endId)
+      )
     else 
       (let c4 = String.get !Listeners.symb 0 in
         !ctrlL#eliminateTransition (!Listeners.startId, c4, !Listeners.endId))
