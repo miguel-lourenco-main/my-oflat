@@ -55,6 +55,8 @@ open Random
       val listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
       val listOtherButtons = ["testing"; "generate"; "fitGraph"]
 
+      method hasModel : bool = failwith "hasModel"
+      method locked : bool = false
 	    method addNode (st: state) : unit = failwith "addNode"
       method eliminateNode (st: state) : unit = failwith "eliminateNode"
       method startGraph (): unit = failwith "startGraph"
@@ -164,6 +166,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     val mutable myFA = fa
 
     val side = s
+
+    method hasModel = true
 
     method operationFA opName : unit =
         super#operation opName "FA"
@@ -401,6 +405,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       val mutable resultTree = false
       val mutable wordAsList = []
 
+    method hasModel = true
+
     method model: Model.model = 
       (re1 :> Model.model) 
 
@@ -542,8 +548,9 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     val mutable myCFG = cfg
     
     val side = s
+   
+   method hasModel = true
     
-    (*TODO Log related?*)
     method operationCFG opName: unit =
       (*FIXME super#operation opName "CFG"*) ()
     
@@ -668,7 +675,11 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       val exer1 = exer
 
       val title1 = title
-  
+
+      method hasModel = false
+      
+      method locked = true (*Exercises always located on the right*)
+
       method getExercise =
         exer1
 
@@ -714,6 +725,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
   class textController = 
     object(self) inherit controller as super
+
+    method hasModel = false
 
     method returnType = ""
 
@@ -823,6 +836,13 @@ module Controller
         | Some cy -> Cytoscape.fit cy;;
 
      let closeLeftAction () =
+(*      match !ctrlR#locked with*)
+(*      | false -> *)
+(*        match !ctrlR#hasModel with*)
+(*        | true -> (*passa para a esquerda*)*)
+(*        | false -> (*apagar esquerda e direita*)*)
+(*      | true -> (*só apaga a esquerda*)*)
+      
       match !ctrlR#getCy2_1 with
         | None -> (HtmlPageClient.oneBox ();
                   HtmlPageClient.clearBox1 !ctrlL#getCy_1;
@@ -838,7 +858,6 @@ module Controller
                   !changeToControllerCtrlLeft ();
                   !changeToControllerCtrlRight ();
                   setTitle())
-
         | Some cy2 -> (HtmlPageClient.oneBox ();
                       HtmlPageClient.clearBox1 !ctrlL#getCy_1;
                       let newAutomata = !ctrlR#returnAutomata in 
