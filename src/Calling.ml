@@ -91,10 +91,9 @@ module JSCallingOCaml =
                 Cytoscape.fit !ctrlL#getCy
               
               method generateWords =
-                HtmlPageClient.clearBox2 ();
-                changeCtrlR (zeroCtrl);
-                HtmlPageClient.putCy2Buttons ();
                 let text = JS.prompt (i18nTextMaximumSize ()) "4" in 
+                HtmlPageClient.twoBoxes ();
+                changeCtrlR (zeroCtrl);
                 match Js.Opt.to_option text with
                 | None -> ()
                 | Some v -> 
