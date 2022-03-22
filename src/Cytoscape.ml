@@ -583,8 +583,7 @@ let destroyGraph2 cy2 =
   cy2##destroy()
 
 let fit cy = 
-  cy##resize;
-  cy##fit
+  try cy##resize; cy##fit with _ -> ()
 
 let initCy2 () =
   let props = mk_graph ~style:myStyle2 ~layout: my_layout "cy2" in
@@ -633,6 +632,7 @@ end));
   (*let newStyle = Array.append (test append) in
   cy##style_n (newStyle)*)*)
 
+(*TODO Change to only one startTree*)
 let startTree () =
   let props = mk_graph ~style:reStyle "cy" in
     let cy = display props in
@@ -648,6 +648,14 @@ let startTree1 () =
     Js.Unsafe.global##.cy2 := cy2; 
     run_layout (cy2##layout reLayout);
     cy2
+
+(*let startTree cyContainer =*)
+(*  let props = mk_graph ~style:reStyle cyContainer in*)
+(*    let cy = display props in*)
+(*    JS.log (cy);*)
+(*    Js.Unsafe.global##.cy := cy; *)
+(*    run_layout (cy##layout reLayout);*)
+(*    cy*)
 
 let makeTreeNode cy id node =
   add_node cy id node "";

@@ -32,9 +32,8 @@ module HtmlPageClient: sig
   open BasicTypes
   val oneBox: unit -> unit
   val twoBoxes: unit -> unit
-  val clearBox1: Cytoscape.cytoscape Js_of_ocaml.Js.t option -> unit
-  val clearBox2: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
-  val clearBox2_1: Cytoscape.cytoscape Js_of_ocaml.Js.t option -> unit
+  val clearBox1: unit -> unit
+  val clearBox2: unit -> unit
   val fitBoxRegex: unit -> unit
   val closeBoxRegex: unit -> unit
   val cfgBoxRegex: unit -> unit
@@ -328,33 +327,79 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         let space = br "br" in 
           Dom.appendChild element space
 
-  let clearBox1 cy = 
-    putInnerHtml "regExp" "";
-    match cy with 
-      | None -> ()
-      | Some  cy -> Cytoscape.destroyGraph cy
+  let createBox1 () =
+    let box1 = Dom_html.getElementById_opt "Box1" in
+    match box1 with
+    | None -> ()
+    | Some box1 ->
+      let buttonBox = div "buttonBox" in
+      let regExp = div "regExp" in
+      let cy = div "cy" in
+      let infoBox = div "infoBox" in
+        Dom.appendChild box1 buttonBox;
+        Dom.appendChild box1 regExp;
+        Dom.appendChild box1 cy;
+        Dom.appendChild box1 infoBox
+      
+  let createBox2 () =
+    let box2 = Dom_html.getElementById_opt "Box2" in
+    match box2 with
+    | None -> ()
+    | Some box2 ->
+      let buttonBox1 = div "buttonBox1" in
+      let textBox = div "textBox" in
+      let cy2 = div "cy2" in
+        Dom.appendChild box2 buttonBox1;
+        Dom.appendChild box2 textBox;
+        Dom.appendChild box2 cy2
 
-  let clearBox2 cy2 = 
-    putInnerHtml "buttonBox1" "";
-    putInnerHtml "textBox" ""; 
-    Cytoscape.destroyGraph2 cy2
+  let clearBox1 () =
+    putInnerHtml "Box1" "";
+    createBox1 ()
+    
+  let clearBox2 () =
+    putInnerHtml "Box2" "";
+    createBox2 ()
 
-  let clearBox2_1 cy2 = 
-    putInnerHtml "buttonBox1" "";
-    putInnerHtml "textBox" "";
-    match cy2 with 
-      | None -> ()
-      | Some  cy2 -> Cytoscape.destroyGraph2 cy2
+(*  let clearBox1 cy = *)
+(*    putInnerHtml "regExp" "";*)
+(*    match cy with *)
+(*      | None -> ()*)
+(*      | Some  cy -> Cytoscape.destroyGraph cy*)
 
+(*  let clearBox2 cy2 = *)
+(*    putInnerHtml "buttonBox1" "";*)
+(*    putInnerHtml "textBox" ""; *)
+(*    Cytoscape.destroyGraph2 cy2*)
+
+(*  let clearBox2_1 cy2 = *)
+(*    putInnerHtml "buttonBox1" "";*)
+(*    putInnerHtml "textBox" "";*)
+(*    match cy2 with *)
+(*      | None -> ()*)
+(*      | Some  cy2 -> Cytoscape.destroyGraph2 cy2*)
+
+
+  let putCy2Buttons () = 
+    let buttonBox = Dom_html.getElementById "buttonBox1" in
+      let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
+        Dom.appendChild buttonBox test1;
+      let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
+        Dom.appendChild test1 tool
 
   let oneBox () = 
     let box1 = Dom_html.getElementById "Box1" in
       box1##.style##.width:= Js.string "99%";
     let box2 = Dom_html.getElementById "Box2" in
       box2##.style##.width:= Js.string "0%";
-    putInnerHtml "buttonBox1" ""
+    clearBox2 ()
 
+  (*Shows 2 boxes side-by-side.*)
   let twoBoxes () =
+    JS.log "Aqui5";
+    clearBox2 ();
+    JS.log "Aqui6";
+    putCy2Buttons();
     let box1 = Dom_html.getElementById "Box1" in
       box1##.style##.width:= Js.string "49.5%";
     let box2 = Dom_html.getElementById "Box2" in
@@ -461,14 +506,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
         Dom.appendChild test1 tool;
         showModal ()
-
-  let putCy2Buttons () = 
-    let buttonBox = Dom_html.getElementById "buttonBox1" in
-      let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
-        Dom.appendChild buttonBox test1;
-      let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
-        Dom.appendChild test1 tool
-
 
   let closeInfo () =
     let buttonBox = Dom_html.getElementById "buttonBox1" in

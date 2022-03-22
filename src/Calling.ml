@@ -43,11 +43,11 @@ module JSCallingOCaml =
         Js.Unsafe.global##.jscode :=
             object%js
               method getModel =
-                let automaton = !ctrlL#getModel () in
+                let automaton = !ctrlL#getModel in
                 Graphics.bcSend automaton
 
               method createAutomaton info =
-                Controller.substituteBox1 ();
+                HtmlPageClient.clearBox1 ();
                 let st = Js.to_string info in 
                 let j = LearnOCaml.decl2json st in
                 if j = JSon.JNull then
@@ -57,15 +57,15 @@ module JSCallingOCaml =
                     if FiniteAutomaton.modelDesignation = kind then
                       (let fa = new FiniteAutomatonGraphics.model (JSon j) in 
                       createFAController fa false;
-                      !ctrlL#defineExample ())
+                      !ctrlL#defineExample)
                     else
                       (let re = new RegularExpressionGraphics.model (JSon j) in 
                         createREController re false;
-                        !ctrlL#defineExample ());
+                        !ctrlL#defineExample);
                 Controller.setTitle ()
 
               method startGraph =
-                Controller.substituteBox1 ();
+                HtmlPageClient.clearBox1 ();
                 let example = new FiniteAutomatonGraphics.model (Representation {
                   alphabet = Set.empty;
                   states = Set.make ["START"]; 
@@ -74,7 +74,7 @@ module JSCallingOCaml =
                   acceptStates = Set.empty
                   }) in 
                 createFAController example false;
-                !ctrlL#startGraph ();
+                !ctrlL#startGraph;
                 Controller.setTitle ()
               
               method startRegex =
@@ -83,15 +83,15 @@ module JSCallingOCaml =
                 | None -> ()
                 | Some v -> 
                     let re = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse (Js.to_string v))) in 
-                    Controller.substituteBox1 ();
+                    HtmlPageClient.clearBox1 ();
                     createREController re false;
-                    !ctrlL#defineExample ()
+                    !ctrlL#defineExample
     
               method fitGraph =
                 Cytoscape.fit !ctrlL#getCy
               
               method generateWords =
-                Controller.substituteBox2 ();
+                HtmlPageClient.clearBox2 ();
                 changeCtrlR (zeroCtrl);
                 HtmlPageClient.putCy2Buttons ();
                 let text = JS.prompt (i18nTextMaximumSize ()) "4" in 
@@ -102,7 +102,7 @@ module JSCallingOCaml =
                       !ctrlL#getWords size
               
               method testComplete =
-                HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;
+                HtmlPageClient.clearBox2 ();
                 HtmlPageClient.oneBox ();
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
                 match Js.Opt.to_option text with
@@ -117,9 +117,10 @@ module JSCallingOCaml =
                 match Js.Opt.to_option text with
                 | None -> ()
                 | Some v -> !ctrlL#startStep (Js.to_string v);
-                            let element = Dom_html.getElementById "regExp" in
-                            let sentence = !ctrlL#getNewSentence in 
-                            element##.innerHTML := sentence 
+                              (*TODO Uncommenting this makes CFG step by step fail. However, it makes it so the word does not appear on FA step by step. Need fix*)
+(*                            let element = Dom_html.getElementById "regExp" in*)
+(*                            let sentence = !ctrlL#getNewSentence in *)
+(*                            element##.innerHTML := sentence *)
 
               method backwards =
                 !ctrlL#backStep;
@@ -140,16 +141,16 @@ module JSCallingOCaml =
                   Graphics.resetStyle ()
 
               method selectConversions n =
-                Controller.substituteBox2 ();
+                HtmlPageClient.clearBox2 ();
                 if n = 1 then
                   (let re = !ctrlL#automatonToRegExp in 
                     createREController re true;
-                    !ctrlR#defineExample2 ())
+                    !ctrlR#defineExample2)
                 else 
                   (if n = 2 then
-                  let aut = !ctrlL#fromExpressionToAutomaton() in
+                  let aut = !ctrlL#fromExpressionToAutomaton in
                     createFAController aut true;
-                    !ctrlR#defineExample2 ();
+                    !ctrlR#defineExample2;
                     Cytoscape.fit !ctrlR#getCy2);
                   Cytoscape.fit !ctrlL#getCy
 
@@ -171,12 +172,12 @@ module JSCallingOCaml =
                 !Listeners.createTextListener ()
 
               method feedback =
-                Controller.substituteBox1 ();
+                HtmlPageClient.clearBox1 ();
                 changeCtrlL (textCtrl :> controller);
                 !ctrlL#feedback
               
               method about  =
-                Controller.substituteBox1 ();
+                HtmlPageClient.clearBox1 ();
                 changeCtrlL (textCtrl :> controller);
                 !ctrlL#about
 
