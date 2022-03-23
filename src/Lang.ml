@@ -102,7 +102,7 @@ let i18nImportTitle () =
   i18n ["Import example:"; "Importar exemplo:"; "Exemple d'importation:"]
 
 let i18nServer () = 
-  i18n ["Pre-defined examples"; "Exemplos pré-definidos"; "Exemples prédéfinis"] 
+  i18n ["Predefined examples"; "Exemplos predefinidos"; "Exemples prédéfinis"] 
 
 (** ---------------- Barra lateral quinto bloco ----------------- **)
 
@@ -716,7 +716,7 @@ let i18nAboutText12 () =
 
 let i18nAboutText13 () = 
   i18n ["It is also possible to load predefined examples from the server."; 
-  "É possivel também carregar exemplos pré-definidos do servidor.";
+  "É possivel também carregar exemplos predefinidos do servidor.";
   "Il est également possible de charger des exemples prédéfinis à partir du serveur."]
 
 let i18nAboutText14 () = 
