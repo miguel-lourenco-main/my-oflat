@@ -565,7 +565,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     
     method changeCFG res = myCFG <- res
     
-    (*TODO What is this?*)
     method getModel =
       myCFG#toDisplayString "solution"
       
@@ -589,7 +588,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       self#initGraph;
       myCFG#createGrammarTableHtml "";
       !ListenersCFG.defineCFGInformationBoxListener()
-      
+
     method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) =
       self#operationCFG "create example2";
       (*StateVariables.changeCy2ToCFG ();*)
@@ -616,13 +615,11 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     method accept word =
       self#operationCFG "accept";
-      JS.log "ENTREI no ACCEPT!";
       if myCFG#isLL1
       then (self#acceptCFGLL1 word; Lwt.return_true)
       else (JS.alertStr (Lang.i18nIsNotLL1()); Lwt.return_false)      
 
     method private acceptCFGLL1 word = 
-      JS.log "ENTREI no ACCEPTCFGLL1!";
       self#startStep word;
       let steps = myCFG#nSteps - 1 in
       let rec tic n =
@@ -639,11 +636,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       let var = myCFG#generate v in 
         HtmlPageClient.putWords var
 
-(*    method private printCFGStep cfg = *)
-(*      HtmlPageClient.prepareCFG2Tables ();*)
-(*(*      myCFG#createFirstAndFollowTableHtml;*)*)
-(*(*      myCFG#createParsingTableHtml*)*)
-
 
     method startStep word =
       self#operationCFG "accept start";
@@ -653,18 +645,15 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       myCFG#createFirstAndFollowTableHtml;
       myCFG#createParsingTableHtml;
       if myCFG#isLL1
-        then (myCFG#startAccept (Util.str2word word)
-              (*self#printCFGStep myCFG*))
+        then myCFG#startAccept (Util.str2word word)
         else JS.alertStr (Lang.i18nIsNotLL1())
     
     method nextStep =
       self#operationCFG "accept next";
-      (*self#printCFGStep myCFG;*)
       myCFG#next
           
     method backStep = 
       self#operationCFG "accept back";
-      (*self#printCFGStep myCFG;*)
       myCFG#back
 
 
@@ -911,7 +900,7 @@ module Controller
                 setTitle();;
 
     Listeners.defineInformationBoxListener :=
-      fun () -> (let automaton = !ctrlL#returnAutomata in 
+      fun () -> ( let automaton = !ctrlL#returnAutomata in 
       HtmlPageClient.defineInformationBoxAutomaton();
       let deter = automaton#isDeterministic in 
         HtmlPageClient.getDeterminim deter;
@@ -980,14 +969,10 @@ module Controller
                   else 
                     (let auto = (!ctrlL#returnAutomata)#minimize1 in 
                     createFAController auto true;
-                    JS.log "[defineMinimizedListener] 0";
                     !ctrlL#twoBoxes !ctrlL#getCy;
-                    JS.log "[defineMinimizedListener] 1";
                     let number = (!ctrlL#returnAutomata)#getColors in
                       setColor number;
-                    JS.log "[defineMinimizedListener] 2";
                     !ctrlR#defineMinimize !listColorsBig number;
-                    JS.log "[defineMinimizedListener] 3";
                     Cytoscape.fit !ctrlR#getCy2;
                     Cytoscape.fit !ctrlL#getCy)
                 else 
@@ -1138,7 +1123,9 @@ module Controller
     ListenersCFG.cleanCFGListener :=
       fun () -> let cfg = !ctrlL#returnCFG in
                 if ( not cfg#isClean ) 
-                then !ctrlL#box2CFGShow cfg#clean1
+                then ( let newCfg = cfg#clean1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
                 else JS.alertStr (Lang.i18nAlertIsClean());;
     
     ListenersCFG.previousNewCFGListener :=
@@ -1156,31 +1143,41 @@ module Controller
     ListenersCFG.removeLeftRecursionListener :=
       fun () -> let cfg = !ctrlL#returnCFG in
                 if cfg#isLeftRecursive
-                then !ctrlL#box2CFGShow cfg#removeLeftRecursion1
+                then ( let newCfg = cfg#removeLeftRecursion1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
                 else JS.alertStr (Lang.i18nAlertNotLeftRecursive());;
       
     ListenersCFG.leftFactoringListener :=
       fun () -> let cfg = !ctrlL#returnCFG in
                 if cfg#isLeftFactoring
-                then !ctrlL#box2CFGShow cfg#leftFactoring1
+                then ( let newCfg = cfg#leftFactoring1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
                 else JS.alertStr (Lang.i18nAlertNotLeftFactoring());;
     
     ListenersCFG.removeEpsilonListener :=
       fun () -> let cfg = !ctrlL#returnCFG in
                 if cfg#hasEmptyProductions
-                then !ctrlL#box2CFGShow !ctrlL#returnCFG#removeEmptyProductions1
+                then ( let newCfg = cfg#removeEmptyProductions1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
                 else JS.alertStr (Lang.i18nAlertNoEmptyProductions());;
 
     ListenersCFG.removeUnitListener :=
       fun () -> let cfg = !ctrlL#returnCFG in
                 if cfg#hasUnitProductions
-                then !ctrlL#box2CFGShow !ctrlL#returnCFG#removeUnitProductions1
+                then ( let newCfg = cfg#removeUnitProductions1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
                 else JS.alertStr (Lang.i18nAlertNoUnitProductions());;
 
     ListenersCFG.transformLL1Listener :=
       fun () -> let cfg = !ctrlL#returnCFG in
                 if not cfg#isLL1
-                then !ctrlL#box2CFGShow cfg#transformToLL1X
+                then ( let newCfg = cfg#transformToLL1X in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
                 else JS.alertStr (Lang.i18nAlertIsLL1());;
 
     ListenersCFG.tablesListener :=
