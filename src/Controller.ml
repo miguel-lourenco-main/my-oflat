@@ -229,11 +229,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       Cytoscape.fit self#getCy
 
     method defineExample2 = 
-      JS.log "[defineExample2] 1";
       self#initGraph();
-      JS.log "[defineExample2] 2";
       myFA#drawExample1 self#getCy2;
-      JS.log "[defineExample2] 3";
       !Listeners.defineInformationBoxListener()
 
     method createTransition =
@@ -807,33 +804,7 @@ module Controller
       else 
         !ctrlL#setTitle;;
 
-(*    let substituteBox1 () =*)
-(*      JS.log "substituteBox1";*)
-(*      if !ctrlR#getIsOn then *)
-(*        HtmlPageClient.clearBox1 !ctrlL#getCy_1*)
-(*      else *)
-(*        (HtmlPageClient.clearBox1 !ctrlL#getCy_1;*)
-(*        HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;*)
-(*        HtmlPageClient.oneBox ());;*)
-
-(*    let substituteBox2 () =*)
-(*      JS.log "substituteBox2";*)
-(*      if (!ctrlR#getIsOn = true) then *)
-(*        (HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;*)
-(*        let element = Dom_html.getElementById "cy2" in*)
-(*          element##.innerHTML := Js.string "";*)
-(*        !ctrlR#setIsOn false)*)
-(*      else *)
-(*        (HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;*)
-(*        HtmlPageClient.twoBoxes ());*)
-(*      match !ctrlL#getCy_1 with *)
-(*        |None -> ()*)
-(*        | Some cy -> Cytoscape.fit cy;;*)
-
     let closeLeftAction () =
-      Firebug.console##log "[Controller] closeLeftAction";
-      Firebug.console##log ("Is right controller locked? " ^ (string_of_bool !ctrlR#locked));
-      Firebug.console##log ("Is right controller hasModel? " ^ (string_of_bool !ctrlR#hasModel));
       (match !ctrlR#locked with
       | false -> 
         HtmlPageClient.clearBox1 ();
@@ -850,7 +821,6 @@ module Controller
             | _ -> ()
           );
           !ctrlL#defineExample;
-          !Listeners.defineInformationBoxListener();
           HtmlPageClient.clearBox2 ();
           !changeToControllerCtrlRight ();
         | false -> (*apagar esquerda e direita*)
@@ -858,40 +828,10 @@ module Controller
           !changeToControllerCtrlLeft ();
           !changeToControllerCtrlRight ();)
       | true -> (*apagar apenas esquerda*)
-        Firebug.console##log "[Controller] !ctrlR#locked = true - 1";
         HtmlPageClient.clearBox1 ();
-        Firebug.console##log "[Controller] !ctrlR#locked = true - 2";
         !changeToControllerCtrlLeft ();
-        Firebug.console##log "[Controller] !ctrlR#locked = true - 3");
       !ctrlL#updateButtons;
       setTitle();;
-      
-(*      match !ctrlR#getCy2_1 with*)
-(*        | None -> (HtmlPageClient.oneBox ();*)
-(*                  HtmlPageClient.clearBox1 !ctrlL#getCy_1;*)
-(*                  let cy = Dom_html.getElementById "buttonBox" in*)
-(*                    cy##.innerHTML := Js.string "";*)
-(*                  let rexp = Dom_html.getElementById "regExp" in*)
-(*                    rexp##.innerHTML := Js.string "";*)
-(*                  let infoBox = Dom_html.getElementById "infoBox" in*)
-(*                    infoBox##.innerHTML := Js.string "";*)
-(*                  let title = Dom_html.getElementById "mainTitle" in*)
-(*                    title##.innerHTML := Js.string "";*)
-(*                  !ctrlL#updateButtons;*)
-(*                  !changeToControllerCtrlLeft ();*)
-(*                  !changeToControllerCtrlRight ();*)
-(*                  setTitle())*)
-(*        | Some cy2 -> (HtmlPageClient.oneBox ();*)
-(*                      HtmlPageClient.clearBox1 !ctrlL#getCy_1;*)
-(*                      let newAutomata = !ctrlR#returnAutomata in *)
-(*                        createFAController newAutomata false;*)
-(*                      !ctrlL#defineExample();*)
-(*                      !Listeners.defineInformationBoxListener();*)
-(*                      HtmlPageClient.clearBox2 !ctrlR#getCy2;*)
-(*                      let rexp = Dom_html.getElementById "regExp" in*)
-(*                        rexp##.innerHTML := Js.string "";*)
-(*                      !changeToControllerCtrlRight ();*)
-(*                      setTitle());;*)
    
     Listeners.closeRightListener := 
       fun () -> !ctrlR#closeRightAction;
