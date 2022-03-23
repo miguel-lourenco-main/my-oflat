@@ -632,7 +632,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
                   (Js_of_ocaml_lwt.Lwt_js.sleep 1.0)
                   (fun () -> self#nextStep; tic (n-1))
       in
-(*      ignore (tic steps)*) ()
+      ignore (tic steps)
 
     method getWords v = 
       self#operationCFG "accepted words";
