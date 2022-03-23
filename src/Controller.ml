@@ -211,7 +211,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
           !Listeners.defineInformationBoxListener())
 
     method setTitle = 
-      HtmlPageClient.oneBox ();
+      self#oneBox self#getCy;
       HtmlPageClient.defineMainTitle (FiniteAutomaton.modelDesignation)
 
     method returnType = FiniteAutomaton.modelDesignation
@@ -342,6 +342,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       List.iter (fun el -> HtmlPageClient.enableButton el) listOnlyAutomataButtons;
       List.iter (fun el -> HtmlPageClient.enableButton el) listOtherButtons
 
+
     method getWords v = 
       self#operationFA "accepted words";
       let var = myFA#generateUntil v in 
@@ -432,7 +433,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       cy <- Some (Cytoscape.startTree())
 
     method setTitle = 
-      HtmlPageClient.oneBox ();
+      self#oneBox self#getCy;
       HtmlPageClient.defineMainTitle (RegularExpression.modelDesignation)
 
     method operationRE opName : unit =
@@ -572,6 +573,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       cy <- Some (Cytoscape.initCy())
 
     method setTitle =
+      self#oneBox self#getCy;
       HtmlPageClient.defineMainTitle (ContextFreeGrammar.modelDesignation)
   
     method returnType = ContextFreeGrammar.modelDesignation
