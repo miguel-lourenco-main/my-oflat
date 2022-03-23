@@ -805,7 +805,7 @@ module Controller
         !ctrlL#setTitle;;
 
     let closeLeftAction () =
-      (match !ctrlR#locked with
+      match !ctrlR#locked with
       | false -> 
         HtmlPageClient.clearBox1 ();
         !ctrlL#oneBox !ctrlL#getCy;
