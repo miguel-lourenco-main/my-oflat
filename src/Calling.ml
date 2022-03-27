@@ -150,7 +150,7 @@ module JSCallingOCaml =
                   let aut = !ctrlL#fromExpressionToAutomaton in
                     createFAController aut true;
                     !ctrlR#defineExample2;
-                    Cytoscape.fit !ctrlR#getCy2);
+                    Cytoscape.fit !ctrlR#getCy);
                   Cytoscape.fit !ctrlL#getCy
 
               method selectLang n =

@@ -183,12 +183,12 @@ let on cy event selector cb =
     | "" -> cy##on_4 (string event) Js.null cb
     | _ -> cy##on_4 (string event) (Js.some (string selector)) cb
 
-let my_layout : layout_options Js.t = (**Added layout**)
+let faLayout : layout_options Js.t = (**Layout for finite automata**)
   object%js val name = Js.string "grid"
             val rankDir = Js.string "LR"
           end
 
-let reLayout : layout_options Js.t = (**Added layout**)
+let reLayout : layout_options Js.t = (**Layout for regular expression trees**)
   object%js val name = Js.string "dagre"
             val rankDir = Js.string "TB"
           end
@@ -301,7 +301,7 @@ let paintNodeStyle node color: Js.Unsafe.any style Js.t Js.js_array Js.t =
   end in
   Js.array [|node_name_style|]
 
-let myStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
+let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
   let node_name_style = Js.Unsafe.coerce @@ object%js
     val selector = Js.string "node[name]"
       val style = Js.def (object%js
@@ -401,7 +401,7 @@ let myStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
               eh_target_style; eh_preview_style; eh_ghost_edge_style;
               eh_ghost_edge_preview_style |]
 
-let myStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
+let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
   let node_name_style = Js.Unsafe.coerce @@ object%js
     val selector = Js.string "node[name]"
     val style = Js.def (object%js
@@ -476,9 +476,14 @@ let myStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
       end)
     end in
     Js.array [| node_name_style; node_style; edge_style; node_fail_style |]
-        
-let initCy () =
-  let props = mk_graph ~style:myStyle ~layout: my_layout "cy" in
+
+let initCy cy =
+  let props = mk_graph cy in
+  let cy = display props in
+  cy
+
+let initFaCy cy =
+  let props = mk_graph ~style:faStyle ~layout: faLayout "cy" in
   let cy = display props in
 (*    let eh = cy##edgehandles() in*)
 (*    eh##enableDrawMode();*)
@@ -579,19 +584,16 @@ let removeEdge cy source symb target =
 let destroyGraph cy =
   cy##destroy()
 
-let destroyGraph2 cy2 =
-  cy2##destroy()
-
 let fit cy = 
   try cy##resize; cy##fit with _ -> ()
 
-let initCy2 () =
-  let props = mk_graph ~style:myStyle2 ~layout: my_layout "cy2" in
-    let cy2 = display props in
-    Js.Unsafe.global##.cy2 := cy2; 
-    add_node ~pos:(0,200) cy2 "transparent1" "transparent1" "transparent1";
-    cy2##autolock( false );
-    cy2
+(*let initCy2 () =*)
+(*  let props = mk_graph ~style:faStyle2 ~layout:faLayout "cy2" in*)
+(*    let cy2 = display props in*)
+(*    Js.Unsafe.global##.cy2 := cy2; *)
+(*    add_node ~pos:(0,200) cy2 "transparent1" "transparent1" "transparent1";*)
+(*    cy2##autolock( false );*)
+(*    cy2*)
 
 let addNode2 cy2 node isStart isFinal =
   let x = Random.int 1399 in
@@ -632,30 +634,14 @@ end));
   (*let newStyle = Array.append (test append) in
   cy##style_n (newStyle)*)*)
 
-(*TODO Change to only one startTree*)
-let startTree () =
-  let props = mk_graph ~style:reStyle "cy" in
+let startTree cyContainer =
+  let props = mk_graph ~style:reStyle cyContainer in
     let cy = display props in
     JS.log (cy);
     Js.Unsafe.global##.cy := cy; 
     run_layout (cy##layout reLayout);
     cy
 
-let startTree1 () =
-  let props = mk_graph ~style:reStyle "cy2" in
-    let cy2 = display props in
-    JS.log (cy2);
-    Js.Unsafe.global##.cy2 := cy2; 
-    run_layout (cy2##layout reLayout);
-    cy2
-
-(*let startTree cyContainer =*)
-(*  let props = mk_graph ~style:reStyle cyContainer in*)
-(*    let cy = display props in*)
-(*    JS.log (cy);*)
-(*    Js.Unsafe.global##.cy := cy; *)
-(*    run_layout (cy##layout reLayout);*)
-(*    cy*)
 
 let makeTreeNode cy id node =
   add_node cy id node "";
