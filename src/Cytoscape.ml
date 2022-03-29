@@ -15,6 +15,8 @@ class type ['a] style =
   object
     method selector : js_string t prop
     method style : 'a prop
+(*    method resetToDefault : unit meth*)
+(*    method update : unit meth*)
   end
 
 module DataItem =
@@ -100,7 +102,7 @@ class type cytoscape =
     method edgehandles: unit -> 'res meth
     method getElementById: js_string t -> DataItem.t t meth
     method cxtmenu : 'b t  -> unit meth
-    method style_0 : Unsafe.any style t meth
+    method style : 'a style Js.t Js.meth
     method style_n : Unsafe.any style t js_array t -> unit meth
     method destroy: unit -> unit meth
     method autolock: bool -> unit Js.meth
@@ -477,6 +479,25 @@ let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
     end in
     Js.array [| node_name_style; node_style; edge_style; node_fail_style |]
 
+let resetStyle cy = (*TODO Port from original resetStyle, make for any?*)
+  let styles = Js.to_array faStyle in
+  (Js.Unsafe.coerce cy)##style##resetToDefault;
+  Array.iter (fun s -> let s = Js.Unsafe.coerce s in
+                       (Js.Unsafe.coerce cy)##style##(selector(s##.selector))##style(s##.style)
+             ) styles;
+  (Js.Unsafe.coerce cy)##style##update;
+  ()
+
+let paintNode cy node color = 
+  ignore(
+    (Js.Unsafe.coerce cy)##
+    style##
+    (selector (Js.string ("#" ^ node)) )##
+    style(Js.Unsafe.coerce @@ object%js
+      val backgroundColor = Js.string color
+    end)
+  )##update
+
 let initCy cy =
   let props = mk_graph cy in
   let cy = display props in
@@ -639,8 +660,8 @@ let fit cy =
     Js.def (object%js
   val backgroundColor = Js.string color
 end));
-  JS.log ("fim")
-  (*let append = Js.array [| Js.Unsafe.coerce @@ object%js
+  JS.log ("fim");
+  let append = Js.array [| Js.Unsafe.coerce @@ object%js
     val selector = Js.string ("#" ^ node)
     val style = Js.def (object%js
       val backgroundColor = Js.string color
@@ -648,9 +669,46 @@ end));
   end |] in
   let test = Js.Unsafe.coerce (cy##style_0()) in
   let len = test##length in 
-  JS.log (len)*)
-  (*let newStyle = Array.append (test append) in
-  cy##style_n (newStyle)*)*)
+  JS.log (len);
+  let newStyle = Array.append test append in
+  cy##style_n (newStyle) *)
+
+  
+
+  let reStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = 
+    let node_name_style = Js.Unsafe.coerce @@ object%js
+      val selector = Js.string "node[name]"
+      val style = Js.def (object%js
+        val content = Js.string "data(name)"
+        val textHalign = Js.string "center"
+        val textValign = Js.string "center"
+        val width = Js.string "40px"
+        val height = Js.string "40px"
+      end)
+    end in
+    let node_style = Js.Unsafe.coerce @@ object%js
+      val selector = Js.string "node"
+      val style = Js.def (object%js
+        val backgroundColor = Js.string "white"
+      end)
+    end in
+    let edge_style = Js.Unsafe.coerce @@ object%js
+      val selector = Js.string "edge"
+      val style = Js.def (object%js
+        val curveStyle = Js.string "bezier"
+        val targetArrowShape = Js.string "triangle"
+        val width = Js.string "4"
+        val lineColor = Js.string "#9dbaea"
+        val targetArrowColor = Js.string "#9dbaea"
+      end)
+    end in
+    let node_fail_style = Js.Unsafe.coerce @@ object%js
+      val selector = Js.string "node[name = \'Fail\']"
+      val style = Js.def (object%js
+        val color = Js.string "red"
+      end)
+    end in
+    Js.array [| node_name_style; node_style; edge_style; node_fail_style |]
 
 let startTree cyContainer =
   let props = mk_graph ~style:reStyle cyContainer in

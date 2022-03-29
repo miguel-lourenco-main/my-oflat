@@ -192,7 +192,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       (myFA :> Model.model) 
 
     method resetStyle = 
-      Graphics.resetStyle()
+      Cytoscape.resetStyle self#getCy
 
     method returnAutomata =
       myFA
@@ -333,7 +333,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     method accept word = 
       self#operationFA "accept";
         let w = myFA#stringAsList1 word in
-        myFA#accept3 w
+        myFA#accept3 self#getCy w
 
 	  method updateButtons =
       List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
@@ -354,15 +354,15 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       self#operationFA "accept start";
       HtmlPageClient.fitBoxRegex ();
       myFA#changeTheTestingSentence word;
-      myFA#startAccept
+      myFA#startAccept self#getCy 
     
     method nextStep =
       self#operationFA "accept next";
-      myFA#next
+      myFA#next self#getCy 
           
     method backStep = 
       self#operationFA "accept back";
-      myFA#back
+      myFA#back self#getCy 
 
     method automatonToRegExp =
       self#operationFA "conversion";
@@ -380,7 +380,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         new RegularExpressionGraphics.model (Representation (rep))
 
     method defineMinimize listColors number =
-      myFA#paintMinimization listColors;
+      myFA#paintMinimization self#getCy listColors;
       myFA#drawMinimize self#getCy listColors number;
         
     method printErrors =
@@ -848,22 +848,22 @@ module Controller
         HtmlPageClient.getNumberTransitions nTransitions);;
 
     Listeners.paintAllProductivesListener :=
-      fun () -> (Graphics.resetStyle ();
-      (!ctrlL#returnAutomata)#productivePainting);;
+      fun () -> (!ctrlL#resetStyle;
+      (!ctrlL#returnAutomata)#productivePainting !ctrlL#getCy);;
 
     Listeners.paintAllReachableListener := 
-      fun () -> Graphics.resetStyle ();
-      (!ctrlL#returnAutomata)#reachablePainting;;
+      fun () -> !ctrlL#resetStyle;
+      (!ctrlL#returnAutomata)#reachablePainting !ctrlL#getCy;;
 
     Listeners.paintAllUsefulListener :=
-      fun () -> Graphics.resetStyle ();
-      (!ctrlL#returnAutomata)#usefulPainting;;
+      fun () -> !ctrlL#resetStyle;
+      (!ctrlL#returnAutomata)#usefulPainting !ctrlL#getCy;;
 
     Listeners.cleanUselessListener :=
       fun () -> if ((!ctrlL#returnAutomata)#areAllStatesUseful) then 
                   JS.alertStr (Lang.i18nAlertClean ())
                 else 
-                  (let auto = (!ctrlL#returnAutomata)#cleanUselessStates1 in 
+                  (let auto = (!ctrlL#returnAutomata)#cleanUselessStates1 !ctrlL#getCy in 
                   twoBoxes !ctrlL#getCy;
                   createFAController auto true;
                   !ctrlR#defineExample2;
@@ -901,8 +901,8 @@ module Controller
                     JS.alertStr (Lang.i18nAlertMinimum ())
                   else 
                     (let auto = (!ctrlL#returnAutomata)#minimize1 in 
-                    createFAController auto true;
                     twoBoxes !ctrlL#getCy;
+                    createFAController auto true;
                     let number = (!ctrlL#returnAutomata)#getColors in
                       setColor number;
                     !ctrlR#defineMinimize !listColorsBig number;)

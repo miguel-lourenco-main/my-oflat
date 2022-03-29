@@ -72,7 +72,7 @@ module rec FiniteAutomatonGraphics : sig
       method toDisplayString : string -> string
 
       method toDeterministic1: FiniteAutomatonGraphics.model
-      method cleanUselessStates1: FiniteAutomatonGraphics.model
+      method cleanUselessStates1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> FiniteAutomatonGraphics.model
       method minimize1 : FiniteAutomatonGraphics.model
 
       val mutable position : int
@@ -84,12 +84,12 @@ module rec FiniteAutomatonGraphics : sig
       method inputEdges1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method inputNodes : Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method inputNodes1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
-      method next: unit
+      method next: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method paint: state -> int -> bool -> bool -> unit
-      method paintStates: int -> state OCamlFlat.Set.t -> bool -> unit
-      method accept3: word -> bool Lwt.t
-      method startAccept: unit
-      method back: unit
+      method paintStates: Cytoscape.cytoscape Js_of_ocaml.Js.t -> int -> state OCamlFlat.Set.t -> bool -> unit
+      method accept3: Cytoscape.cytoscape Js_of_ocaml.Js.t -> word -> bool Lwt.t
+      method startAccept: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
+      method back: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method drawExample: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method drawExample1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
 
@@ -104,14 +104,14 @@ module rec FiniteAutomatonGraphics : sig
       method newEpsylonTransition: state * symbol * state -> FiniteAutomatonGraphics.model
       method eliminateTransition: state * symbol * state -> FiniteAutomatonGraphics.model
       
-      method productivePainting: unit
-      method reachablePainting: unit
-      method usefulPainting: unit
+      method productivePainting: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
+      method reachablePainting: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
+      method usefulPainting: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       
       method stringAsList1: string -> char list
       method changeTheTestingSentence: string -> unit
       method newSentence1: string
-      method paintMinimization: string array -> unit
+      method paintMinimization: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> unit
       method numberStates: int
       method numberTransitions: int
       method getColors:int
@@ -141,31 +141,31 @@ struct
   let acceptState = "green"
   let wrongFinalState = "red"
 
-  let paintProductive state =
-        Graphics.paintNode state productiveColor
-
-  let paintReachable state =
-        Graphics.paintNode state reachableColor
-
-  let paintUseful state =
-        Graphics.paintNode state usefulColor
-
-  let paintMinimization state color = 
-        Graphics.paintNode state color
+  let paintProductive (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) state =
+        Cytoscape.paintNode cy state productiveColor
+        
+  let paintReachable (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) state =
+        Cytoscape.paintNode cy state reachableColor
+        
+  let paintUseful (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t)  state =
+        Cytoscape.paintNode cy state usefulColor
+        
+  let paintMinimization (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t)  state color = 
+        Cytoscape.paintNode cy state color
   
-  let paintMinimized state color = 
-        Graphics.paintNode1 state color
+  let paintMinimized (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t)  state color = 
+        Cytoscape.paintNode cy state color
 
-  let getMinStates list color = 
-    Set.iter (fun el -> paintMinimization el color; JS.log (el)) list
+  let getMinStates cy list color = 
+    Set.iter (fun el -> paintMinimization cy el color; JS.log (el)) list
 
   let rec intersection l1 l2 =
      match l1 with
         [] -> []
       | x::xs -> (if List.mem x l2 then [x] else []) @ intersection xs l2
 
-  let iterateList meth list =
-    List.iter (fun el -> (meth el) ) list
+  let iterateList meth (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) list =
+    List.iter (fun el -> (meth cy el) ) list
 
   let cut s = (String.get s 0, String.sub s 1 ((String.length s)-1)) ;;
     
@@ -251,7 +251,7 @@ struct
           let newState = List.nth listStates i in 
           Cytoscape.addNode cy2 newState (newState = self#representation.initialState) (Set.belongs newState self#representation.acceptStates);
           let color = Array.get colors i in
-          paintMinimized newState color
+          paintMinimized cy2 newState color
         done
       
 
@@ -273,19 +273,19 @@ struct
             JS.alertStr (Lang.i18nAlertNoTransitions ()))
             
 
-      method paintStates length states alphExists = 
-              Graphics.resetStyle();
+      method paintStates cy length states alphExists = 
+              Cytoscape.resetStyle cy;
               Set.iter (fun el -> self#paint el length (Set.belongs el self#representation.acceptStates) alphExists) states
 
-              method accept3 (w: word) =
-              let transition sts sy t = 
-                let nsts = Set.flatMap (fun st -> nextStates st sy t) sts in
-                          Set.union nsts (nextEpsilons nsts t) in
+      method accept3 (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) (w: word) =
+      let transition sts sy t = 
+        let nsts = Set.flatMap (fun st -> nextStates st sy t) sts in
+                  Set.union nsts (nextEpsilons nsts t) in
                 
               let rec accept2X sts w t exists =
                 match w with
-                  [] -> Lwt.bind (delay 40) (fun () -> Lwt.bind (Lwt.return (self#paintStates (List.length w) sts exists)) (fun () -> Lwt.return ((Set.inter sts self#representation.acceptStates) <> Set.empty)))
-                  |x::xs -> Lwt.bind (delay 40) (fun () -> Lwt.bind (Lwt.return (self#paintStates (List.length w) sts exists)) 
+                  [] -> Lwt.bind (delay 40) (fun () -> Lwt.bind (Lwt.return (self#paintStates cy (List.length w) sts exists)) (fun () -> Lwt.return ((Set.inter sts self#representation.acceptStates) <> Set.empty)))
+                  |x::xs -> Lwt.bind (delay 40) (fun () -> Lwt.bind (Lwt.return (self#paintStates cy (List.length w) sts exists)) 
                     (fun () -> let nextTrans = transition sts x t in
                                   if (Set.size nextTrans) = 0 then
                                     accept2X sts [] t false
@@ -296,18 +296,18 @@ struct
               let i = closeEmpty (Set.make [self#representation.initialState]) self#representation.transitions in
                       accept2X i w self#representation.transitions true
 
-      method startAccept =
+      method startAccept cy =
         steps <- Array.make 1000 Set.empty;
         position <- 0;	
         isOver <- false;
         let i = closeEmpty (Set.make [self#representation.initialState]) self#representation.transitions in
           Array.set steps position i;
-        self#paintStates ((List.length !sentence) - position) (Array.get steps position) true; 
+        self#paintStates cy ((List.length !sentence) - position) (Array.get steps position) true; 
         if (position = (List.length !sentence)) then
           (isOver <- true);
         self#changeSentence ()
                   
-      method next =
+      method next cy =
         if isOver then
           (JS.alertStr (Lang.i18nAlertNoMoreStates ()))
         else 
@@ -316,22 +316,22 @@ struct
         let nextSteps = (transition (Array.get steps (position-1)) letter self#representation.transitions) in
           steps.(position) <- nextSteps;
           if (Set.size nextSteps) = 0 then
-            (self#paintStates ((List.length !sentence) - position) (Array.get steps (position-1)) false;
+            (self#paintStates cy ((List.length !sentence) - position) (Array.get steps (position-1)) false;
             isOver <- true)
           else
-            (self#paintStates ((List.length !sentence) - position) (Array.get steps position) true;
+            (self#paintStates cy ((List.length !sentence) - position) (Array.get steps position) true;
             if (position = (List.length !sentence)) then
               (isOver <- true;)
             );
         self#changeSentence ())
 
-      method back =
+      method back cy =
         position <- position - 1;
         isOver <- false;
         if position < 0 then
           (position <- 0; JS.alertStr (Lang.i18nAlertArrivedInitial ()))
         else 
-          (self#paintStates ((List.length !sentence) - position) (Array.get steps position) (Set.belongs (List.nth !sentence (position)) self#representation.alphabet); self#changeSentence())
+          (self#paintStates cy ((List.length !sentence) - position) (Array.get steps position) (Set.belongs (List.nth !sentence (position)) self#representation.alphabet); self#changeSentence())
 
       method drawExample cy = 
         self#inputNodes cy;
@@ -513,25 +513,25 @@ struct
       method getColors:int =
         Set.size self#equivalencePartition
 
-      method paintMinimization colors: unit = 
+      method paintMinimization cy colors: unit = 
           let number = self#getColors in
           let listEquivalence = Set.toList self#equivalencePartition in
           for i=0 to number-1 do 
-            getMinStates (List.nth listEquivalence i) (Array.get colors i)
+            getMinStates cy (List.nth listEquivalence i) (Array.get colors i)
           done
 
-      method productivePainting =
+      method productivePainting (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t)  =
         let list1 = Set.toList self#productive in
-        iterateList paintProductive list1
+        iterateList paintProductive cy list1
 
-      method reachablePainting =
+      method reachablePainting cy =
         let list1 = Set.toList (self#reachable (self#representation.initialState)) in
         JS.log (List.length list1);
-      iterateList paintReachable list1 
+        iterateList paintReachable cy list1 
 
-      method usefulPainting =
+      method usefulPainting cy =
         let intre = intersection (Set.toList self#productive) (Set.toList (self#reachable (self#representation.initialState))) in
-        iterateList paintUseful intre 
+        iterateList paintUseful cy intre 
 
       method stringAsList1 s = stringAsList s
 
@@ -551,10 +551,10 @@ struct
         new FiniteAutomatonGraphics.model (Representation rep) 
 
 
-      method cleanUselessStates1: FiniteAutomatonGraphics.model =
-        Graphics.resetStyle();
+      method cleanUselessStates1 (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) : FiniteAutomatonGraphics.model =
+        Cytoscape.resetStyle cy;
         let uss = self#getUselessStates in
-          Set.iter (fun el -> paintUseful el) uss;
+          Set.iter (fun el -> paintUseful cy el) uss;
         let clean = super#cleanUselessStates in
         let rep = clean#representation in 
         new FiniteAutomatonGraphics.model (Representation rep) 
