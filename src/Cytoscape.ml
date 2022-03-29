@@ -482,8 +482,8 @@ let initCy cy =
   let cy = display props in
   cy
 
-let initFaCy cy =
-  let props = mk_graph ~style:faStyle ~layout: faLayout "cy" in
+let initFaCy cyContainer =
+  let props = mk_graph ~style:faStyle ~layout: faLayout cyContainer in
   let cy = display props in
 (*    let eh = cy##edgehandles() in*)
 (*    eh##enableDrawMode();*)
@@ -547,6 +547,24 @@ let addNode cy node isStart isFinal =
         else 
           add_node ~pos:(x, y) cy node node "NOT"
 
+(*let addNode2 cy2 node isStart isFinal =*)
+(*  let x = Random.int 1399 in*)
+(*  let y = Random.int 299 in *)
+(*  let verify = elementId cy2 node in*)
+(*    if ((Js.float_of_number verify##.length) < 1.) then*)
+(*      if (isFinal = true) then*)
+(*        if (isStart = true) then*)
+(*          (add_node ~pos:(100, 200) cy2 node node "SUCCESS";*)
+(*          addEdge cy2 ("transparent1", ' ', node) )*)
+(*        else*)
+(*          add_node ~pos:(x, y) cy2 node node "SUCCESS"*)
+(*      else *)
+(*        if (isStart = true) then*)
+(*          (add_node ~pos:(100, 200) cy2 node node "NOT";*)
+(*          addEdge cy2 ("transparent1", ' ', node) )*)
+(*        else *)
+(*          add_node ~pos:(x, y) cy2 node node "NOT"*)
+
 let removeNode cy node =
   let element = elementId cy node in
     cy##remove(element)
@@ -595,23 +613,23 @@ let fit cy =
 (*    cy2##autolock( false );*)
 (*    cy2*)
 
-let addNode2 cy2 node isStart isFinal =
-  let x = Random.int 1399 in
-  let y = Random.int 299 in 
-  let verify = elementId cy2 node in
-    if ((Js.float_of_number verify##.length) < 1.) then
-      if (isFinal = true) then
-        if (isStart = true) then
-          (add_node ~pos:(100, 200) cy2 node node "SUCCESS";
-          addEdge cy2 ("transparent1", ' ', node) )
-        else
-          add_node ~pos:(x, y) cy2 node node "SUCCESS"
-      else 
-        if (isStart = true) then
-          (add_node ~pos:(100, 200) cy2 node node "NOT";
-          addEdge cy2 ("transparent1", ' ', node) )
-        else 
-          add_node ~pos:(x, y) cy2 node node "NOT"
+(*let addNode2 cy2 node isStart isFinal =*)
+(*  let x = Random.int 1399 in*)
+(*  let y = Random.int 299 in *)
+(*  let verify = elementId cy2 node in*)
+(*    if ((Js.float_of_number verify##.length) < 1.) then*)
+(*      if (isFinal = true) then*)
+(*        if (isStart = true) then*)
+(*          (add_node ~pos:(100, 200) cy2 node node "SUCCESS";*)
+(*          addEdge cy2 ("transparent1", ' ', node) )*)
+(*        else*)
+(*          add_node ~pos:(x, y) cy2 node node "SUCCESS"*)
+(*      else *)
+(*        if (isStart = true) then*)
+(*          (add_node ~pos:(100, 200) cy2 node node "NOT";*)
+(*          addEdge cy2 ("transparent1", ' ', node) )*)
+(*        else *)
+(*          add_node ~pos:(x, y) cy2 node node "NOT"*)
 
 
 (*let paintNode cy node color =

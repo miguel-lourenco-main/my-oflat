@@ -243,13 +243,13 @@ struct
         Set.iter (fun el -> (JS.log (el); Cytoscape.addNode cy el (el = self#representation.initialState) (Set.belongs el self#representation.acceptStates)) ) self#representation.states
 
       method inputNodes1  cy2 = 
-        Set.iter (fun el -> (Cytoscape.addNode2 cy2 el (el = self#representation.initialState) (Set.belongs el self#representation.acceptStates)) ) self#representation.states
+        Set.iter (fun el -> (Cytoscape.addNode cy2 el (el = self#representation.initialState) (Set.belongs el self#representation.acceptStates)) ) self#representation.states
 
       method inputNodesPainting cy2 colors number = 
         let listStates = Set.toList self#representation.states in 
         for i=0 to number-1 do
           let newState = List.nth listStates i in 
-          Cytoscape.addNode2 cy2 newState (newState = self#representation.initialState) (Set.belongs newState self#representation.acceptStates);
+          Cytoscape.addNode cy2 newState (newState = self#representation.initialState) (Set.belongs newState self#representation.acceptStates);
           let color = Array.get colors i in
           paintMinimized newState color
         done

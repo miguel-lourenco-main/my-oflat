@@ -864,8 +864,8 @@ module Controller
                   JS.alertStr (Lang.i18nAlertClean ())
                 else 
                   (let auto = (!ctrlL#returnAutomata)#cleanUselessStates1 in 
-                  createFAController auto true;
                   twoBoxes !ctrlL#getCy;
+                  createFAController auto true;
                   !ctrlR#defineExample2;
                   Cytoscape.fit !ctrlR#getCy;);;
   
@@ -874,8 +874,8 @@ module Controller
                   JS.alertStr (Lang.i18nAlertDeterministic ())
                 else 
                   (let auto = (!ctrlL#returnAutomata)#toDeterministic1 in 
-                  createFAController auto true;
                   twoBoxes !ctrlL#getCy;
+                  createFAController auto true;
                   !ctrlR#defineExample2;
                   Cytoscape.fit !ctrlR#getCy);;
 
