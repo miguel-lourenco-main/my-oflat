@@ -88,7 +88,7 @@ module JSCallingOCaml =
                     !ctrlL#defineExample
     
               method fitGraph =
-                Cytoscape.fit !ctrlL#getCy
+                Cytoscape.fit !ctrlL#getCy_opt
               
               method generateWords =
                 let text = JS.prompt (i18nTextMaximumSize ()) "4" in 
@@ -150,8 +150,8 @@ module JSCallingOCaml =
                   let aut = !ctrlL#fromExpressionToAutomaton in
                     createFAController aut true;
                     !ctrlR#defineExample2;
-                    Cytoscape.fit !ctrlR#getCy);
-                  Cytoscape.fit !ctrlL#getCy
+                    Cytoscape.fit !ctrlR#getCy_opt);
+                  Cytoscape.fit !ctrlL#getCy_opt
 
               method selectLang n =
                 if n = 1 then

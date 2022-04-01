@@ -621,7 +621,9 @@ let destroyGraph cy =
   cy##destroy()
 
 let fit cy = 
-  try cy##resize; cy##fit with _ -> ()
+  match cy with
+  | None -> ()
+  | Some c -> c##resize; c##fit
 
 
 let makeTreeNode cy id node =
