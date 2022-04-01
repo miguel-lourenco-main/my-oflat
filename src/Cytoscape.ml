@@ -480,7 +480,7 @@ let reStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added RE style**)
   end in
   Js.array [| node_name_style; node_style; edge_style; node_fail_style |]
 
-let resetStyle cy = (*TODO Port from original resetStyle, make for any?*)
+let resetStyle cy = (*TODO Port from original resetStyle and especific for FA. Make for any model?*)
   let styles = Js.to_array faStyle in
   (Js.Unsafe.coerce cy)##style##resetToDefault;
   Array.iter (fun s -> let s = Js.Unsafe.coerce s in
@@ -488,6 +488,11 @@ let resetStyle cy = (*TODO Port from original resetStyle, make for any?*)
              ) styles;
   (Js.Unsafe.coerce cy)##style##update;
   ()
+
+let resetFaElems cy = 
+  (Js.Unsafe.coerce cy)##remove (Js.string "node");
+  add_node ~pos:(0,200) cy "transparent" "transparent" "transparent"
+  
 
 let paintNode cy node color = 
   ignore(

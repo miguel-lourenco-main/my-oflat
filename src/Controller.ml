@@ -279,9 +279,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       self#operationFA "make node initial";
       let stateExists = Set.belongs node myFA#representation.states in 
           myFA <- (myFA#addInitialNode node false stateExists);
-          let cy = self#getCy in 
-          Cytoscape.destroyGraph cy;
-          let cy = self#getCy in 
+          let cy = self#getCy in
+          Cytoscape.resetFaElems cy;
           myFA#drawExample cy;
           !Listeners.defineInformationBoxListener()
 
@@ -814,10 +813,8 @@ module Controller
             | _ -> ()
           );
           !ctrlL#defineExample;
-          HtmlPageClient.clearBox2 ();
           !changeToControllerCtrlRight ();
         | false -> (*apagar esquerda e direita*)
-          HtmlPageClient.clearBox2 ();
           !changeToControllerCtrlLeft ();
           !changeToControllerCtrlRight ();)
       | true -> (*apagar apenas esquerda*)
