@@ -175,6 +175,49 @@ open Random
       method getCFGInfo (g : ContextFreeGrammarGraphics.model) = ""
     end
 
+  class textController = 
+    object(self) inherit controller as super
+
+    val cy = None
+
+    method hasModel = false
+
+    method returnType = ""
+
+    method feedback =
+      super#operation "Feedback" "Feedback";
+      HtmlPageClient.oneBox ();
+      HtmlPageClient.disableButtons (self#returnType);
+      HtmlPageClient.feedback()
+  
+    method about =
+    super#operation "About" "About";
+      HtmlPageClient.oneBox ();
+      StateVariables.changeCy1ToText();
+      HtmlPageClient.disableButtons (self#returnType);
+      HtmlPageClient.about()
+
+  end
+	   
+let zeroCtrl = new textController
+let textCtrl = new textController
+
+let ctrlL = ref zeroCtrl
+let ctrlR = ref zeroCtrl
+  
+let changeCtrlL (nc: controller) =
+	ctrlL := nc;;
+
+let changeCtrlR (nc: controller) =
+    ctrlR := nc;;
+
+let _ = changeCtrlL (zeroCtrl);
+        changeCtrlR (zeroCtrl);;
+
+changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl :> controller));;
+changeToControllerCtrlRight := fun () -> (changeCtrlR (zeroCtrl));;
+changeToControllerCtrlLeft := fun () -> (changeCtrlL (zeroCtrl));;
+
 class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
   object(self) inherit controller as super
 
@@ -404,7 +447,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     val mutable resultTree = false
     val mutable wordAsList = []
 
-    method hasModel = true
+    method hasModel = if s then false else true
 
     method model: Model.model = 
       (re1 :> Model.model) 
@@ -484,17 +527,18 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         twoBoxes self#getCy_opt;
         re1#startAllTrees w;
         resultTree <- re1#accept w;
+        changeCtrlR ((new reController (self#getRE) true) :> controller );
         if (resultTree) then
           (!Listeners.resultCountListener ();
           let right = re1#getRightTrees in 
-          ignore (re1#printTree right (self#getCy));
+          ignore (re1#printTree right (!ctrlR#getCy));
             !Listeners.defineNumberTreesListener ();
             HtmlPageClient.defineTreeButtons ();
             Lwt.return_true)
         else 
           (!Listeners.resultCountListener();
           let wrong = re1#getWrongTrees in 
-          ignore(re1#printTree wrong (self#getCy));
+          ignore(re1#printTree wrong (!ctrlR#getCy));
             !Listeners.defineNumberTreesListener ();
             HtmlPageClient.defineTreeButtons ();
             Lwt.return_false)
@@ -703,36 +747,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     end
 
-  class textController = 
-    object(self) inherit controller as super
-
-    val cy = None (*TODO Not really needed*)
-
-    method hasModel = false
-
-    method returnType = ""
-
-    method feedback =
-      super#operation "Feedback" "Feedback";
-      HtmlPageClient.oneBox ();
-      HtmlPageClient.disableButtons (self#returnType);
-      HtmlPageClient.feedback()
-  
-    method about =
-    super#operation "About" "About";
-      HtmlPageClient.oneBox ();
-      StateVariables.changeCy1ToText();
-      HtmlPageClient.disableButtons (self#returnType);
-      HtmlPageClient.about()
-
-  end
-	   
-let zeroCtrl = new textController
-let textCtrl = new textController
-
-let ctrlL = ref zeroCtrl
-let ctrlR = ref zeroCtrl
-
 let createFAController fa lr =
   let c = new faController fa lr in
     if lr then begin 
@@ -769,19 +783,6 @@ let createExerController ex lr title =
       ctrlL := (c :> controller);
     end
 
-  
-let changeCtrlL (nc: controller) =
-	ctrlL := nc;;
-
-let changeCtrlR (nc: controller) =
-    ctrlR := nc;;
-
-let _ = changeCtrlL (zeroCtrl);
-        changeCtrlR (zeroCtrl);;
-
-changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl :> controller));;
-changeToControllerCtrlRight := fun () -> (changeCtrlR (zeroCtrl));;
-changeToControllerCtrlLeft := fun () -> (changeCtrlL (zeroCtrl));;
 
 module Controller
 =
@@ -970,25 +971,23 @@ module Controller
         let pos = (!ctrlL#getRE)#position in 
         let leng = (!ctrlL#getRE)#length in 
         let textt = (string_of_int (pos)) ^ (Lang.i18nBy ()) ^ (string_of_int (leng)) in 
-          HtmlPageClient.putTreeResult textt;;
+          HtmlPageClient.putTreeNumbers textt;;
     
     Listeners.previousTreeListener :=
-      fun () -> twoBoxes !ctrlL#getCy_opt;
-(*      !ctrlL#setCy (Cytoscape.startTree1 ());*)
-      let back = (!ctrlL#getRE)#back  in
-      ignore ((!ctrlL#getRE)#printTree back !ctrlL#getCy);
-        !Listeners.resultCountListener();
-        !Listeners.defineNumberTreesListener ();
-      HtmlPageClient.defineTreeButtons ();;
+      fun () -> 
+        let back = (!ctrlL#getRE)#back in
+        let cy = !ctrlR#getCy in
+        Cytoscape.removeAllElements cy;
+        ignore ((!ctrlL#getRE)#printTree back cy);
+          !Listeners.defineNumberTreesListener ();;
     
     Listeners.nextTreeListener := 
-      fun () -> twoBoxes !ctrlL#getCy_opt;
-(*      !ctrlL#setCy (Cytoscape.startTree1 ());*)
-      let next = (!ctrlL#getRE)#next  in
-      ignore ((!ctrlL#getRE)#printTree next !ctrlL#getCy); 
-        !Listeners.resultCountListener ();
-        !Listeners.defineNumberTreesListener ();
-      HtmlPageClient.defineTreeButtons ();;
+      fun () ->
+        let next = (!ctrlL#getRE)#next in
+        let cy = !ctrlR#getCy in
+        Cytoscape.removeAllElements cy;
+        ignore ((!ctrlL#getRE)#printTree next cy); 
+          !Listeners.defineNumberTreesListener ();;
                 
     Listeners.checkExerciseListener :=
       fun () -> (

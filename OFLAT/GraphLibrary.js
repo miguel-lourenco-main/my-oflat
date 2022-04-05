@@ -27,31 +27,31 @@
 //   bc.postMessage(automaton);
 // }
 
-function onComplete (event, sourceNode, targetNode, addedEles) {
-       //let a = arguments;
-        //var theSource = a[2].id();
-  //     var theTarget = targetNode.id();
-  //     var ele = addedEles.id();
-  //     var symb = prompt(textEnterTransition (), "c");
-  //     var getEdge = cy.getElementById(ele);
-  //     getEdge.remove();
-  //     jscode.m7 (theSource, theTarget, symb);
-    console.log ("test");
-  }
-  
-function onComplete2 () {
-  console.log ("newww");
-}
+//function onComplete (event, sourceNode, targetNode, addedEles) {
+//       //let a = arguments;
+//        //var theSource = a[2].id();
+//  //     var theTarget = targetNode.id();
+//  //     var ele = addedEles.id();
+//  //     var symb = prompt(textEnterTransition (), "c");
+//  //     var getEdge = cy.getElementById(ele);
+//  //     getEdge.remove();
+//  //     jscode.m7 (theSource, theTarget, symb);
+//    console.log ("test");
+//  }
+//  
+//function onComplete2 () {
+//  console.log ("newww");
+//}
 
-function setUpListener () {
-  cy.on('ehcomplete', onComplete);
-}
+//function setUpListener () {
+//  cy.on('ehcomplete', onComplete);
+//}
 
-function setUpListener2 () {
-  cy.on('ehcomplete', onComplete2);
-}
+//function setUpListener2 () {
+//  cy.on('ehcomplete', onComplete2);
+//}
 
-// /* -------------------- Language -------------------- */
+//// /* -------------------- Language -------------------- */
 
  var language = 'en';
 
@@ -830,14 +830,14 @@ function setUpListener2 () {
 //   cy2.fit();
 // };
 
- function paintNode1 (node, color) {
-   cy2.style ()
-     .selector('#' + node)
-     .style ( {
-       'background-color': color
-     })
-     .update()
- }
+// function paintNode1 (node, color) {
+//   cy2.style ()
+//     .selector('#' + node)
+//     .style ( {
+//       'background-color': color
+//     })
+//     .update()
+// }
 
 
 // /* -------------------- Regular Expressions -------------------- */

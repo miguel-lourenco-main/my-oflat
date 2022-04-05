@@ -106,7 +106,7 @@ module HtmlPageClient: sig
   val putTreeResult: string -> unit
   val putTreeGoodDerivations: string -> unit
   val putTreeBadDerivations: string -> unit
-  val putTreeResult: string -> unit
+  val putTreeNumbers: string -> unit
 
   val showModal: unit -> unit
 
@@ -977,10 +977,13 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let en1 = div1 "treeBadDerivations" text in 
         Dom.appendChild textBox en1
 
-  let putTreeResult text =
+  let putTreeNumbers text =
     let textBox = Dom_html.getElementById "textBox" in
-      let en = div1 "treeResult" text in 
-          Dom.appendChild textBox en
+    let treeNumbers = Dom_html.getElementById_opt "treeNumbers" in
+    match treeNumbers with
+    | None -> let en = div1 "treeNumbers" text in 
+                Dom.appendChild textBox en
+    | Some e -> e##.innerHTML := Js.string text
 
   let about () =
     putInnerHtml "regExp" "";

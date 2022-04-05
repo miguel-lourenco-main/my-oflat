@@ -92,6 +92,7 @@
     scrollbar-width: none;  /* Firefox */
     overflow-x: hidden;
     float: left;
+/*    transition: all 0.1s ease;*/
   }
 
   #buttonBox {
@@ -113,6 +114,7 @@
     border: 1px solid black;
     overflow: scroll;
     float: left;
+/*    transition: all 0.1s ease;*/
   }
 
   #cy2 {
@@ -488,11 +490,11 @@ hr{
   margin-right: 0px;
 }
 
-#infoAutomata, #treeResult, #treeGoodDerivations, #treeBadDerivations {
+#infoAutomata, #treeResult, #treeGoodDerivations, #treeBadDerivations, #treeNumbers {
   font-size: 14px;
 }
 
-#treeResult, #resultBox, #treeGoodDerivations, #treeBadDerivations {
+#treeResult, #resultBox, #treeGoodDerivations, #treeBadDerivations, #treeNumbers {
   text-align: center;
 }
 

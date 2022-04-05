@@ -15,8 +15,8 @@ class type ['a] style =
   object
     method selector : js_string t prop
     method style : 'a prop
-(*    method resetToDefault : unit meth*)
-(*    method update : unit meth*)
+    method resetToDefault : unit meth
+    method update : unit meth
   end
 
 module DataItem =
@@ -480,6 +480,13 @@ let reStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added RE style**)
   end in
   Js.array [| node_name_style; node_style; edge_style; node_fail_style |]
 
+let applyStyle cy style =
+  cy##style##resetToDefault;
+  Array.iter (fun s -> let s = Js.Unsafe.coerce s in
+                     cy##style##(selector(s##.selector))##style(s##.style)
+           ) style;
+  cy##style##update
+  
 let resetStyle cy = (*TODO Port from original resetStyle and especific for FA. Make for any model?*)
   let styles = Js.to_array faStyle in
   (Js.Unsafe.coerce cy)##style##resetToDefault;
@@ -489,8 +496,11 @@ let resetStyle cy = (*TODO Port from original resetStyle and especific for FA. M
   (Js.Unsafe.coerce cy)##style##update;
   ()
 
+let removeAllElements cy = 
+  ignore ((Js.Unsafe.coerce cy)##remove (Js.string "node"))
+
 let resetFaElems cy = 
-  (Js.Unsafe.coerce cy)##remove (Js.string "node");
+  ignore ((Js.Unsafe.coerce cy)##remove (Js.string "node"));
   add_node ~pos:(0,200) cy "transparent" "transparent" "transparent"
   
 
@@ -592,8 +602,8 @@ let turnFinal cy name =
     nn##addClass(Js.string "SUCCESS")
 
 let removeFinal cy name =
-    let nn = elementId cy name in
-      nn##removeClass (Js.string "SUCCESS")
+  let nn = elementId cy name in
+    nn##removeClass (Js.string "SUCCESS")
 
 let removeEdge cy source symb target =
   let nId = (source ^ target) in
