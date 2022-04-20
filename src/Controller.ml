@@ -235,7 +235,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       (myFA :> Model.model) 
 
     method resetStyle = 
-      Cytoscape.resetStyle self#getCy
+      Cytoscape.resetStyle self#getCy Cytoscape.faStyle
 
     method returnAutomata =
       myFA
@@ -584,7 +584,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     val mutable myCFG = cfg
     
     val side = s
-    val cy = if s then None else Some (Cytoscape.initCy "cy")
+    val cy = if s then None else Some (Cytoscape.initLL1Cy "cy");
    
     method hasModel = true
     
@@ -671,19 +671,22 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       twoBoxes self#getCy_opt;
       HtmlPageClient.cfgCyOpen();
       HtmlPageClient.prepareCFG2Tables ();
+      match cy with
+        | None -> ();
+        | Some cy -> Cytoscape.removeAllElements cy;
       myCFG#createFirstAndFollowTableHtml;
       myCFG#createParsingTableHtml;
       if myCFG#isLL1
-        then myCFG#startAccept (Util.str2word word)
+        then myCFG#startAccept self#getCy (Util.str2word word)
         else JS.alertStr (Lang.i18nIsNotLL1())
     
     method nextStep =
       self#operationCFG "accept next";
-      myCFG#next
+      myCFG#next self#getCy
           
     method backStep = 
       self#operationCFG "accept back";
-      myCFG#back
+      myCFG#back self#getCy
 
 
   	method updateButtons = 
