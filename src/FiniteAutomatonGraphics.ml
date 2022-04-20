@@ -274,7 +274,7 @@ struct
             
 
       method paintStates cy length states alphExists = 
-              Cytoscape.resetStyle cy;
+              Cytoscape.resetStyle cy Cytoscape.faStyle;
               Set.iter (fun el -> self#paint el length (Set.belongs el self#representation.acceptStates) alphExists) states
 
       method accept3 (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) (w: word) =
@@ -552,7 +552,7 @@ struct
 
 
       method cleanUselessStates1 (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) : FiniteAutomatonGraphics.model =
-        Cytoscape.resetStyle cy;
+        Cytoscape.resetStyle cy Cytoscape.faStyle;
         let uss = self#getUselessStates in
           Set.iter (fun el -> paintUseful cy el) uss;
         let clean = super#cleanUselessStates in
