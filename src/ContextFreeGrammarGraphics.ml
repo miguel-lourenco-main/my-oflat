@@ -99,17 +99,17 @@ open Lang
 				
 				(**New public methods**)
 				method accept1: word -> unit
-			  method startAccept: word -> unit
-			  method next: unit
-			  method back: unit
+			  method startAccept: Cytoscape.cytoscape Js_of_ocaml.Js.t -> word -> unit
+			  method next: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
+			  method back: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
 			  method createGrammarTableHtml: string -> unit
   		  method createParsingTableGuideHtml: unit
 			  method createFirstAndFollowTableHtml: unit
   		  method createParsingTableHtml: unit
 (* 			  method paintParsingTableHtml: symbol option -> symbol option -> unit*)
 (*			  method paintParsingTableHtmlGuide: unit*)
-			  method selectStep: int -> unit
-			  method clearCy: unit
+			  method selectStep: Cytoscape.cytoscape Js_of_ocaml.Js.t -> int -> unit
+			  method clearCy: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
         method clean1: ContextFreeGrammarGraphics.transformation
         method removeLeftRecursion1: ContextFreeGrammarGraphics.transformation
         method leftFactoring1: ContextFreeGrammarGraphics.transformation
@@ -242,220 +242,220 @@ open Lang
     in
     setString rep.variables
 
-(**EZjs_cytoscape copy START**)
-  class type position =
-    object
-      method x : int Js.readonly_prop
-      method y : int Js.readonly_prop
-    end
+(*(**EZjs_cytoscape copy START**)*)
+(*  class type position =*)
+(*    object*)
+(*      method x : int Js.readonly_prop*)
+(*      method y : int Js.readonly_prop*)
+(*    end*)
 
-  class type ['a] style =
-    object
-      method selector : Js.js_string Js.t Js.readonly_prop
-      method style : 'a Js.readonly_prop
-    end
+(*  class type ['a] style =*)
+(*    object*)
+(*      method selector : Js.js_string Js.t Js.readonly_prop*)
+(*      method style : 'a Js.readonly_prop*)
+(*    end*)
 
-  module DataItem =
-  struct
+(*  module DataItem =*)
+(*  struct*)
 
-    class type data =
-      object
-        method id : Js.js_string Js.t Js.prop
-        method source : Js.js_string Js.t Js.prop
-        method target : Js.js_string Js.t Js.prop
-        method nodeType : Js.js_string Js.t Js.prop
-        method label : Js.js_string Js.t Js.prop
-      end
+(*    class type data =*)
+(*      object*)
+(*        method id : Js.js_string Js.t Js.prop*)
+(*        method source : Js.js_string Js.t Js.prop*)
+(*        method target : Js.js_string Js.t Js.prop*)
+(*        method nodeType : Js.js_string Js.t Js.prop*)
+(*        method label : Js.js_string Js.t Js.prop*)
+(*      end*)
 
-    class type t =
-      object
-        method data : data Js.t Js.prop
-        method group : Js.js_string Js.t Js.prop
-        method position : position Js.t Js.prop
-        method renderedPosition : position Js.t Js.prop
-(*        method cy : cytoscape Js_of_ocaml.Js.t*)
-        method addClass : Js.js_string Js.t -> unit Js.meth
-        method removeClass : Js.js_string Js.t -> unit Js.meth
-(*        method outgoers : DataItem.t Js.t Js.js_array Js.t Js.prop*)
-      end
-      
-  end
+(*    class type t =*)
+(*      object*)
+(*        method data : data Js.t Js.prop*)
+(*        method group : Js.js_string Js.t Js.prop*)
+(*        method position : position Js.t Js.prop*)
+(*        method renderedPosition : position Js.t Js.prop*)
+(*(*        method cy : cytoscape Js_of_ocaml.Js.t*)*)
+(*        method addClass : Js.js_string Js.t -> unit Js.meth*)
+(*        method removeClass : Js.js_string Js.t -> unit Js.meth*)
+(*(*        method outgoers : DataItem.t Js.t Js.js_array Js.t Js.prop*)*)
+(*      end*)
+(*      *)
+(*  end*)
 
-  class type layout_options =
-    object
-      method name : Js.js_string Js.t Js.readonly_prop
-    end
+(*  class type layout_options =*)
+(*    object*)
+(*      method name : Js.js_string Js.t Js.readonly_prop*)
+(*    end*)
 
-  class type layout =
-    object
-      method run : unit Js.meth
-    end
-    
-  class type props =
-    object
-      method container : Dom_html.element Js.t Js.prop
-      method elements : DataItem.t Js.t Js.js_array Js.t Js.prop
-      method style : Js.Unsafe.any style Js.t Js.js_array Js.t Js.prop
-      method layout : layout_options Js.t Js.prop
-      method zoom : int Js.prop
-      method pan : position Js.t Js.prop
-      method minZoom : float Js.prop
-      method maxZoom : float Js.prop
-      method zoomingEnabled : bool Js.t Js.prop
-      method userZoomingEnabled : bool Js.t Js.prop
-      method panningEnabled : bool Js.t Js.prop
-      method userPanningEnabled :bool Js.t Js.prop
-      method boxSelectionEnabled : bool Js.t Js.prop
-      method selectionType : Js.js_string Js.t Js.prop
-      method touchTapThreshold : int Js.prop
-      method desktopTapThreshold : int Js.prop
-      method autolock : bool Js.t Js.prop
-      method autoungrabify : bool Js.t Js.prop
-      method autounselectify : bool Js.t Js.prop
-      method headless : bool Js.t Js.prop
-      method styleEnabled : bool Js.t Js.prop
-      method hideEdgesOnViewport : bool Js.t Js.prop
-      method textureOnViewport : bool Js.t Js.prop
-      method motionBlur : bool Js.t Js.prop
-      method motionBlurOpacity : float Js.prop
-      method wheelSensitivity : float Js.prop
-      method pixelRatio : Js.js_string Js.t Js.prop
-    end
+(*  class type layout =*)
+(*    object*)
+(*      method run : unit Js.meth*)
+(*    end*)
+(*    *)
+(*  class type props =*)
+(*    object*)
+(*      method container : Dom_html.element Js.t Js.prop*)
+(*      method elements : DataItem.t Js.t Js.js_array Js.t Js.prop*)
+(*      method style : Js.Unsafe.any style Js.t Js.js_array Js.t Js.prop*)
+(*      method layout : layout_options Js.t Js.prop*)
+(*      method zoom : int Js.prop*)
+(*      method pan : position Js.t Js.prop*)
+(*      method minZoom : float Js.prop*)
+(*      method maxZoom : float Js.prop*)
+(*      method zoomingEnabled : bool Js.t Js.prop*)
+(*      method userZoomingEnabled : bool Js.t Js.prop*)
+(*      method panningEnabled : bool Js.t Js.prop*)
+(*      method userPanningEnabled :bool Js.t Js.prop*)
+(*      method boxSelectionEnabled : bool Js.t Js.prop*)
+(*      method selectionType : Js.js_string Js.t Js.prop*)
+(*      method touchTapThreshold : int Js.prop*)
+(*      method desktopTapThreshold : int Js.prop*)
+(*      method autolock : bool Js.t Js.prop*)
+(*      method autoungrabify : bool Js.t Js.prop*)
+(*      method autounselectify : bool Js.t Js.prop*)
+(*      method headless : bool Js.t Js.prop*)
+(*      method styleEnabled : bool Js.t Js.prop*)
+(*      method hideEdgesOnViewport : bool Js.t Js.prop*)
+(*      method textureOnViewport : bool Js.t Js.prop*)
+(*      method motionBlur : bool Js.t Js.prop*)
+(*      method motionBlurOpacity : float Js.prop*)
+(*      method wheelSensitivity : float Js.prop*)
+(*      method pixelRatio : Js.js_string Js.t Js.prop*)
+(*    end*)
 
-  class type cytoscape =
-    object
-      method add : DataItem.t Js.t -> unit Js.meth
-      method remove : DataItem.t Js.t -> unit Js.meth
-      method mount : Dom_html.element Js.t -> unit Js.meth
-      method layout : layout_options Js.t -> layout Js.t Js.meth
-      method resize : unit Js.meth
-      method on : Js.js_string Js.t -> Js.js_string Js.t -> (Dom_html.event Js.t -> unit) -> unit Js.meth
-      method getElementById : Js.js_string Js.t -> DataItem.t Js.t Js.meth
-      method style : 'a style Js.t Js.meth
-    end
+(*  class type cytoscape =*)
+(*    object*)
+(*      method add : DataItem.t Js.t -> unit Js.meth*)
+(*      method remove : DataItem.t Js.t -> unit Js.meth*)
+(*      method mount : Dom_html.element Js.t -> unit Js.meth*)
+(*      method layout : layout_options Js.t -> layout Js.t Js.meth*)
+(*      method resize : unit Js.meth*)
+(*      method on : Js.js_string Js.t -> Js.js_string Js.t -> (Dom_html.event Js.t -> unit) -> unit Js.meth*)
+(*      method getElementById : Js.js_string Js.t -> DataItem.t Js.t Js.meth*)
+(*      method style : 'a style Js.t Js.meth*)
+(*    end*)
 
-  type cytoscape_cs = (props Js.t -> cytoscape Js.t) Js.constr
+(*  type cytoscape_cs = (props Js.t -> cytoscape Js.t) Js.constr*)
 
-  let cytoscape_cs : cytoscape_cs = Js.Unsafe.variable "cytoscape"
+(*  let cytoscape_cs : cytoscape_cs = Js.Unsafe.variable "cytoscape"*)
 
-  let default_style : Js.Unsafe.any style Js.t Js.js_array Js.t =
-    let node_style = Js.Unsafe.coerce @@ object%js
-        val selector = Js.string "node"
-        val style = Js.def (object%js
-            val label = Js.string "data(id)"
-          end)
-      end in
-    Js.array [| node_style |]
+(*  let default_style : Js.Unsafe.any style Js.t Js.js_array Js.t =*)
+(*    let node_style = Js.Unsafe.coerce @@ object%js*)
+(*        val selector = Js.string "node"*)
+(*        val style = Js.def (object%js*)
+(*            val label = Js.string "data(id)"*)
+(*          end)*)
+(*      end in*)
+(*    Js.array [| node_style |]*)
 
-  let myStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)
-    let node_style = Js.Unsafe.coerce @@ object%js
-      val selector = Js.string "node"
-      val style = Js.def (object%js
-        val label = Js.string "data(label)"
-        val textHalign = Js.string "center"
-        val textValign = Js.string "center"
-        val borderWidth = Js.string "2"
-        val fontFamily = Js.string "monospace"
-      end)
-    end in
-    let node_selected_style = Js.Unsafe.coerce @@ object%js
-      val selector = Js.string "node.selected"
-      val style = Js.def (object%js
-        val backgroundColor = Js.string "lightblue"
-      end)
-    end in
-    let node_child_selected_style = Js.Unsafe.coerce @@ object%js
-      val selector = Js.string "node.childrenSelected"
-      val style = Js.def (object%js
-        val backgroundColor = Js.string "lightgreen"
-      end)
-    end in
-    let node_child_epsilon_syle = Js.Unsafe.coerce @@ object%js
-      val selector = Js.string "node.epsilon"
-      val style = Js.def (object%js
-        val backgroundColor = Js.string "lightyellow"
-      end)
-    end in
-    let node_style_root = Js.Unsafe.coerce @@ object%js
-      val selector = Js.string "node[nodeType = \'root\']"
-      val style = Js.def (object%js
-        val backgroundColor = Js.string "white"
-      end)
-    end in
-    let node_style_leaf = Js.Unsafe.coerce @@ object%js
-      val selector = Js.string "node[nodeType = \'leaf\']"
-      val style = Js.def (object%js
-        val backgroundColor = Js.string "white"
-      end)
-    end in
-    Js.array [| node_style; node_style_root; node_style_leaf;
-                node_selected_style;
-                node_child_selected_style;
-                node_child_epsilon_syle |]
+(*  let myStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added style**)*)
+(*    let node_style = Js.Unsafe.coerce @@ object%js*)
+(*      val selector = Js.string "node"*)
+(*      val style = Js.def (object%js*)
+(*        val label = Js.string "data(label)"*)
+(*        val textHalign = Js.string "center"*)
+(*        val textValign = Js.string "center"*)
+(*        val borderWidth = Js.string "2"*)
+(*        val fontFamily = Js.string "monospace"*)
+(*      end)*)
+(*    end in*)
+(*    let node_selected_style = Js.Unsafe.coerce @@ object%js*)
+(*      val selector = Js.string "node.selected"*)
+(*      val style = Js.def (object%js*)
+(*        val backgroundColor = Js.string "lightblue"*)
+(*      end)*)
+(*    end in*)
+(*    let node_child_selected_style = Js.Unsafe.coerce @@ object%js*)
+(*      val selector = Js.string "node.childrenSelected"*)
+(*      val style = Js.def (object%js*)
+(*        val backgroundColor = Js.string "lightgreen"*)
+(*      end)*)
+(*    end in*)
+(*    let node_child_epsilon_syle = Js.Unsafe.coerce @@ object%js*)
+(*      val selector = Js.string "node.epsilon"*)
+(*      val style = Js.def (object%js*)
+(*        val backgroundColor = Js.string "lightyellow"*)
+(*      end)*)
+(*    end in*)
+(*    let node_style_root = Js.Unsafe.coerce @@ object%js*)
+(*      val selector = Js.string "node[nodeType = \'root\']"*)
+(*      val style = Js.def (object%js*)
+(*        val backgroundColor = Js.string "white"*)
+(*      end)*)
+(*    end in*)
+(*    let node_style_leaf = Js.Unsafe.coerce @@ object%js*)
+(*      val selector = Js.string "node[nodeType = \'leaf\']"*)
+(*      val style = Js.def (object%js*)
+(*        val backgroundColor = Js.string "white"*)
+(*      end)*)
+(*    end in*)
+(*    Js.array [| node_style; node_style_root; node_style_leaf;*)
+(*                node_selected_style;*)
+(*                node_child_selected_style;*)
+(*                node_child_epsilon_syle |]*)
 
-  let default_layout : layout_options Js.t =
-    object%js val name = Js.string "preset" end
+(*  let default_layout : layout_options Js.t =*)
+(*    object%js val name = Js.string "preset" end*)
 
-  let my_layout : layout_options Js.t = (**Added layout**)
-    object%js val name = Js.string "dagre" end
+(*  let my_layout : layout_options Js.t = (**Added layout**)*)
+(*    object%js val name = Js.string "dagre" end*)
 
-  let position x y : position Js.t =
-    object%js val x = x val y = y end
+(*  let position x y : position Js.t =*)
+(*    object%js val x = x val y = y end*)
 
-  let node id nType label : DataItem.t Js.t =
-    let data : DataItem.data Js.t = Js.Unsafe.obj [||] in
-    data##.id := Js.string id;
-    data##.nodeType := Js.string nType;
-    data##.label := Js.string label;
-    let node : DataItem.t Js.t = Js.Unsafe.obj [||] in
-    node##.data := data;
-    node##.group := Js.string "nodes";
-    node
+(*  let node id nType label : DataItem.t Js.t =*)
+(*    let data : DataItem.data Js.t = Js.Unsafe.obj [||] in*)
+(*    data##.id := Js.string id;*)
+(*    data##.nodeType := Js.string nType;*)
+(*    data##.label := Js.string label;*)
+(*    let node : DataItem.t Js.t = Js.Unsafe.obj [||] in*)
+(*    node##.data := data;*)
+(*    node##.group := Js.string "nodes";*)
+(*    node*)
 
-  let edge ?id source target : DataItem.t Js.t =
-    let data : DataItem.data Js.t = Js.Unsafe.obj [||] in
-    (match id with None -> () | Some id -> data##.id := Js.string id);
-    data##.source := Js.string source;
-    data##.target := Js.string target;
-    let edge : DataItem.t Js.t = Js.Unsafe.obj [||] in
-    edge##.data := data;
-    edge##.group := Js.string "edges";
-    edge
+(*  let edge ?id source target : DataItem.t Js.t =*)
+(*    let data : DataItem.data Js.t = Js.Unsafe.obj [||] in*)
+(*    (match id with None -> () | Some id -> data##.id := Js.string id);*)
+(*    data##.source := Js.string source;*)
+(*    data##.target := Js.string target;*)
+(*    let edge : DataItem.t Js.t = Js.Unsafe.obj [||] in*)
+(*    edge##.data := data;*)
+(*    edge##.group := Js.string "edges";*)
+(*    edge*)
 
-  let mk_graph ?(style=default_style) ?(layout=default_layout) ?(props=[]) container_id =
-    let container = Dom_html.getElementById container_id in
-    let props = Js.array @@ Array.of_list props in
-    let g : props Js.t = Js.Unsafe.obj [||] in
-    g##.container := container;
-    g##.elements := props;
-    g##.style := style;
-    g##.layout := layout;
-    g##.wheelSensitivity := 0.1;
-    g
+(*  let mk_graph ?(style=default_style) ?(layout=default_layout) ?(props=[]) container_id =*)
+(*    let container = Dom_html.getElementById container_id in*)
+(*    let props = Js.array @@ Array.of_list props in*)
+(*    let g : props Js.t = Js.Unsafe.obj [||] in*)
+(*    g##.container := container;*)
+(*    g##.elements := props;*)
+(*    g##.style := style;*)
+(*    g##.layout := layout;*)
+(*    g##.wheelSensitivity := 0.1;*)
+(*    g*)
 
-  let display props = new%js cytoscape_cs props
+(*  let display props = new%js cytoscape_cs props*)
 
-  let add_node g nodename nodeType label =
-    let newN = node nodename nodeType label in
-    let res = g##add newN in
-    res
+(*  let add_node g nodename nodeType label =*)
+(*    let newN = node nodename nodeType label in*)
+(*    let res = g##add newN in*)
+(*    res*)
 
-  let add_edge g ~source ~target =
-    g##add (edge source target)
+(*  let add_edge g ~source ~target =*)
+(*    g##add (edge source target)*)
 
-  let random_layout g : layout Js.t =
-    let layout_opt = object%js
-      val name = Js.string "random"
-    end in
-    g##layout layout_opt
+(*  let random_layout g : layout Js.t =*)
+(*    let layout_opt = object%js*)
+(*      val name = Js.string "random"*)
+(*    end in*)
+(*    g##layout layout_opt*)
 
-  let run_layout (l : layout Js.t) =
-    l##run
+(*  let run_layout (l : layout Js.t) =*)
+(*    l##run*)
 
-  let on cy event selector cb =
-    cy##on (Js.string event) (Js.string selector) cb
+(*  let on cy event selector cb =*)
+(*    cy##on (Js.string event) (Js.string selector) cb*)
 
-(**EZjs_cytoscape copy STOP**)
+(*(**EZjs_cytoscape copy STOP**)*)
 
 (**-----------------------------Element creation-----------------------------**)
   let createGrammarTableHtml (rep:t) id =
@@ -883,9 +883,9 @@ open Lang
 
   let addNode tree newNode =
     let rec addNodeToTree tree toAdd newNode =
-    let rec addNodeToTree2 treeList newNode =
-      List.map (fun t -> addNodeToTree t toAdd newNode) treeList
-    in
+      let rec addNodeToTree2 treeList newNode =
+        List.map (fun t -> addNodeToTree t toAdd newNode) treeList
+      in
     match tree with
     | Leaf (a,b) -> Leaf (a,b)
     | Root (a,b,c) -> if List.length c <> 0 
@@ -910,12 +910,11 @@ open Lang
 
 
   let addNodesToParent cy nodes parent =
-    let bfs_layout = object%js val name = Js.string "dagre" end in
     let addNodesAux a nClass b parent =
-      add_node cy a nClass b;
+      Cytoscape.add_node cy a nClass "" b;
       match parent with
        |None -> ()
-       |Some n -> add_edge cy ~source:n ~target:a
+       |Some n -> Cytoscape.add_edge cy n a ""
     in
     let rec addNodes n parent =
       match n with
@@ -931,7 +930,7 @@ open Lang
                                 addNodes xs parent
     in
     addNodes nodes parent;
-    run_layout (cy##layout bfs_layout)
+    Cytoscape.run_layout (cy##layout Cytoscape.cfglayout)
 
 
   let paintNodes cy step =
@@ -980,57 +979,56 @@ open Lang
     paint cy step
 
 
-  let initCy evtMethod =
-    let bfs_layout = object%js val name = Js.string "dagre" end in
-    let props = mk_graph ~style:myStyle "cy" in
-    let cy = display props in
-    on cy "click" "node" (
-      fun evt ->
-        let id =  
-          (match to_option evt##.target with
-          | None -> ""
-          | Some b -> 
-            let b = Js.Unsafe.coerce b in
-            if (Js.to_string b##data##.label) = htmlEpsilon
-              then (
-                (match Js.Optdef.to_option (Js.array_get (b##incomers (Js.string "node")) 0) with
-                | None -> "" (*Should not happen*)
-                | Some elem -> Js.to_string elem##data##.id
-                )
-              )
-            else 
-              Js.to_string b##data##.id
-          ) in
-          Firebug.console##log id;
-          let row = Dom_html.getElementById_opt id in
-            match row with
-            | None -> () (*Row may not exist yet*)
-            | Some r -> 
-              let r = Js.Unsafe.coerce r in
-              evtMethod (r##.rowIndex - 1)
-    );
-    on cy  "mouseover" ("node[label = \'" ^ htmlEpsilon ^ "\']")
-      (fun evt ->
-        let node = Js.Unsafe.coerce (match to_option evt##.target with | None -> Dom_html.getElementById("") (*Should not happen*) | Some n -> n) in
-        Firebug.console##log node
-      ); 
+(*  let initCy evtMethod =*)
+(*    let bfs_layout = object%js val name = Js.string "dagre" end in*)
+(*    let props = mk_graph ~style:myStyle "cy" in*)
+(*    let cy = display props in*)
+(*    on cy "click" "node" ( *)
+(*      fun evt ->*)
+(*        let id =  *)
+(*          (match to_option evt##.target with*)
+(*          | None -> ""*)
+(*          | Some b -> *)
+(*            let b = Js.Unsafe.coerce b in*)
+(*            if (Js.to_string b##data##.label) = htmlEpsilon*)
+(*              then ( *)
+(*                (match Js.Optdef.to_option (Js.array_get (b##incomers (Js.string "node")) 0) with*)
+(*                | None -> "" (*Should not happen*)*)
+(*                | Some elem -> Js.to_string elem##data##.id*)
+(*                )*)
+(*              )*)
+(*            else *)
+(*              Js.to_string b##data##.id*)
+(*          ) in*)
+(*          Firebug.console##log id;*)
+(*          let row = Dom_html.getElementById_opt id in*)
+(*            match row with*)
+(*            | None -> () (*Row may not exist yet*)*)
+(*            | Some r -> *)
+(*              let r = Js.Unsafe.coerce r in*)
+(*              evtMethod (r##.rowIndex - 1)*)
+(*    );*)
+(*    on cy  "mouseover" ("node[label = \'" ^ htmlEpsilon ^ "\']")*)
+(*      (fun evt -> *)
+(*        let node = Js.Unsafe.coerce (match to_option evt##.target with | None -> Dom_html.getElementById("") (*Should not happen*) | Some n -> n) in*)
+(*        Firebug.console##log node*)
+(*      ); *)
 
-    (* cy.on('mouseover', 'node', function(event) {
-    var node = event.cyTarget;
-    node.qtip({
-         content: 'hello',
-         show: {
-            event: event.type,
-            ready: true
-         },
-         hide: {
-            event: 'mouseout unfocus'
-         }
-    }, event);
-}); *)
-
-    run_layout (cy##layout bfs_layout);
-    cy
+(*    (* cy.on('mouseover', 'node', function(event) { *)
+(*    var node = event.cyTarget;*)
+(*    node.qtip({*)
+(*         content: 'hello',*)
+(*         show: {*)
+(*            event: event.type,*)
+(*            ready: true*)
+(*         },*)
+(*         hide: {*)
+(*            event: 'mouseout unfocus'*)
+(*         }*)
+(*    }, event);*)
+(*}); *)*)
+(*    run_layout (cy##layout bfs_layout);*)
+(*    cy*)
                                                   
 
   let acceptListNoRepeats (acceptList:LL1Grammar.acceptStep list) =
@@ -1158,7 +1156,6 @@ open Lang
       val mutable acceptList2 = []
       val mutable isOver = false
       val alertError = ref true (*For showing accept fail alert only once*)
-      val mutable cy = None
       val mutable transformationIndex = 0
       val mutable transformations = [||]
 
@@ -1204,7 +1201,40 @@ open Lang
         acceptList <- self#acceptZ w;
 
 
-      method startAccept word =
+      method startAccept cy word =
+        let initListeners =
+          let epsilon = String.make 1 epsilon in
+          cy##on (Js.string "click") (Js.string "node") (
+            fun evt ->
+              let id =  
+                (match Js.Opt.to_option (evt##.target) with
+                | None -> ""
+                | Some b -> 
+                  let b = Js.Unsafe.coerce b in
+                  if (Js.to_string b##data##.label) = epsilon
+                    then (
+                      (match Js.Optdef.to_option (Js.array_get (b##incomers (Js.string "node")) 0) with
+                      | None -> "" (*Should not happen*)
+                      | Some elem -> Js.to_string elem##data##.id
+                      )
+                    )
+                  else 
+                    Js.to_string b##data##.id
+                ) in
+                Firebug.console##log id;
+                let row = Dom_html.getElementById_opt id in
+                  match row with
+                  | None -> () (*Row may not exist yet*)
+                  | Some r -> 
+                    let r = Js.Unsafe.coerce r in
+                    self#selectStep cy (r##.rowIndex - 1)
+          );
+          cy##on (Js.string "mouseover") (Js.string ("node[label = \'" ^ epsilon ^ "\']"))
+            (fun evt ->
+              let node = Js.Unsafe.coerce (match Js.Opt.to_option evt##.target with | None -> Dom_html.getElementById("") (*Should not happen*) | Some n -> n) in
+              Firebug.console##log node
+            );
+        in
         self#accept1 word;
         acceptList2 <- acceptListNoRepeats acceptList;
         let listWithIds = sliceList (test acceptList2 (buildTree (sliceTree acceptList2 (List.length acceptList2)))) ((List.length acceptList2) - 1) in
@@ -1222,27 +1252,27 @@ open Lang
         maxPos <- 0;
         isOver <- false;
         alertError := true;
-        cy <- Some (initCy (self#selectStep));
+        initListeners;
         let guide = Dom_html.getElementById "cfgGuideTable" in
         guide##.innerHTML := Js.string "";
         self#createParsingTableGuideHtml;
-        self#updateElements true
+        self#updateElements cy true
       
       
-      method next =
+      method next cy =
         (if currPos = List.length acceptList2 - 1
           then (currPos <- currPos; isOver <- true)
           else currPos <- currPos + 1);
         if maxPos < currPos 
-        then (maxPos <- currPos; self#updateElements true)
-        else self#updateElements false
+        then (maxPos <- currPos; self#updateElements cy true)
+        else self#updateElements cy false
         
         
-      method back = 
+      method back cy = 
         (if currPos <= 0
           then currPos <- currPos
           else currPos <- currPos - 1);
-        self#updateElements false
+        self#updateElements cy false
 
 
       method private paintWord step =
@@ -1253,20 +1283,14 @@ open Lang
         paintGrammarTable step                     
       
       
-      method private updateElements insert =
+      method private updateElements (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) insert =
         let step = List.nth acceptList2 currPos in
           if insert && not isOver 
           then 
-            (insertStep (Js.Unsafe.coerce (Dom_html.getElementById "cfgGuideTable")) (List.nth acceptList2 currPos) (self#selectStep);
-            (match cy with
-              |None -> ()
-              |Some cy -> addNodesToParent cy step.nodes step.cyId
-            )
+            (insertStep (Js.Unsafe.coerce (Dom_html.getElementById "cfgGuideTable")) (List.nth acceptList2 currPos) (self#selectStep cy);
+            addNodesToParent cy step.nodes step.cyId;
           );
-          (match cy with
-            |None -> ()
-            |Some cy -> paintNodes (Js.Unsafe.coerce cy) step
-          );
+          paintNodes (Js.Unsafe.coerce cy) step;
           paintGrammarTable step;
           paintWord step;
           paintParsingTableHtmlGuide step currPos;
@@ -1286,13 +1310,12 @@ open Lang
         checkAcceptError step alertError
 
 
-      method clearCy =
-        cy <- Some (initCy (self#selectStep))
+      method clearCy (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) =
+        Cytoscape.removeAllElements cy
 
-
-      method selectStep index =
+      method selectStep cy index =
         currPos <- index;
-        self#updateElements false
+        self#updateElements cy false
 
       method private newTransformation ( t : LL1Grammar.transformation list ) : unit =
         let rec toGraphics ( l : LL1Grammar.transformation list ) : ContextFreeGrammarGraphics.transformation list =
