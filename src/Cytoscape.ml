@@ -27,8 +27,8 @@ struct
       method id : js_string t prop
       method source : js_string t prop
       method target : js_string t prop
-      method name : js_string t prop
-      method symbol : js_string t prop
+      method label : js_string t prop
+      method nodeType : js_string t prop
     end
 
   class type t =
@@ -40,8 +40,8 @@ struct
       method classes : js_string Js.t prop
       method length : number Js.t prop
       method remove : unit -> 'res Js_of_ocaml.Js.meth 
-      method addClass: js_string Js.t -> 'res Js_of_ocaml.Js.meth
-      method removeClass: js_string Js.t -> 'res Js_of_ocaml.Js.meth
+      method addClass : js_string Js.t -> unit meth
+      method removeClass : js_string Js.t -> unit meth
       method lock : unit Js_of_ocaml.Js.meth
       method unlock : unit Js_of_ocaml.Js.meth 
     end
@@ -97,8 +97,7 @@ class type cytoscape =
     method layout : layout_options t -> layout t meth
     method resize : unit meth
     method on_4 : js_string t -> js_string t opt -> ((< > t) Js.t -> (DataItem.t t) Js.t -> (DataItem.t) Js.t -> (DataItem.t t) Js.t -> unit) -> unit meth
-    (*method on : js_string t -> js_string t opt -> ((< > t) js_array t -> unit) -> unit meth**)
-    method on : js_string t -> js_string t opt -> (Dom_html.event Js.t -> unit) -> unit meth
+    method on : js_string t -> js_string t -> (Dom_html.event Js.t -> unit) -> unit meth
     method edgehandles: unit -> 'res meth
     method getElementById: js_string t -> DataItem.t t meth
     method cxtmenu : 'b t  -> unit meth
@@ -130,23 +129,47 @@ end
 let position x y : position t =
   object%js val x = x val y = y end
 
-let node ?pos id name classes: DataItem.t t =
+(*let node ?pos id name classes: DataItem.t t =*)
+(*  let data : DataItem.data t = Unsafe.obj [||] in*)
+(*  data##.id := string id;*)
+(*  data##.name := string name;*)
+(*  let node : DataItem.t t = Unsafe.obj [||] in*)
+(*  node##.data := data;*)
+(*  node##.group := string "nodes";*)
+(*  node##.classes := string classes;*)
+(*  (match pos with None -> () | Some (x, y) -> node##.position := position x y);*)
+(*  node*)
+  
+(*  let node id nType label : DataItem.t Js.t =*)
+(*    let data : DataItem.data Js.t = Js.Unsafe.obj [||] in*)
+(*    data##.id := Js.string id;*)
+(*    data##.nodeType := Js.string nType;*)
+(*    data##.label := Js.string label;*)
+(*    let node : DataItem.t Js.t = Js.Unsafe.obj [||] in*)
+(*    node##.data := data;*)
+(*    node##.group := Js.string "nodes";*)
+(*    node*)
+
+
+let node id pos nodeType classes label : DataItem.t t =
   let data : DataItem.data t = Unsafe.obj [||] in
-  data##.id := string id;
-  data##.name := string name;
   let node : DataItem.t t = Unsafe.obj [||] in
-  node##.data := data;
-  node##.group := string "nodes";
-  node##.classes := string classes;
+  data##.id := string id;
   (match pos with None -> () | Some (x, y) -> node##.position := position x y);
+  data##.nodeType := string nodeType;
+  node##.classes := string classes;
+  data##.label := string label;
+  node##.data := data;
+  node##.group := Js.string "nodes";
   node
 
-let edge id source target symb: DataItem.t t =
+
+let edge id source target label : DataItem.t t =
   let data : DataItem.data t = Unsafe.obj [||] in
-  data##.id := string id;
+  (match id with None -> () | Some id -> data##.id := Js.string id);
   data##.source := string source;
   data##.target := string target;
-  data##.symbol := string symb;
+  data##.label := string label;
   let edge : DataItem.t t = Unsafe.obj [||] in
   edge##.data := data;
   edge##.group := string "edges";
@@ -164,12 +187,18 @@ let mk_graph ?(style=default_style) ?(layout=default_layout) ?(props=[]) contain
 
 let display props = new%js cytoscape_cs props
 
-let add_node ?pos g id nodename classes =
-  let test = node ?pos id nodename classes in
-  g##add (test)
+let add_node cy id ?pos nodeType classes label =
+  Firebug.console##log ("Adding node with id: " ^ id);
+  cy##add (node id pos nodeType classes label)
 
-let add_edge g id source target symb =
-  g##add (edge id source target symb)
+(*let add_node g nodename nodeType label =*)
+(*  let newN = node nodename nodeType label in*)
+(*  let res = g##add newN in*)
+(*  res*)
+
+let add_edge cy ?id source target label =
+  Firebug.console##log ("Adding edge with id: '" ^ (match id with |None -> "" | Some a -> a) ^ "' from: '" ^ source ^ "' to: '" ^ target ^ "' with symbol: '" ^ label ^ "'.");
+  cy##add (edge id source target label)
 
 let random_layout g : layout t =
   let layout_opt = object%js
@@ -194,6 +223,12 @@ let reLayout : layout_options Js.t = (**Layout for regular expression trees**)
   object%js val name = Js.string "dagre"
             val rankDir = Js.string "TB"
           end
+
+let cfglayout : layout_options Js.t = (**Layout for context free grammars**)
+  object%js val name = Js.string "dagre" 
+            val rankDir = Js.string ""
+          end
+
 
 let menu = 
   Js.Unsafe.coerce @@ object%js
@@ -288,7 +323,7 @@ let menu2 =
               Listeners.startId := (Js.to_string (source##id()));
               let target = element##target() in 
               Listeners.endId := (Js.to_string (target##id()));
-              Listeners.symb := (Js.to_string (element##data##.symbol));
+              Listeners.symb := (Js.to_string (element##data##.label));
               !Listeners.removeTransition ())
         end) in
         Js.array [|menu1|]
@@ -303,11 +338,11 @@ let paintNodeStyle node color: Js.Unsafe.any style Js.t Js.js_array Js.t =
   end in
   Js.array [|node_name_style|]
 
-let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added left FA style**)
+let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Left FA style**)
   let node_name_style = Js.Unsafe.coerce @@ object%js
-    val selector = Js.string "node[name]"
+    val selector = Js.string "node[label]"
       val style = Js.def (object%js
-        val content = Js.string "data(name)"
+        val content = Js.string "data(label)"
         val textHalign = Js.string "center"
         val textValign = Js.string "bottom"
         val width = Js.string "40px"
@@ -315,9 +350,9 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added left FA style
       end)
   end in
   let edge_symbol_style = Js.Unsafe.coerce @@ object%js
-    val selector = Js.string "edge[symbol]"
+    val selector = Js.string "edge[label]"
       val style = Js.def (object%js
-        val content = Js.string "data(symbol)"
+        val content = Js.string "data(label)"
       end)
     end in
   let edge_style = Js.Unsafe.coerce @@ object%js
@@ -403,11 +438,11 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added left FA style
               eh_target_style; eh_preview_style; eh_ghost_edge_style;
               eh_ghost_edge_preview_style |]
 
-let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added right FA style**)
+let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Right FA style**)
   let node_name_style = Js.Unsafe.coerce @@ object%js
-    val selector = Js.string "node[name]"
+    val selector = Js.string "node[label]"
     val style = Js.def (object%js
-      val content = Js.string "data(name)"
+      val content = Js.string "data(label)"
       val textHalign = Js.string "center"
       val textValign = Js.string "bottom"
       val width = Js.string "40px"
@@ -415,9 +450,9 @@ let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added right FA sty
     end)
   end in
   let edge_symbol_style = Js.Unsafe.coerce @@ object%js
-    val selector = Js.string "edge[symbol]"
+    val selector = Js.string "edge[label]"
     val style = Js.def (object%js
-      val content = Js.string "data(symbol)"
+      val content = Js.string "data(label)"
     end)
   end in
   let edge_style = Js.Unsafe.coerce @@ object%js
@@ -445,11 +480,11 @@ let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added right FA sty
               node_transparent_style; node_style_success |]
 
 
-let reStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added RE style**)
+let reStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**RE style**)
   let node_name_style = Js.Unsafe.coerce @@ object%js
-    val selector = Js.string "node[name]"
+    val selector = Js.string "node[label]"
     val style = Js.def (object%js
-      val content = Js.string "data(name)"
+      val content = Js.string "data(label)"
       val textHalign = Js.string "center"
       val textValign = Js.string "center"
       val width = Js.string "40px"
@@ -473,12 +508,58 @@ let reStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Added RE style**)
     end)
   end in
   let node_fail_style = Js.Unsafe.coerce @@ object%js
-    val selector = Js.string "node[name = \'Fail\']"
+    val selector = Js.string "node[label = \'Fail\']"
     val style = Js.def (object%js
       val color = Js.string "red"
     end)
   end in
   Js.array [| node_name_style; node_style; edge_style; node_fail_style |]
+
+let cfgStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**CFG style**)
+  let node_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "node"
+    val style = Js.def (object%js
+      val label = Js.string "data(label)"
+      val textHalign = Js.string "center"
+      val textValign = Js.string "center"
+      val borderWidth = Js.string "2"
+      val fontFamily = Js.string "monospace"
+    end)
+  end in
+  let node_selected_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "node.selected"
+    val style = Js.def (object%js
+      val backgroundColor = Js.string "lightblue"
+    end)
+  end in
+  let node_child_selected_style = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "node.childrenSelected"
+    val style = Js.def (object%js
+      val backgroundColor = Js.string "lightgreen"
+    end)
+  end in
+  let node_child_epsilon_syle = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "node.epsilon"
+    val style = Js.def (object%js
+      val backgroundColor = Js.string "lightyellow"
+    end)
+  end in
+  let node_style_root = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "node[nodeType = \'root\']"
+    val style = Js.def (object%js
+      val backgroundColor = Js.string "white"
+    end)
+  end in
+  let node_style_leaf = Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "node[nodeType = \'leaf\']"
+    val style = Js.def (object%js
+      val backgroundColor = Js.string "white"
+    end)
+  end in
+  Js.array [| node_style; node_style_root; node_style_leaf;
+              node_selected_style;
+              node_child_selected_style;
+              node_child_epsilon_syle |]
 
 let applyStyle cy style =
   cy##style##resetToDefault;
@@ -487,8 +568,8 @@ let applyStyle cy style =
            ) style;
   cy##style##update
   
-let resetStyle cy = (*TODO Port from original resetStyle and especific for FA. Make for any model?*)
-  let styles = Js.to_array faStyle in
+let resetStyle cy style = (*TODO Port from original resetStyle and especific for FA. Make for any model?*)
+  let styles = Js.to_array style in
   (Js.Unsafe.coerce cy)##style##resetToDefault;
   Array.iter (fun s -> let s = Js.Unsafe.coerce s in
                        (Js.Unsafe.coerce cy)##style##(selector(s##.selector))##style(s##.style)
@@ -501,7 +582,7 @@ let removeAllElements cy =
 
 let resetFaElems cy = 
   ignore ((Js.Unsafe.coerce cy)##remove (Js.string "node"));
-  add_node ~pos:(0,200) cy "transparent" "transparent" "transparent"
+  add_node cy "transparent" ~pos:(0,200) "" "transparent" "transparent"
   
 
 let paintNode cy node color = 
@@ -525,7 +606,7 @@ let initFaCy cyContainer =
 (*    let eh = cy##edgehandles() in*)
 (*    eh##enableDrawMode();*)
   Js.Unsafe.global##.cy := cy; 
-  on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
+  cy##on_4 (string "ehcomplete") (some (string "")) (fun event sourceNode targetNode addedEles -> 
     let source = Js.Unsafe.coerce sourceNode in 
       Listeners.startId := (Js.to_string (source##data##.id ));
     let target = Js.Unsafe.coerce targetNode in 
@@ -541,10 +622,26 @@ let initFaCy cyContainer =
           cy##remove (getElement);
     !Listeners.addTransition ()
   );
+(*  on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> *)
+(*    let source = Js.Unsafe.coerce sourceNode in *)
+(*      Listeners.startId := (Js.to_string (source##data##.id ));*)
+(*    let target = Js.Unsafe.coerce targetNode in *)
+(*      Listeners.endId := (Js.to_string (target##data##.id));*)
+(*    let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in*)
+(*    match Js.Opt.to_option promptResult with*)
+(*    | None -> ()*)
+(*    | Some v -> *)
+(*        Listeners.symb := (Js.to_string v);*)
+(*        let element = Js.Unsafe.coerce addedEles in *)
+(*        let ele = element##data##.id in *)
+(*        let getElement = cy##getElementById (ele) in *)
+(*          cy##remove (getElement);*)
+(*    !Listeners.addTransition ()*)
+(*  );*)
   cy##cxtmenu(menu);
   cy##cxtmenu(menu2);
   cy##cxtmenu(menu3);
-  add_node ~pos:(0,200) cy "transparent" "transparent" "transparent";
+  add_node cy ~pos:(0,200) "transparent" "" "transparent" "transparent";
   cy##autolock( false );
   JS.log (cy);
   cy
@@ -557,6 +654,11 @@ let startTree cyContainer =
     run_layout (cy##layout reLayout);
     cy
 
+let initLL1Cy cyContainer =
+  let props = mk_graph ~style:cfgStyle cyContainer in
+  let cy = display props in
+  run_layout (cy##layout cfglayout);
+  cy
 
 let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =
   cy##getElementById (Js.string node)
@@ -564,14 +666,14 @@ let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =
 let addEdge cy (first, symb, second) =
   let nId = first ^ second in
     let getEdge = elementId cy nId in
-      if (Js.float_of_number getEdge##.length) = 0. then
-        add_edge cy nId first second (String.make 1 symb)
+      if (Js.float_of_number getEdge##.length) = 0. then(
+        add_edge cy ~id:nId first second (String.make 1 symb))
       else 
         (let  test1 = Js.Unsafe.coerce (getEdge) in
-          let k = Js.to_string (test1##data##.symbol) in 
+          let k = Js.to_string (test1##data##.label) in 
         cy##remove (getEdge);
         let newSymbol = k ^ ", " ^ (String.make 1 symb) in
-        add_edge cy nId first second newSymbol)
+        add_edge cy ~id:nId first second newSymbol)
 
 let addNode cy node isStart isFinal =
   let x = Random.int 1399 in
@@ -580,18 +682,18 @@ let addNode cy node isStart isFinal =
     if ((Js.float_of_number verify##.length) < 1.) then
       if (isFinal = true) then
         if (isStart = true) then
-          (add_node ~pos:(100, 200) cy node node "SUCCESS";
+          (add_node ~pos:(100, 200) cy node "" "SUCCESS" node;
           (elementId cy node)##lock;
           addEdge cy ("transparent", ' ', node) )
         else
-          add_node ~pos:(x, y) cy node node "SUCCESS"
+          add_node cy ~pos:(x, y) node "" "SUCCESS" node
       else 
         if (isStart = true) then
-          (add_node ~pos:(100, 200) cy node node "NOT";
+          (add_node cy ~pos:(100, 200) node "" "NOT" node;
           (elementId cy node)##lock;
           addEdge cy ("transparent", ' ', node) )
         else 
-          add_node ~pos:(x, y) cy node node "NOT"
+          add_node cy ~pos:(x, y) node "" "NOT" node
 
 let removeNode cy node =
   let element = elementId cy node in
@@ -609,7 +711,7 @@ let removeEdge cy source symb target =
   let nId = (source ^ target) in
   let getEdge = cy##getElementById (Js.string nId) in
   let magic = Js.Unsafe.coerce getEdge in
-  let k = magic##data##.symbol in 
+  let k = magic##data##.label in 
   cy##remove(getEdge);
   let g = ref "" in
   for i = 0 to k##.length do
@@ -625,7 +727,7 @@ let removeEdge cy source symb target =
   done;
   cy##remove(getEdge);
   if (String.length !g > 0) then
-    add_edge cy nId source target !g
+    add_edge cy ~id:nId source target !g
 
 let destroyGraph cy =
   cy##destroy()
@@ -637,14 +739,12 @@ let fit cy =
 
 
 let makeTreeNode cy id node =
-  add_node cy id node "";
-  JS.log ("adicionado no cytoscape");
-  JS.log (cy);
+  add_node cy id "" "" node;
   run_layout (cy##layout reLayout)
 
 let makeTreeEdge cy idNode1 idNode2 =
   let nId = idNode1 ^ "_" ^ idNode2 in
-    add_edge cy nId idNode1 idNode2 "";
+    add_edge cy ~id:nId idNode1 idNode2 "";
     run_layout (cy##layout reLayout)
 
 let changeDirection cy2 layoutDir =
