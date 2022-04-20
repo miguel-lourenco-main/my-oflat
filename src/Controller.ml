@@ -50,11 +50,8 @@ open Random
     class virtual controller =
     object(self)
 
-(*      val mutable cy = None*)
-(*      val mutable cy2 = None*)
       val mutable layoutDir = None
       val virtual cy : Cytoscape.cytoscape Js_of_ocaml.Js.t option
-(*      val virtual side : bool (*false = left; true = right*)*)
 
       val listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "clearAuto"; "selectRegex"]
       val listOnlyExpressionButtons = ["selectAutomaton"]
@@ -86,32 +83,11 @@ open Random
       method backStep: unit = failwith "backStep"
       method model: Model.model = failwith "model"
       
-      (*TODO Change to only one immutable cy*)
       method getCy: Cytoscape.cytoscape Js_of_ocaml.Js.t = 
         match cy with
           | None -> failwith "getCy"
           | Some cy -> cy
       method getCy_opt = cy
-(*      method getCy2: Cytoscape.cytoscape Js_of_ocaml.Js.t = *)
-(*        match cy2 with*)
-(*          | None -> failwith "getCy2"*)
-(*          | Some cy2 -> cy2*)
-(*      method getCy2_1: Cytoscape.cytoscape Js_of_ocaml.Js.t option = cy2*)
-(*      method getCy_1: Cytoscape.cytoscape Js_of_ocaml.Js.t option = cy*)
-(*      method setCy2 cy =*)
-(*        cy2 <- Some (cy)*)
-      
-(*      method getCy = cy*)
-(*      method oneBox (cy : Cytoscape.cytoscape Js_of_ocaml.Js.t) : unit =*)
-(*        HtmlPageClient.oneBox();*)
-(*        Cytoscape.fit cy*)
-(*      method twoBoxes (cy : Cytoscape.cytoscape Js_of_ocaml.Js.t) : unit  = *)
-(*        HtmlPageClient.twoBoxes();*)
-(*        Cytoscape.fit cy*)
-(*      method getCyContainer =*)
-(*        match side with*)
-(*        | false -> "cy"*)
-(*        | true -> "cy2"*)
 
       method feedback = ()
       method about = ()
@@ -275,7 +251,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       Cytoscape.fit self#getCy_opt
 
     method defineExample2 = 
-      myFA#drawExample1 self#getCy;
+      myFA#drawExample self#getCy;
       !Listeners.defineInformationBoxListener()
 
     method createTransition =
@@ -424,6 +400,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     method defineMinimize listColors number =
       myFA#paintMinimization self#getCy listColors;
       myFA#drawMinimize self#getCy listColors number;
+      Cytoscape.fit self#getCy_opt
         
     method printErrors =
           let errors = myFA#errors in

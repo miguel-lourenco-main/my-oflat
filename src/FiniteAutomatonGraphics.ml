@@ -81,9 +81,7 @@ module rec FiniteAutomatonGraphics : sig
 
       method changeSentence: unit -> unit
       method inputEdges: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
-      method inputEdges1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method inputNodes : Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
-      method inputNodes1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method next: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method paint: state -> int -> bool -> bool -> unit
       method paintStates: Cytoscape.cytoscape Js_of_ocaml.Js.t -> int -> state OCamlFlat.Set.t -> bool -> unit
@@ -91,7 +89,6 @@ module rec FiniteAutomatonGraphics : sig
       method startAccept: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method back: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method drawExample: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
-      method drawExample1: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
 
       method addInitialNode: state -> bool -> bool -> FiniteAutomatonGraphics.model
       method addNode: state -> bool -> FiniteAutomatonGraphics.model
@@ -242,9 +239,6 @@ struct
       method inputNodes cy = 
         Set.iter (fun el -> (JS.log (el); Cytoscape.addNode cy el (el = self#representation.initialState) (Set.belongs el self#representation.acceptStates)) ) self#representation.states
 
-      method inputNodes1  cy2 = 
-        Set.iter (fun el -> (Cytoscape.addNode cy2 el (el = self#representation.initialState) (Set.belongs el self#representation.acceptStates)) ) self#representation.states
-
       method inputNodesPainting cy2 colors number = 
         let listStates = Set.toList self#representation.states in 
         for i=0 to number-1 do
@@ -256,8 +250,6 @@ struct
       
 
       method inputEdges cy = Set.iter (fun el -> (Cytoscape.addEdge cy el) ) self#representation.transitions
-
-      method inputEdges1 cy2 = Set.iter (fun el -> (Cytoscape.addEdge cy2 el) ) self#representation.transitions
 
       method paint state length final alphExists = 
           if alphExists then
@@ -336,14 +328,10 @@ struct
       method drawExample cy = 
         self#inputNodes cy;
         self#inputEdges cy
-
-      method drawExample1 cy2 = 
-        self#inputNodes1 cy2;
-        self#inputEdges1 cy2
       
       method drawMinimize cy2 colors number =
         self#inputNodesPainting cy2 colors number;
-        self#inputEdges1 cy2
+        self#inputEdges cy2
 
       method addInitialNode node firstNode exists =
         if firstNode then
