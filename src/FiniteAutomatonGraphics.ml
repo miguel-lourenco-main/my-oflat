@@ -198,13 +198,13 @@ struct
           let n = Set.filter (fun (a,b,c) -> st = a && b = epsilon) t in
                   Set.map ( fun (_,_,d) -> d ) n		
 				
-				let rec nextEpsilons currsts t = 
-					let ns = Set.flatMap (fun nst -> nextEpsilon1 nst t) currsts in
-						if (Set.subset ns currsts) then ns else nextEpsilons (Set.union currsts ns) t
-						
-        let nextStates st sy t =
-          let n = Set.filter (fun (a,b,c) -> st = a && sy = b) t in
-                  Set.map ( fun (_,_,d) -> d) n
+	let rec nextEpsilons currsts t = 
+		let ns = Set.flatMap (fun nst -> nextEpsilon1 nst t) currsts in
+			if (Set.subset ns currsts) then ns else nextEpsilons (Set.union currsts ns) t
+			
+  let nextStates st sy t =
+    let n = Set.filter (fun (a,b,c) -> st = a && sy = b) t in
+            Set.map ( fun (_,_,d) -> d) n
 
   let transition sts sy t = 
         let nsts = Set.flatMap (fun st -> nextStates st sy t) sts in
@@ -274,19 +274,19 @@ struct
         let nsts = Set.flatMap (fun st -> nextStates st sy t) sts in
                   Set.union nsts (nextEpsilons nsts t) in
                 
-              let rec accept2X sts w t exists =
-                match w with
-                  [] -> Lwt.bind (delay 40) (fun () -> Lwt.bind (Lwt.return (self#paintStates cy (List.length w) sts exists)) (fun () -> Lwt.return ((Set.inter sts self#representation.acceptStates) <> Set.empty)))
-                  |x::xs -> Lwt.bind (delay 40) (fun () -> Lwt.bind (Lwt.return (self#paintStates cy (List.length w) sts exists)) 
-                    (fun () -> let nextTrans = transition sts x t in
-                                  if (Set.size nextTrans) = 0 then
-                                    accept2X sts [] t false
-                                  else 
-                                    accept2X (transition sts x t) xs t true
-                    )) in
-                
-              let i = closeEmpty (Set.make [self#representation.initialState]) self#representation.transitions in
-                      accept2X i w self#representation.transitions true
+      let rec accept2X sts w t exists =
+        match w with
+          [] -> Lwt.bind (delay 40) (fun () -> Lwt.bind (Lwt.return (self#paintStates cy (List.length w) sts exists)) (fun () -> Lwt.return ((Set.inter sts self#representation.acceptStates) <> Set.empty)))
+          |x::xs -> Lwt.bind (delay 40) (fun () -> Lwt.bind (Lwt.return (self#paintStates cy (List.length w) sts exists)) 
+            (fun () -> let nextTrans = transition sts x t in
+                          if (Set.size nextTrans) = 0 then
+                            accept2X sts [] t false
+                          else 
+                            accept2X (transition sts x t) xs t true
+            )) in
+        
+      let i = closeEmpty (Set.make [self#representation.initialState]) self#representation.transitions in
+              accept2X i w self#representation.transitions true
 
       method startAccept cy =
         steps <- Array.make 1000 Set.empty;
