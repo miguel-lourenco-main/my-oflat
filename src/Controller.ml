@@ -1120,7 +1120,7 @@ module Controller
       fun () -> twoBoxes !ctrlL#getCy_opt;
                 changeCtrlR (textCtrl :> controller);
                 let getInfo = JSon.toString ((!ctrlL#returnCFG)#toJSon) in
-                  HtmlPageClient.putInfoAutomata getInfo;
+                  HtmlPageClient.putInfoAutomata getInfo;;
 
   Listeners.removeTransition := fun () -> 
     if String.length !Listeners.symb > 1 then
