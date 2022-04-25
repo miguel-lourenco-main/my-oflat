@@ -241,7 +241,7 @@ let menu =
           (let name = element##id() in 
           let name1 = Js.to_string name in
           Listeners.elementId := name1;
-          !Listeners.removeNode ())
+          !ListenersFA.removeNode ())
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnFinal())
@@ -250,7 +250,7 @@ let menu =
           let name1 = Js.to_string name in
           Listeners.elementId := name1;
           JS.log (name1);
-          !Listeners.turnFinal())
+          !ListenersFA.turnFinal())
       end) in
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRemoveFinal())
@@ -258,7 +258,7 @@ let menu =
           (let name = element##id() in
             let name1 = Js.to_string name in
             Listeners.elementId := name1;
-            !Listeners.removeTypeFinal())
+            !ListenersFA.removeTypeFinal())
       end) in 
       let menu4 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnInitial())
@@ -266,7 +266,7 @@ let menu =
           (let name = element##id() in
           let name1 = Js.to_string name in
           Listeners.elementId := name1;
-          !Listeners.turnNodeInitial())
+          !ListenersFA.turnNodeInitial())
       end) in
       Js.array [|menu1; menu2; menu3; menu4|]
   end 
@@ -282,7 +282,7 @@ let menu2 =
           match Js.Opt.to_option promptResult with
           | None -> ()
           | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !Listeners.addNode())
+                    !ListenersFA.addNode())
           )
       end) in
       let menu2 = Js.def (object%js
@@ -292,7 +292,7 @@ let menu2 =
           match Js.Opt.to_option promptResult with
           | None -> ()
           | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !Listeners.addInitialNode())
+                    !ListenersFA.addInitialNode())
           )
       end) in 
       let menu3 = Js.def (object%js
@@ -302,12 +302,12 @@ let menu2 =
           match Js.Opt.to_option promptResult with
           | None -> ()
           | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !Listeners.addFinalNode())
+                    !ListenersFA.addFinalNode())
           )
       end) in 
       let menu4 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddTransition ())
-        val select = fun element -> !Listeners.addTransition ()
+        val select = fun element -> !ListenersFA.addTransition ()
         end) in 
       Js.array [|menu1; menu2; menu3; menu4|]
   end
@@ -324,7 +324,7 @@ let menu2 =
               let target = element##target() in 
               Listeners.endId := (Js.to_string (target##id()));
               Listeners.symb := (Js.to_string (element##data##.label));
-              !Listeners.removeTransition ())
+              !ListenersFA.removeTransition ())
         end) in
         Js.array [|menu1|]
     end
@@ -620,7 +620,7 @@ let initFaCy cyContainer =
         let ele = element##data##.id in 
         let getElement = cy##getElementById (ele) in 
           cy##remove (getElement);
-    !Listeners.addTransition ()
+    !ListenersFA.addTransition ()
   );
 (*  on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> *)
 (*    let source = Js.Unsafe.coerce sourceNode in *)

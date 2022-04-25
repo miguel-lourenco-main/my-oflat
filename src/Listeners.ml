@@ -21,87 +21,79 @@
  * mutually recursive modules.
  *)
 
+let null = ref (fun () -> ())
+
   module Listeners = 
     struct
-      let closeRightListener = ref (fun () -> ())
-      let createTextListener = ref (fun () -> ())
+      let closeLeftListener = null
+      let closeRightListener = null
+      let createTextListener = null
+      let defineInformationBoxListener = null
+      let showModelListener = null
+      
       let text = ref ""
 
       let elementId = ref ""
       let startId = ref ""
       let symb = ref ""
       let endId = ref ""
-
-      let changeListener = ref (fun () -> ())
-      let getCompleteAutomatonListener = ref (fun () -> ())
-      let closeCompleteAutomatonListener = ref (fun () -> ())
-      let cleanUselessListener = ref (fun () -> ())
-      let getDeterministicListener = ref (fun () -> ())
-      let defineMinimizedListener = ref (fun () -> ())
-      let paintAllProductivesListener = ref (fun () -> ())
-      let paintAllReachableListener = ref (fun () -> ())
-      let paintAllUsefulListener = ref (fun () -> ())
-      let changeDirectionListener = ref (fun () -> ())
-      let checkExerciseListener = ref (fun () -> ())
-      let clearExerciseListener = ref (fun () -> ())
-      let previousTreeListener = ref (fun () -> ())
-      let nextTreeListener = ref (fun () -> ())
-      let resultCountListener = ref (fun () -> ())
-      let defineNumberTreesListener = ref (fun () -> ())
-      let defineInformationBoxListener = ref (fun () -> ())
-      let removeNode = ref (fun () -> ())
-      let turnFinal = ref (fun () -> ())
-      let addNode = ref (fun () -> ())
-      let removeTypeFinal = ref (fun() -> ())
-      let turnNodeInitial = ref (fun() -> ())
-      let addInitialNode = ref (fun() -> ())
-      let addFinalNode = ref (fun() -> ())
-      let addTransition = ref (fun() -> ())
-      let removeTransition = ref (fun() -> ())
-
     end
 
   module ListenersFA = 
     struct
       include Listeners
-      let changeListener = ref (fun () -> ())
-      let getCompleteAutomatonListener = ref (fun () -> ())
-      let closeCompleteAutomatonListener = ref (fun () -> ())
-      let cleanUselessListener = ref (fun () -> ())
-      let getDeterministicListener = ref (fun () -> ())
-      let defineMinimizedListener = ref (fun () -> ())
-      let paintAllProductivesListener = ref (fun () -> ())
-      let paintAllReachableListener = ref (fun () -> ())
-      let paintAllUsefulListener = ref (fun () -> ())
-      let changeDirectionListener = ref (fun () -> ())
-      let checkExerciseListener = ref (fun () -> ())
-      let clearExerciseListener = ref (fun () -> ())
-      let previousTreeListener = ref (fun () -> ())
-      let nextTreeListener = ref (fun () -> ())
-      let resultCountListener = ref (fun () -> ())
-      let defineNumberTreesListener = ref (fun () -> ())
-      let defineInformationBoxListener = ref (fun () -> ())
-      let text = ref ""
-
+      let changeDirectionListener = null
+      let defineInformationBoxListener = null
+      let paintAllProductivesListener = null
+      let paintAllReachableListener = null
+      let paintAllUsefulListener = null
+      let cleanUselessListener = null
+      let removeNode = null
+      let turnFinal = null
+      let addNode = null
+      let removeTypeFinal = null
+      let turnNodeInitial = null
+      let addInitialNode = null
+      let addFinalNode = null
+      let addTransition = null
+      let removeTransition = null
+      let getDeterministicListener = null
+      let defineMinimizedListener = null
     end
-    
+
+  module ListenersRE =
+    struct
+      include Listeners
+      let resultCountListener = null
+      let previousTreeListener = null
+      let nextTreeListener = null
+      let defineNumberTreesListener = null
+      let changeDirectionListener = null
+  end
+  
   module ListenersCFG =
     struct
       include Listeners
-      let getCompleteCFGListener = ref (fun () -> ())
-      let cleanCFGListener = ref (fun () -> ())
-      let removeLeftRecursionListener = ref (fun () -> ())
-      let leftFactoringListener = ref (fun () -> ())
-      let defineCFGInformationBoxListener = ref (fun () -> ())
-      let defineCFGInformationBox2Listener = ref (fun () -> ())
-      let tablesListener = ref (fun () -> ())
-      let parsingTableListener = ref (fun () -> ())
-      let generateCFGListener = ref (fun () -> ())
-      let recursiveDescedentParserListener = ref (fun () -> ())
-      let simpleToggleListener = ref (fun () -> ())
-      let removeEpsilonListener = ref (fun () -> ())
-      let removeUnitListener = ref (fun () -> ())
-      let previousNewCFGListener = ref (fun () -> ())
-      let nextNewCFGListener = ref (fun () -> ())
-      let transformLL1Listener = ref (fun () -> ())
+      let cleanCFGListener = null
+      let removeLeftRecursionListener = null
+      let leftFactoringListener = null
+      let defineCFGInformationBoxListener = null
+      let defineCFGInformationBox2Listener = null
+      let tablesListener = null
+      let parsingTableListener = null
+      let generateCFGListener = null
+      let recursiveDescedentParserListener = null
+      let simpleToggleListener = null
+      let removeEpsilonListener = null
+      let removeUnitListener = null
+      let previousNewCFGListener = null
+      let nextNewCFGListener = null
+      let transformLL1Listener = null
+  end
+  
+  module ListenersEXER = 
+    struct
+      include Listeners
+      let checkExerciseListener = null
+      let clearExerciseListener = null
   end

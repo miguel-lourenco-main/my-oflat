@@ -102,7 +102,7 @@ module HtmlPageClient: sig
   val about: unit -> unit 
   val feedback: unit -> unit
 
-  val putInfoAutomata: string -> unit
+  val showModelInfo: string -> unit
   val putTreeResult: string -> unit
   val putTreeGoodDerivations: string -> unit
   val putTreeBadDerivations: string -> unit
@@ -440,12 +440,12 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     cy##.style##.height:= Js.string "40vh"
 
   let closeButton () =
-    let c = button1 "X" "closeLeft" "tooltip1" !Listeners.changeListener in             
+    let c = button1 "X" "closeLeft" "tooltip1" !Listeners.closeLeftListener in             
     let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.i18nTooltipCloseLeft ()) in
       Dom.appendChild c tool;
     c
 
-  let putInfoAutomata info = 
+  let showModelInfo info = 
     JS.log ("Estou a por informacao");
     let textBox = Dom_html.getElementById "textBox" in
       let test = pre "infoAutomata" info in 
@@ -458,35 +458,35 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       Dom.appendChild buttonBox divButtons2;
     let di = Dom_html.getElementById "close" in
       Dom.appendChild di (closeButton());
-    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.getCompleteAutomatonListener in 
+    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.showModelListener in 
       Dom.appendChild di info;
     let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ()) in
       Dom.appendChild info tool;
     let divButtons1 = div "min" in
       Dom.appendChild buttonBox divButtons1;
-    let c = button1 (Lang.i18nClean  ()) "clean" "tooltip3" !Listeners.cleanUselessListener in 
+    let c = button1 (Lang.i18nClean  ()) "clean" "tooltip3" !ListenersFA.cleanUselessListener in 
       Dom.appendChild divButtons1 c;
       let tool = div2 "tooltipClean" "tooltiptext3" (Lang.i18nTooltipClean ()) in
         Dom.appendChild c tool;
-    let de = button1 (Lang.i18nDeterministic  ()) "deterministic" "tooltip3" !Listeners.getDeterministicListener in 
+    let de = button1 (Lang.i18nDeterministic  ()) "deterministic" "tooltip3" !ListenersFA.getDeterministicListener in 
       Dom.appendChild divButtons1 de;
       let tool = div2 "tooltipDeterministic" "tooltiptext3" (Lang.i18nTooltipDeterministic ()) in
         Dom.appendChild de tool;
-    let de = button1 (Lang.i18nMinimize  ()) "minimize" "tooltip3" !Listeners.defineMinimizedListener in 
+    let de = button1 (Lang.i18nMinimize  ()) "minimize" "tooltip3" !ListenersFA.defineMinimizedListener in 
       Dom.appendChild divButtons1 de;
       let tool = div2 "tooltipMinimize" "tooltiptext3" (Lang.i18nTooltipMinimize ()) in
         Dom.appendChild de tool;
     let divButtons = div "prod" in
       Dom.appendChild buttonBox divButtons;
-    let b = button1 (Lang.i18nProductive  ()) "productive" "tooltip3" !Listeners.paintAllProductivesListener in 
+    let b = button1 (Lang.i18nProductive  ()) "productive" "tooltip3" !ListenersFA.paintAllProductivesListener in 
       Dom.appendChild divButtons b;
       let tool = div2 "tooltipProductive" "tooltiptext3" (Lang.i18nTooltipProductive ()) in
         Dom.appendChild b tool;
-    let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" !Listeners.paintAllReachableListener in
+    let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" !ListenersFA.paintAllReachableListener in
       Dom.appendChild divButtons a;
       let tool = div2 "tooltipAccessible" "tooltiptext3" (Lang.i18nTooltipAccessible ()) in
         Dom.appendChild a tool;
-    let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" !Listeners.paintAllUsefulListener in
+    let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" !ListenersFA.paintAllUsefulListener in
       Dom.appendChild divButtons u;
       let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ()) in
         Dom.appendChild u tool
@@ -509,7 +509,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   let closeInfo () =
     let buttonBox = Dom_html.getElementById "buttonBox1" in
-      let test = button1 "X" "closeRight" "tooltip1" !Listeners.closeCompleteAutomatonListener in 
+      let test = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
         Dom.appendChild buttonBox test;
         let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
           Dom.appendChild test tool
@@ -520,7 +520,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let divButtons2 = div "close" in
       Dom.appendChild cy divButtons2;
         Dom.appendChild divButtons2 (closeButton());
-    let direction = button1 (Lang.i18nDirection ()) "changeDirection" "tooltip2" !Listeners.changeDirectionListener in 
+    let direction = button1 (Lang.i18nDirection ()) "changeDirection" "tooltip2" !ListenersRE.changeDirectionListener in 
       Dom.appendChild divButtons2 direction;
     let tool = div2 "tooltipDirection" "tooltiptext2" (Lang.i18nTooltipDirection ()) in
       Dom.appendChild direction tool
@@ -531,7 +531,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let divButtons2 = div "close" in
       Dom.appendChild buttonBox divButtons2;
       Dom.appendChild divButtons2 (closeButton());      
-    let info = button1 (Lang.i18nCFGSpecification ()) "formatting" "tooltip2" !ListenersCFG.getCompleteCFGListener in 
+    let info = button1 (Lang.i18nCFGSpecification ()) "formatting" "tooltip2" !Listeners.showModelListener in 
       Dom.appendChild divButtons2 info;
       let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nCFGTooltipSpecification ()) in
         Dom.appendChild info tool;
@@ -901,7 +901,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   let putEnumButton () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in
-      let clearButton = button "X" "clearEnum" !Listeners.clearExerciseListener in      
+      let clearButton = button "X" "clearEnum" !ListenersEXER.clearExerciseListener in      
         Dom.appendChild buttonBox clearButton
 
   let addEnumTitle () =
@@ -940,7 +940,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     
   let addEnumCheckButton () =
     let textBox = Dom_html.getElementById "textBox" in
-      let checkButton = button (Lang.i18nVerify ()) "enumVerify" !Listeners.checkExerciseListener in
+      let checkButton = button (Lang.i18nVerify ()) "enumVerify" !ListenersEXER.checkExerciseListener in
         Dom.appendChild textBox checkButton
   
   let defineResult result =
@@ -962,9 +962,9 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let en = div "treeButtons" in 
         Dom.appendChild textBox en;
       let buttonBox = Dom_html.getElementById "treeButtons" in 
-        let previous = button (Lang.i18nPrevious ()) "previousTree" !Listeners.previousTreeListener in
+        let previous = button (Lang.i18nPrevious ()) "previousTree" !ListenersRE.previousTreeListener in
           Dom.appendChild buttonBox previous;
-        let next = button (Lang.i18nNext ()) "nextTree" !Listeners.nextTreeListener in
+        let next = button (Lang.i18nNext ()) "nextTree" !ListenersRE.nextTreeListener in
           Dom.appendChild buttonBox next
 
   let putTreeGoodDerivations text =
@@ -1158,8 +1158,8 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
     if (StateVariables.getCy2Type() = StateVariables.getVerifyType()) then
       (putInnerHtml "textBox" "";
-      !Listeners.resultCountListener ();
-      !Listeners.defineNumberTreesListener ();
+      !ListenersRE.resultCountListener ();
+      !ListenersRE.defineNumberTreesListener ();
       defineTreeButtons ();
       putInnerHtml "tooltipCloseRight" (Lang.i18nTooltipCloseRight ());
       );
