@@ -1,1 +1,9539 @@
-/home/eduardo/Git/OCamlFlat/lib/OCamlFlat.ml
+(*
+ * OCamlFlat.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * feb/2021 (amd) - New module.
+ *)
+
+let ocamlFlatVersion = "1.0"
+(*
+ * Configuration.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+ 
+module type ConfigurationSig =
+sig
+	val diagnosticsOn : unit -> bool
+end
+
+
+module Configuration : ConfigurationSig =
+struct
+	let automaticDiagnostics = ref true
+
+	let diagnosticsOn () = !automaticDiagnostics
+end
+(*
+ * Error.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Simplified module.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Supports a log of errors. Probably, a text-based application
+ * will use the error log differently from a graphical-based application.
+ * The errors are handled in a imperative style to simplify the signature of
+ * many functions - this modules implements a kind of error log monad.
+ *)
+
+module type ErrorSig =
+sig
+	val start : unit -> unit
+	val error : string -> string -> 'a -> 'a
+	val get: unit -> string list
+	val show : string -> string -> unit
+end
+
+module Error : ErrorSig =
+struct
+	let showImmediately =
+		false (* for debugging *)
+
+	let errors: string list ref =
+		ref []
+
+	let start () =
+		errors := []
+
+	let makeMesg (culprit: string) (str: string) =
+		if culprit = "_" then "" ^ str
+		else "\"" ^ culprit ^ "\": " ^ str
+
+	let printMesg (mesg: string) =
+		print_string "	";
+		print_string mesg;
+		print_string "\n"
+
+	let debugMesg (mesg: string) =
+		if showImmediately && Configuration.diagnosticsOn () then
+			printMesg ("==> "^mesg)
+
+	let error (culprit: string) (str: string) (res: 'a): 'a =
+		let mesg = makeMesg culprit str in
+			errors := !errors @ [mesg];
+			debugMesg mesg;
+			res
+
+	let get (): string list =
+		!errors
+
+	let show (expectedKind: string) (name: string): unit =
+		if !errors <> [] && Configuration.diagnosticsOn () then begin
+			print_string (expectedKind^" \""^name^ "\" has errors:\n");
+			List.iter printMesg (!errors)
+		end
+end
+(*
+ * Util.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * may/2021 (amd) - Lots of miscellaneous new stuff.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Miscellaneous utility functions. 
+ *
+ * TODO: Check if this is the right place for some of this functions.
+ *)
+
+module type UtilSig =
+sig
+	val ch2str : char -> string
+	val str2word : string -> char list
+	val word2str : char list -> string
+	val strings2words : string list -> char list list
+	val words2strings : char list list -> string list
+	val stripChars : string -> string -> string
+	val stripHead : string -> string
+	val char2DisplayString : char -> string
+	val string2DisplayString : string -> string
+	val charList2DisplayString : char list -> string
+	val stringList2DisplayString : string list -> string
+	val transitions2DisplayString : (string*char*string) list -> string
+
+	val flatMap:  ('a -> 'b list) -> 'a list -> 'b list
+	val concatAll : 'a list -> 'a list list -> 'a list list
+	val distrib2 : ('a -> 'b -> 'c) -> 'a * 'b -> 'c
+	val indexOf : 'a -> 'a list -> int
+	val fixedPoint : ('a -> 'a) -> 'a -> 'a
+	
+	val loadFile : string -> string
+	val print : string list -> unit
+	val println : string list -> unit
+	val header : string -> unit
+	val printAlphabet : char list -> unit
+	val printStates : string list -> unit
+	val printTransition : string -> char -> string -> unit
+	val printWords : char list list -> unit
+	val printStrings : string list -> unit
+	val show : string -> unit
+
+	val handleHomeDir : string -> string
+	val testing : bool -> bool
+end
+
+module Util : UtilSig =
+struct
+	let ch2str c =
+		Char.escaped c
+
+	(* let str2word s =      //only ocaml >= 4.06
+		List.init (String.length s) (String.get s) ; *)
+	let str2word s =
+		let n = String.length s in
+		let rec iterStr i =
+			if i < n then s.[i]::iterStr (i+1)
+			else []
+		in
+			iterStr 0
+
+	let word2str w =
+		let buf = Buffer.create 16 in
+		let () = List.iter (Buffer.add_char buf) w in
+			Buffer.contents buf
+
+	let strings2words ss =
+		List.map str2word ss
+		
+	let words2strings ws =
+		List.map word2str ws
+
+	let stripChars s cs =
+		let len = String.length s in
+		let j = ref 0 in
+		let res = Bytes.create len in
+			for i = 0 to len-1 do
+				if not (String.contains cs s.[i]) then begin
+					Bytes.set res !j s.[i];
+					j := !j + 1
+				end
+			done;
+			Bytes.to_string (Bytes.sub res 0 !j)
+
+	let stripHead s =
+		let len = String.length s in
+		let n = ref 0 in
+		let skip = ref (-1) in
+		let j = ref 0 in
+		let res = Bytes.create len in
+			for i = 1 to len-1 do
+				if !skip < 0 then begin
+					if s.[i] = '\t' then
+						n := !n + 1
+					else
+						skip := 0
+				end;
+				if !skip >= 0 then begin
+					if !skip > 0 && s.[i] = '\t' then
+						skip := !skip - 1
+					else begin
+						if s.[i] = '\n' then
+							skip := !n
+						else ();
+						Bytes.set res !j s.[i];
+						j := !j + 1
+					end
+				end
+			done;
+			Bytes.to_string (Bytes.sub res 0 !j)
+
+	let char2DisplayString c =
+		"'" ^ (Char.escaped c) ^ "'"
+
+	let string2DisplayString s =
+		"\"" ^ s ^ "\""
+
+	let charList2DisplayString l =
+		let l1 = List.map (fun c -> (Char.escaped c)) l in
+		let core = String.concat "'; '" l1 in
+			"['" ^ core ^ "']"
+	
+	let stringList2DisplayString l =
+		let core = String.concat "\"; \"" l in
+			"[\"" ^ core ^ "\"]"
+
+	let transition2DisplayString (a,b,c) =
+		Printf.sprintf "(\"%s\", '%c', \"%s\")" a b c
+	
+	let transitions2DisplayString l =
+		let l1 = List.map transition2DisplayString l in
+		let core = String.concat "; " l1 in
+			"[" ^ core ^ "]"
+
+	let flatMap f l =
+		List.flatten (List.map f l)
+
+	let addAll symb =
+		List.map (fun l -> symb::l)
+
+	let concatAll w =
+		List.map (fun l -> w@l)
+
+	let distrib2 f (a,b) =
+		f a b
+
+	let indexOf e l =
+		let rec index e l n =
+			match l with
+				[] -> -1
+				|x::xs -> if e = x then n else index e xs (n+1)
+		in
+		index e l 0
+
+	let rec fixedPoint (f: 'a -> 'a) (x: 'a): 'a =
+		let next = f x in
+			if x = next then x
+			else fixedPoint f next
+			
+			
+	let loadFile (filename: string): string =
+		try
+			let ic = open_in filename in
+			let n = in_channel_length ic in
+			let s = Bytes.create n in
+				really_input ic s 0 n;
+				close_in ic;
+				Bytes.to_string s
+		with
+			Sys_error str ->
+				Error.error "file" str ""
+
+
+	let rec print (l: string list) =
+		match l with
+		| [] -> ()
+		| x::xs -> print_string x; print xs
+
+	let println (l: string list) =
+		print l ;
+		print_newline()
+
+	let header (str: string) =
+		println ["----------"] ;
+		println [str]
+
+	let printAlphabet (alf:char list) =
+		List.iter (fun x -> print [ch2str x; ", "]) alf;
+		println []
+
+	let printStates (st:string list) =
+		List.iter (fun x -> print [x; ", "]) st;
+		println []
+
+	let printTransition (a:string) (b:char) (c:string) =
+		println ["("; a; ", "; ch2str b; ", "; c; ")"]
+
+	let printWord (w:char list) =
+		println ["'"; word2str w; "'"]
+
+	let printWords (l: char list list) =
+		List.iter printWord l
+		
+	let printString (s: string) =
+		println ["'"; s; "'"]
+
+	let printStrings (l: string list) =
+		List.iter printString l
+		
+	let show s =
+		print_string ("|" ^ s ^ "|\n")
+		
+	let handleHomeDir s =
+		match String.length s with
+		| 0 ->
+			""
+		| 1 ->
+			if s = "~" then Sys.getenv("HOME") else s
+		| n ->
+			if s.[0] = '~' then
+				if s.[1] = '/' then
+					Sys.getenv("HOME") ^ String.sub s 1 (n - 1)
+				else
+					"/home/" ^ String.sub s 1 (n - 1)
+			else s
+
+	let testing(active) =
+		active && try ignore (Sys.getenv("TESTING")); true with _ -> false
+end
+
+module UtilTests =
+struct
+	let active = false
+
+	let test0 () =
+		Util.println [Util.loadFile "examples/fa_abc.json"]
+
+	let test1 () =
+		let a = Util.word2str ['e';'r';'t'] in
+		let b = Util.word2str ['4';'5';'y'] in
+			Util.println [a; b]
+
+	let runAll : unit =
+		if Util.testing(active) then (
+			Util.header "UtilTests";
+			test0 ();
+			test1 ()
+		)
+end
+(*
+ * Set.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * may/2021 (amd) - New projection functions; new fixed point function.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Polymorphic sets. Naive implementation.
+ *
+ * TODO: Improve the implementation or move to the functorized sets of
+ * the ocaml standard library.
+ *)
+
+module type SetSig =
+sig
+	(*type 'a t = 'a list*)
+	type 'a t (* opaque *)
+	val make : 'a list -> 'a t
+	val toList : 'a t -> 'a list
+	val cut : 'a t -> 'a * 'a t
+	val empty : 'a t
+	val size : 'a t -> int
+	val belongs : 'a -> 'a t -> bool
+	val union : 'a t -> 'a t -> 'a t
+	val nth : 'a t -> int -> 'a
+	val add : 'a -> 'a t -> 'a t
+	val remove : 'a -> 'a t -> 'a t
+	val inter : 'a t -> 'a t -> 'a t
+	val diff : 'a t -> 'a t -> 'a t
+	val subset : 'a t -> 'a t -> bool
+	val map : ('a -> 'b) -> 'a t -> 'b t
+	val mapi : (int -> 'a -> 'b) -> 'a t -> 'b t
+	val filter : ('a -> bool) -> 'a t -> 'a t
+	val for_all : ('a -> bool) -> 'a t -> bool
+	val exists : ('a -> bool) -> 'a t -> bool
+	val flatten : 'a t t -> 'a t
+	val flatMap : ('a -> 'b t) -> 'a t -> 'b t
+	val iter : ('a -> unit) -> 'a t -> unit
+	val partition : ('a -> bool) -> 'a t -> 'a t * 'a t
+	val combinations : 'a t -> 'b t -> ('a * 'b) t
+	val star : 'a list t -> int -> 'a list t
+	val allDistinct : ('a -> 'b) -> 'a t -> bool
+	val hasDuplicates : 'a t -> bool
+	val validate : 'a list -> string -> 'a t
+	val historicalFixedPoint : ('a t -> 'a t) -> ('a t) -> 'a t
+	val historicalFixedPointTracing : ('a t -> 'a t) -> ('a t) -> 'a t list
+	
+	val proj3_1 : ('a * 'b * 'c) t -> 'a t
+	val proj3_2 : ('a * 'b * 'c) t -> 'b t
+	val proj3_3 : ('a * 'b * 'c) t -> 'c t
+	val proj3_12 : ('a * 'b * 'c) t -> ('a * 'b) t
+	val proj3_23 : ('a * 'b * 'c) t -> ('b * 'c) t
+	
+	val test: unit -> int list list
+end
+
+module Set : SetSig =
+struct
+	type 'a t = 'a list
+	let make (l: 'a list): 'a t = List.sort_uniq compare l
+	let toList (s: 'a t): 'a list = s
+	let cut (s: 'a t) = (List.hd s, List.tl s)
+
+	let empty: 'a t = []
+	let size (s: 'a t): int = List.length s
+	let belongs (v: 'a) (s: 'a t): bool = List.mem v s
+	let union (s1: 'a t) (s2: 'a t): 'a t = make (s1 @ s2)
+	let nth (s: 'a t) (n: int) : 'a = List.nth s n
+	let add (v: 'a) (s: 'a t): 'a t = make (v :: s)
+	let remove (v: 'a) (s: 'a t): 'a t = List.filter (fun x -> x <> v) s
+	let inter (s1: 'a t) (s2: 'a t): 'a t = List.filter (fun x -> belongs x s2) s1
+	let diff (s1: 'a t) (s2: 'a t): 'a t = List.filter (fun x -> not (belongs x s2)) s1
+	let subset (s1: 'a t) (s2: 'a t): bool = List.for_all (fun x -> belongs x s2) s1
+	
+	let map f s = make (List.map f s)
+	let mapi f s = make (List.mapi f s)
+	let filter f s = List.filter f s
+	let for_all f s = List.for_all f s
+	let exists f s = List.exists f s
+	let flatten ss = make (List.flatten ss)
+	let flatMap f s = flatten (List.map f s)
+	let iter f s = List.iter f s
+	let partition f s = let (a, b) = List.partition f s in (a, b)	(* <- already ordered *)
+	let combinations (s1: 'a t) (s2: 'b t): ('a * 'b) t =
+		flatMap (fun x -> List.map (fun y -> (x,y)) s2) s1	(* <- already ordered *)
+	let starOne (s: 'a list t) (n: int) (l:'a list): 'a list t = (* private auxiliary *)
+		let z = n - (List.length l) in
+		let sel = filter (fun k -> List.length k <= z) s in
+			map (fun k -> k @ l) sel
+	let star (s: 'a list t) (n: int): 'a list t =
+		Util.fixedPoint (fun x -> union x (flatMap (starOne x n) s)) [[]]
+
+	let allDistinct f s = size s = size (map f s)
+	let hasDuplicates (s: 'a t): bool = size s <> size (make s)
+	let validate (l: 'a list) (culprit: string): 'a t =
+		if hasDuplicates l
+			then Error.error culprit "Repetitions in set" empty
+			else make l
+
+	let rec acumFixedPoint (f: 'a t -> 'a t) (x: 'a t): 'a t =
+		let next = union x (f x) in
+			if x = next then x
+			else acumFixedPoint f next
+
+	let historicalFixedPoint (f: 'a t -> 'a t) (x: 'a t): 'a t =
+		let rec historicalFixedPointX (f: 'a t -> 'a t) (x: 'a t) (acum: 'a t): 'a t =
+			let next = f x in
+			let newAcum = union x acum in
+			if acum = newAcum then x
+			else historicalFixedPointX f next newAcum
+		in
+			historicalFixedPointX f x empty
+
+	let historicalFixedPointTracing (f: 'a t -> 'a t) (x: 'a t): 'a t list =
+		let rec historicalFixedPointX (f: 'a t -> 'a t) (x: 'a t) (acum: 'a t) (trace: 'a t list): 'a t list =
+			let next = f x in
+			let newTrace = trace@[next] in
+			let newAcum = union x acum in
+			if acum = newAcum then trace
+			else historicalFixedPointX f next newAcum newTrace
+		in
+			historicalFixedPointX f x empty [x]
+
+	let proj3_1 s3 = map ( fun (a,_,_) -> a ) s3
+	let proj3_2 s3 = map ( fun (_,b,_) -> b ) s3
+	let proj3_3 s3 = map ( fun (_,_,c) -> c ) s3
+	let proj3_12 s3 = map (fun (a,b,_) -> (a,b)) s3
+	let proj3_23 s3 = map (fun (_,b,c) -> (b,c)) s3
+
+	let test (): int list list =	(* Set.test ();; *)
+		toList (star (make[ [1]; [2;3]]) 4)
+end
+
+module type UPSetSig = (* unordered pair set *)
+sig
+	type 'a t
+	val make : ('a * 'a) list -> 'a t
+	val toList : 'a t -> ('a * 'a) list
+	val empty : 'a t
+	val size : 'a t -> int
+	val belongs : 'a * 'a -> 'a t -> bool
+	val union : 'a t -> 'a t -> 'a t
+	val add : 'a * 'a -> 'a t -> 'a t
+	val inter : 'a t -> 'a t -> 'a t
+	val diff : 'a t -> 'a t -> 'a t
+	val subset : 'a t -> 'a t -> bool
+	val map : ('a * 'a -> 'b * 'b) -> 'a t -> 'b t
+	val filter : ('a * 'a -> bool) -> 'a t -> ('a * 'a) Set.t
+	val for_all : ('a * 'a -> bool) -> 'a t -> bool
+	val exists : ('a * 'a -> bool) -> 'a t -> bool
+	val flatten : 'a t t -> 'a t
+	val flatMap : ('a -> 'b t) -> 'a t -> 'b t
+	val iter : ('a * 'a -> unit) -> 'a t -> unit
+	val partition : ('a * 'a -> bool) -> 'a t -> ('a * 'a) Set.t * ('a * 'a) Set.t
+	val combinations : 'a t -> 'b t -> ('a * 'b) t
+	val star : 'a list t -> int -> 'a list t
+	val allDistinct : ('a * 'a -> 'b) -> 'a t -> bool
+	val hasDuplicates : 'a t -> bool
+	val validate : ('a * 'a) list -> string -> 'a t
+	val test: unit -> (int * int) list
+end
+
+module UPSet : UPSetSig =
+struct
+	type 'a t = ('a*'a) Set.t
+
+	(* invariant: a < b for all pairs (a,b) *)
+	let ord (a,b) = if a < b then (a, b)		(* keep *)
+					else if a > b then (b, a)	(* swap *)
+					else failwith "UPSet.ord"	(* error *)
+
+	let make (l: ('a*'a) list): 'a t =
+		let l1 = List.filter (fun (a,b) -> a <> b) l in
+		let l2 = List.map ord l1 in
+			Set.make l2
+	let toList (s: 'a t): ('a*'a) list = Set.toList s
+
+	let empty: 'a t = Set.empty
+	let size (s: 'a t): int = Set.size s
+	let belongs (v: 'a*'a) (s: 'a t): bool = Set.belongs (ord v) s
+	let union (s1: 'a t) (s2: 'a t): 'a t = Set.union s1 s2
+	let add (v: 'a*'a) (s: 'a t): 'a t = Set.add (ord v) s
+	let inter (s1: 'a t) (s2: 'a t): 'a t = Set.inter s1 s2
+	let diff (s1: 'a t) (s2: 'a t): 'a t = Set.diff s1 s2
+	let subset (s1: 'a t) (s2: 'a t): bool = Set.subset s1 s2
+
+	let map f (s: 'a t) = make (Set.toList (Set.map f s))
+	let filter f (s: 'a t) = Set.filter f s
+	let for_all f (s: 'a t) = Set.for_all f s
+	let exists f (s: 'a t) = Set.exists f s
+	let flatten (ss: 'a t t) = failwith "UPSet.flatten"
+	let flatMap f (s: 'a t) = failwith "UPSet.flatMap"
+	let iter f (s: 'a t) = Set.iter f s
+	let partition f (s: 'a t) = Set.partition f s
+	let combinations (s1: 'a t) (s2: 'b t): ('a * 'b) t = failwith "UPSet.combinations"
+	let star (s: 'a list t) (n: int): 'a list t = failwith "UPSet.star"
+
+	let allDistinct f (s: 'a t) = Set.allDistinct f s
+	let hasDuplicates (s: 'a t): bool = Set.hasDuplicates s
+	let validate (l: ('a*'a) list) (culprit: string): 'a t = failwith "UPSet.validate"
+	let test () =	(* UPSet.test ();; *)
+		toList (make [(1,1);(1,2);(2,2);(3,2);(3,2);(2,3)])
+end
+(*
+ * Scanner.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jan/2021 (amd) - Initial version, for the JSon parser.
+ *)
+
+(*
+ * Description: Simple lexical analyzer that assumes that the tokens are
+ * the individual non-blank characters. The function getToken is available
+ * to handle the rare cases where we need a multi-char token. This module is
+ * suitable for the three parsers defined in the OCamlFlat library.
+ * The tokens are handled in a imperative style to simplify the signature of
+ * of the client parsing functions.
+ *)
+
+module type ScannerSig =
+sig
+	val start : string -> string -> unit
+	val skip : unit -> unit
+	val curr : unit -> char
+	val getToken : (char -> bool) -> string
+	val expecting : string -> char -> 'a
+	val invalid : string -> 'a
+end
+
+module Scanner : ScannerSig =
+struct
+	let parserName = ref ""
+	let inputString = ref ""
+	let inputStringLength = ref 0
+	let inputStringPosition = ref 0
+
+	let start name s =
+		parserName := name;
+		inputString := s;
+		inputStringLength := String.length s;
+		inputStringPosition := 0;
+		Error.start ()
+
+	let isInside () =
+		!inputStringPosition < !inputStringLength
+
+	let getThis () =
+		String.get !inputString !inputStringPosition
+
+	let skip () =
+		inputStringPosition := !inputStringPosition + 1
+
+	let skipWhile good =
+		while isInside () && good (getThis ()) do skip() done
+
+	let curr () =
+		skipWhile (fun c -> c = ' ' || c = '\t' || c = '\n');
+		if isInside () then
+			getThis ()
+		else
+			' '
+
+	let getToken good =
+		let start = !inputStringPosition in
+			skipWhile good;
+			String.sub !inputString start (!inputStringPosition - start)
+
+	let expecting exp got =
+		let g = if got = ' ' then "'EOF'" else "'" ^ Char.escaped got ^ "'" in
+		let mesg ="Expecting " ^ exp ^ ", got " ^ g in
+			Error.error !parserName mesg ();
+			raise Not_found
+
+	let invalid str =
+		Error.error !parserName str ();
+		raise Not_found
+end
+(*
+ * JSon.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * may/2021 (amd) - Added a second parser, for OCaml values syntax. The output
+ *                  is regular JSon.
+ * jan/2021 (amd) - Added a very simple recursive descent parser for JSon.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Very simple JSon parser, plus some JSon handling functions.
+ *)
+
+module type JSonSig =
+sig
+	type t =
+		| JNull
+		| JString of string
+		| JAssoc of (string * t) list
+		| JList of t list
+
+	val parse : string -> t
+	val parseOon : string -> t
+	val fromFile : string -> t
+
+	val toStringN : int -> t -> string
+	val toString : t -> string
+	val show : t -> unit
+	val remove : t -> string list -> t
+
+	val hasField : t -> string -> bool
+	val fieldString : t -> string -> string
+	val fieldStringList : t -> string -> string list
+	val fieldStringSet : t -> string -> string Set.t
+	val fieldCharList : t -> string -> char list
+	val fieldCharSet : t -> string -> char Set.t
+	val fieldTriplesList : t -> string -> (string * char * string) list
+	val fieldTriplesSet : t -> string -> (string * char * string) Set.t
+	val append: t -> t -> t
+end
+
+module JSon : JSonSig =
+struct
+	type t =
+		| JNull
+		| JString of string
+		| JAssoc of (string * t) list
+		| JList of t list
+
+	module JSonParsing = (* JSon syntax *)
+	struct
+		open Scanner
+
+		let parseString () =
+			skip();	(* skip quotation mark *)
+			let tk = getToken (fun c -> c <> '"') in
+				match curr () with
+					| '"' -> skip(); tk
+					| err -> expecting "closing '\"'" err
+
+		let parseWord () =
+			getToken (fun c -> 'a' <= c && c <= 'z'
+						|| 'A' <= c && c <= 'Z'
+						|| '0' <= c && c <= '9'
+						|| c = '_')
+
+		let parseLabel () =
+			match curr() with
+				| '"' -> parseString ()
+				| 'a'..'z' -> parseWord ()
+				| err -> expecting "'STRING' or '}'" err
+
+		let checkEOF () =
+			match curr() with
+				| ' ' -> ()
+				| err -> expecting "'EOF'" err
+
+
+		let rec parsePair () =
+			let label = parseLabel () in
+				match curr() with
+					| ':' -> skip(); (label, parseJSon ())
+					| err -> expecting "':'" err
+
+		and parseAssocCont () =
+			let p = parsePair () in
+				match curr() with
+					| ',' -> skip(); p::parseAssocCont ()
+					| '}' -> skip(); [p]
+					| err -> expecting "',' or '}'" err
+
+		and parseAssoc () =
+			skip();	(* skip { *)
+			match curr() with
+				| '}' -> skip(); []
+				| ' ' -> expecting "'}' or 'STRING'" ' '
+				| _ -> parseAssocCont ()
+
+		and parseListCont () =
+			let j = parseJSon () in
+				match curr() with
+					| ',' -> skip(); j::parseListCont ()
+					| ']' -> skip(); [j]
+					| err -> expecting "',' or ']'" err
+
+		and parseList () =
+			skip();	(* skip [ *)
+			match curr() with
+				| ']' -> skip(); []
+				| ' ' -> expecting "']' or 'JSON'" ' '
+				| _ -> parseListCont ()
+
+		and parseJSon s =
+			match curr() with
+				| '"' -> JString (parseString ())
+				| '[' -> JList (parseList ())
+				| '{' -> JAssoc (parseAssoc ())
+				| err -> expecting "'JSON'" err
+
+		let parse s =
+			Scanner.start "JSon" s;
+			try
+				let j = parseJSon () in
+					checkEOF (); j
+			with Not_found ->
+				JNull
+	end
+
+	module OCamlValueParsing = (* OCaml value syntax *)
+	struct
+		open Scanner
+
+		let parseString (delim) =
+			skip();	(* skip quotation mark *)
+			let tk = getToken (fun c -> c <> delim) in
+				match curr () with
+					| x when x = delim -> skip(); tk
+					| err -> expecting "closing '\"'" err
+
+		let parseWord () =
+			getToken (fun c -> 'a' <= c && c <= 'z'
+						|| 'A' <= c && c <= 'Z'
+						|| '0' <= c && c <= '9'
+						|| c = '_')
+
+		let parseLabel () =
+			match curr() with
+				| '"' -> parseString ('"')
+				| 'a'..'z' -> parseWord ()
+				| err -> expecting "'STRING' or '}'" err
+
+		let checkEOF () =
+			match curr() with
+				| ' ' -> ()
+				| err -> expecting "'EOF'" err
+
+
+		let rec parsePair () =
+			let label = parseLabel () in
+				match curr() with
+					| '=' -> skip(); (label, parseOon ())
+					| err -> expecting "'='" err
+
+		and parseAssocCont () =
+			let p = parsePair () in
+				match curr() with
+					| ';' -> skip(); p::parseAssocCont ()
+					| '}' -> skip(); [p]
+					| err -> expecting "';' or '}'" err
+
+		and parseAssoc () =
+			skip();	(* skip { *)
+			match curr() with
+				| '}' -> skip(); []
+				| ' ' -> expecting "'}' or 'STRING'" ' '
+				| _ -> parseAssocCont ()
+
+		and parseListCont () =
+			let j = parseOon () in
+				match curr() with
+					| ';' -> skip(); j::parseListCont ()
+					| ']' -> skip(); [j]
+					| err -> expecting "';' or ']'" err
+
+		and parseList () =
+			skip();	(* skip [ *)
+			match curr() with
+				| ']' -> skip(); []
+				| ' ' -> expecting "']' or 'Oon'" ' '
+				| _ -> parseListCont ()
+
+		and parseTupleCont () =
+			let j = parseOon () in
+				match curr() with
+					| ',' -> skip(); j::parseTupleCont ()
+					| ')' -> skip(); [j]
+					| err -> expecting "',' or ')'" err
+
+		and parseTuple () =
+			skip();	(* skip [ *)
+			match curr() with
+				| ')' -> skip(); []
+				| ' ' -> expecting "')' or 'Oon'" ' '
+				| _ -> parseTupleCont ()
+
+		and parseOon s =
+			match curr() with
+				| '"' -> JString (parseString ('"'))
+				| '\'' -> JString (parseString ('\''))
+				| '[' -> JList (parseList ())
+				| '(' -> JList (parseTuple ())
+				| '{' -> JAssoc (parseAssoc ())
+				| err -> expecting "'OON'" err
+				
+		let parse s =
+			Scanner.start "OON" s;
+			try
+				let j = parseOon () in
+					checkEOF (); j
+			with Not_found ->
+				JNull
+	end
+
+	let parse s =
+		JSonParsing.parse s
+
+	let parseOon s =
+		OCamlValueParsing.parse s
+
+	let fromFile filename =
+		parse (Util.loadFile filename)
+
+(* PRETTY PRINT *)
+	let tab n =
+		String.make n '\t'
+
+	let isComplex j =
+		match j with
+		| JList l -> true
+		| JAssoc l -> true
+		| _ -> false
+
+	let rec textual (tab1: int) (tab2: int) (j: t) : string =
+		tab tab1
+		^
+		match j with
+		| JNull ->
+			"null"
+		| JString s ->
+				"\"" ^ s ^ "\""
+		| JList l when List.exists isComplex l ->
+				let elems = List.map (textual (tab2+1) (tab2+1)) l in (
+						"[\n"
+						^ String.concat (",\n") elems ^ "\n"
+						^ tab tab2 ^ "]"
+					)
+		| JList l ->
+				let elems = List.map (textual 0 0) l in
+					("[" ^ String.concat ", " elems ^ "]")
+		| JAssoc [] ->
+				"{}"
+		| JAssoc l ->
+				let field (s,j) = tab (tab2+1) ^ s ^ " : " ^ textual 0 (tab2+1) j in
+					let elems = List.map field l in (
+						"{\n"
+						^ String.concat ",\n" elems ^ "\n"
+						^ tab tab2 ^ "}"
+					)
+
+	let rec textualOCaml (tab1: int) (tab2: int) (j: t) : string =
+		tab tab1
+		^
+		match j with
+		| JNull ->
+			"null"
+		| JString s ->
+				"\"" ^ s ^ "\""
+		| JList l when List.exists isComplex l ->
+				let elems = List.map (textual (tab2+1) (tab2+1)) l in (
+						"[\n"
+						^ String.concat (",\n") elems ^ "\n"
+						^ tab tab2 ^ "]"
+					)
+		| JList l ->
+				let elems = List.map (textual 0 0) l in
+					("[" ^ String.concat ", " elems ^ "]")
+		| JAssoc [] ->
+				"{}"
+		| JAssoc l ->
+				let field (s,j) = tab (tab2+1) ^ s ^ " : " ^ textual 0 (tab2+1) j in
+					let elems = List.map field l in (
+						"{\n"
+						^ String.concat ",\n" elems ^ "\n"
+						^ tab tab2 ^ "}"
+					)
+
+	let toStringN n j =
+		textual 0 n j
+
+	let toString j =
+		toStringN 0 j
+
+	let show (j: t) =
+		Util.println [toString j]
+
+	let remove (j: t) r =
+		match j with
+		| JAssoc l ->
+			JAssoc (List.filter (fun (a,_) -> not (List.mem a r)) l)
+		| _ ->
+			j
+
+
+(* MEMBERSHIP *)
+	let hasField j name =
+		match j with
+		| JAssoc obj -> (
+				try
+					ignore (List.assoc name obj); true
+				with Not_found -> false
+			)
+		| _ ->
+			false
+
+	let getField name j =
+		match j with
+		| JAssoc obj -> (
+				try
+					List.assoc name obj
+				with Not_found -> JNull
+			)
+		| _ ->
+			JNull
+
+(* MORE *)
+
+	let error = Error.error
+
+	let fieldString (j: t) (field: string) =
+		match j |> getField field with
+		| JNull -> error field "Missing field" "#"
+		| JString s -> s
+		| _ -> error field "Expected string" "#"
+
+	let asString (j: t) (field: string) =
+		match j with
+		| JString s -> s
+		| _ -> error field "Expected string" "#"
+
+	let fieldStringList (j: t) (field: string) =
+		match j |> getField field with
+		| JNull -> error field "Missing field" []
+		| JList l -> List.map (fun j -> asString j field) l
+		| _ -> error field "Expected string list" []
+
+	let fieldStringSet (j: t) (field: string) =
+		Set.validate (fieldStringList j field) field
+
+	let asChar (j: t) (field: string) =
+		match j with
+		| JString s when String.length s = 1 -> String.get s 0
+		| _ -> error field "Expected char" '#'
+
+	let fieldCharList (j: t) (field: string) =
+		match j |> getField field with
+		| JNull -> error field "Missing field" []
+		| JList l -> List.map (fun j -> asChar j field) l
+		| _ -> error field "Expected char list" []
+
+	let fieldCharSet (j: t) (field: string) =
+		Set.validate (fieldCharList j field) field
+
+	let asStringCharString (j: t) (field: string) =
+		match j with
+		| JList [a; b; c] -> (asString a field, asChar b field, asString c field)
+		| _ -> error field "Malformed triple" ("#",'#',"#")
+
+	let fieldTriplesList (j: t) (field: string) =
+		match j |> getField field with
+		| JNull -> error field "Missing field" []
+		| JList l -> List.map (fun j -> asStringCharString j field) l
+		| _ -> []
+
+	let fieldTriplesSet (j: t) (field: string) =
+		Set.validate (fieldTriplesList j field) field
+	
+	let append j1 j2 =
+		match j1, j2 with
+		| JAssoc l1, JAssoc l2 -> JAssoc (l1 @ l2)
+		| _, _ -> failwith "JSon.append: not Assoc"
+
+end
+
+module JSonTests =
+struct
+	let active = false
+
+	let jsonSample = {| {
+		name: {
+			first: "aa",
+			last: "22",
+			fullname: "33"
+		},
+		age: "33",
+		hobbies: [ "44", "55" ]
+	} |}
+	
+	let jsonSample2 = {| "aa" |}
+	
+	let test0 () =
+		let json = JSon.parse jsonSample in
+		let json2 = JSon.parse jsonSample2 in
+			JSon.show json; JSon.show json2
+	
+	let oonSample = {| {
+		alphabet = ['a';'b'];
+		states = ["START"; "33"];
+		initialState = "START";
+		transitions = [("START", 'a', "START"); ("START", 'a', "START")];
+		acceptStates = ["START"]
+	} |}
+	
+	let oonSample2 = {| "z*" |}
+
+	let oonSample3 = {| ("START", ["ee"], "yu") |}
+
+	let test1 () =
+		let oon = JSon.parseOon oonSample in
+		let oon2 = JSon.parseOon oonSample2 in
+		let oon3 = JSon.parseOon oonSample3 in
+			JSon.show oon; JSon.show oon2; JSon.show oon3
+
+	let test () =
+		let oon2 = JSon.parseOon oonSample2 in
+			JSon.show oon2
+
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "JSonTests";
+			test ()
+		)
+
+end
+(*
+ * BasicTypes.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * mar/2021 (amd) - New types 'property', 'properties'.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Some types and constants used across all the modules.
+ *)
+
+module BasicTypes =
+struct
+	type 'a set = 'a Set.t
+
+	type symbol = char
+	type symbols = symbol set
+
+	type variable = char
+	type variables = char set
+
+	let epsilon: symbol = '~' (* used for representing the empty transitions *)
+	let dollar: symbol = '$' (* used for representing input end *)
+	
+	type word = symbol list
+	type words = word set
+
+	type state = string
+	type states = state set
+
+	type property = string
+	type properties = property set
+end
+
+open BasicTypes
+(*
+ * RegExpSyntax.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Now this module is client of the Scanner module and
+ *                  the erros are registered using the Error module.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: A very simple parser for regular expressions.
+ *)
+
+module type RegExpSyntaxSig =
+sig
+	type t =
+		| Plus of t * t
+		| Seq of t * t
+		| Star of t
+		| Symb of char
+		| Empty
+		| Zero
+ 
+	val parse : string -> t
+	val toString : t -> string
+	val show : t -> unit
+end
+
+module RegExpSyntax : RegExpSyntaxSig =
+struct
+	(*	Grammar:
+			E -> E + E | E E | E* | c | (E) | ()
+
+		Grammar with priorities:
+			E -> T | T + E
+			T -> F | F T
+			F -> A | A*
+			A -> P | c
+			P -> (E) | ()
+	*)
+	type t =
+		| Plus of t * t
+		| Seq of t * t
+		| Star of t
+		| Symb of char
+		| Empty
+		| Zero
+
+	open Scanner
+
+	let rec parseExp () =
+		let t = parseTerm () in
+			match curr() with
+				| '+' -> skip(); Plus (t, parseExp ())
+				| _ -> t
+
+	and parseTerm () =
+		let f = parseFactor () in
+			match curr() with
+				| '+' | ')' | ' ' -> f
+				| _ -> Seq (f, parseTerm ())
+
+	and parseFactor () =
+		let a = parseAtom () in
+			match curr() with
+				| '*' -> skip(); (Star a)
+				| _ -> a
+
+	and parseAtom () =
+		match curr() with
+			| '~' -> skip(); Empty
+			| '!' -> skip(); Zero
+			| '(' -> skip(); parseParentised ()
+			| '+' | '*' -> invalid "Invalid use of wildcard\n"
+			| ' ' -> invalid "Premature end of expression\n"
+			| c -> skip(); (Symb c)
+
+	and parseParentised () =
+		let e = parseExp () in (
+			match curr() with
+				| ')' -> skip(); e
+				| _ -> invalid "Right-parenthesis expected\n"
+		)
+
+	let parse s =
+		Scanner.start "RegExpSyntax" s;
+		try
+			parseExp ()
+		with Not_found ->
+			Zero
+
+	let rec toStringN n re =
+		match re with
+			| Plus(l, r) ->
+					(if n > 0 then "(" else "") ^
+					toStringN 0 l ^ "+" ^ toStringN 0 r
+					^ (if n > 0 then ")" else "")
+			| Seq(l, r) ->
+					(if n > 1 then "(" else "") ^
+					toStringN 1 l ^ toStringN 1 r
+					^ (if n > 1 then ")" else "")
+			| Star(r) ->
+					toStringN 2 r ^ "*"
+			| Symb(c) -> String.make 1 c
+			| Empty -> "~"
+			| Zero -> "!"
+
+	let toString re =
+		toStringN 0 re
+
+	let show re =
+		Util.println [toString re]
+end
+
+module RegExpSyntaxTests = struct
+	let active = false
+
+	let test0 () =
+		let re = RegExpSyntax.parse "ab+~*" in
+			RegExpSyntax.show re
+
+	let test1 () =
+		let re = RegExpSyntax.parse "~((a+b)*(cd)*)*" in
+			RegExpSyntax.show re
+
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "RegExpSyntaxTests";
+			test0 ();
+			test1 ()
+	)
+end
+(*
+ * CFGSyntax.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Now this module is client of the Scanner module and
+ *                  the erros are registered using the Error module.
+ * jan/2021 (amd) - Module in an independent file.
+ * dec/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: A very simple parser for CFG syntax.
+ *)
+
+module type CFGSyntaxSig =
+sig
+	type rule = { head : char; body : char list; }
+	type rules = rule Set.t
+
+	val parse : string Set.t -> rule Set.t
+	val toStringList : rule Set.t -> string list
+	val (-->) : char -> string -> rule
+	val show : rule Set.t -> unit
+end
+
+module CFGSyntax: CFGSyntaxSig =
+struct
+	type rule = { head : char; body : char list; }
+	type rules = rule Set.t
+
+	open Scanner
+
+	let isWhite c =
+		List.mem c [' '; '\t']
+
+	let rec parseHead () =
+		match curr() with
+			| ' ' -> invalid "Premature end of expression\n"
+			| c -> skip() ; c
+
+	let rec parseNeck () =
+		match curr() with
+			| ' ' -> invalid "Premature end of expression\n"
+			| '-' -> skip();
+					if curr() = '>' then skip()
+					else invalid "Bad neck\n"
+			| _ -> invalid "Bad neck\n"
+
+	let rec parseBody () =
+		match curr() with
+			| ' ' -> [[]]
+			| '|' -> skip(); []::parseBody ()
+			| '~' -> skip(); parseBody ()
+			| c -> skip();
+					match parseBody () with
+						| [] -> invalid "never happens"
+						| x::xs -> (c::x)::xs
+
+	let parseLine line =
+		if String.trim line = "" then
+			Set.empty
+		else (
+			Scanner.start "CFGSyntax" line;
+			try
+				let h = parseHead () in
+				let _ = parseNeck () in
+				let bs = Set.make (parseBody ()) in
+					Set.map (fun b -> {head=h; body=b}) bs
+			with Not_found ->
+				Set.empty
+		)
+
+	let parse rs =
+		Set.flatMap parseLine rs
+
+	let toString1 r =
+		let h = r.head in
+		let b = if r.body = [] then [epsilon] else r.body in
+		let full = [h; ' '; '-'; '>' ; ' '] @ b in
+			String.concat "" (List.map (String.make 1) full)
+
+	let toString rs =
+		let rl = Set.toList rs in
+		String.concat "\n" (List.map toString1 rl)
+
+	let toStringList rs =
+		let rl = Set.toList rs in
+			List.map toString1 rl
+	
+	let (-->) h b : rule =
+		{ head = h; body = Util.str2word b } ;;
+
+	let show rs =
+		Util.println [toString rs]
+end
+
+module CFGSyntaxTests =
+struct
+	let active = false
+
+	let test0 () =
+		let cfg = Set.make [ "S -> aTb | ~"; "T -> aSb" ] in
+		let rules = CFGSyntax.parse cfg in
+			CFGSyntax.show rules
+
+	let test1 () =
+		let cfg = Set.make ["S -> aSb | ~"] in
+		let rules = CFGSyntax.parse cfg in
+			CFGSyntax.show rules
+
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "CFGSyntaxTests";
+			Util.header "test0";
+			test0 ();
+			Util.header "test1";
+			test1 ();
+			Util.header ""
+	)
+end
+(*
+ * Examples.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by João Gonçalves (jg)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * dec/2020 (amd) - Collected the examples in a single module.
+ * sep/2019 (jg) - Initial version, each example in an individual file.
+ *)
+
+(*
+ * Description: A set of good predefined examples.
+ *
+ * TODO: Check if these examples are really good and improve.
+ *)
+
+module type ExamplesSig =
+sig
+	val examples : string list
+	val example : string -> string
+	val jsonExample : string -> JSon.t
+	val see : string -> unit
+end
+
+module Examples : ExamplesSig =
+struct
+	(* Entity definitions *)
+
+	let dfa_1 = {| {
+			kind : "finite automaton",
+			description : "this is an example",
+			name : "dfa_1",
+			alphabet: ["a", "b"],
+			states : ["START", "A", "B", "C"],
+			initialState : "START",
+			transitions : [
+					["START", "a", "A"], ["A", "b", "B"], ["B", "a", "C"], ["C", "b", "B"],
+					["C", "a", "A"]
+				],
+			acceptStates : ["START", "B", "C"]
+		} |}
+
+	let dfa_2 = {| {
+			kind : "finite automaton",
+			description : "this is an example",
+			name : "dfa_2",
+			alphabet: ["0", "1"],
+			states : ["START", "1", "2", "3"],
+			initialState : "START",
+			transitions : [
+				["START", "1", "1"], ["1", "1", "START"], ["1", "0", "2"], ["2", "0", "1"],
+				["2", "1", "3"], ["3", "1", "2"], ["3", "0", "START"], ["START", "0", "3"]
+			],
+			acceptStates : ["1"]
+			} |}
+
+	let dfa_astar = {| {
+			kind : "finite automaton",
+			description : "this is an example",
+			name : "dfa_astar",
+			alphabet: ["a"],
+			states : ["START"],
+			initialState : "START",
+			transitions : [
+				["START", "a", "START"]
+			],
+			acceptStates : ["START"]
+			} |}
+
+	let fa_abc = {| {
+			kind : "finite automaton",
+			description : "this is an example",
+			name : "fa_abc",
+			alphabet : ["a", "b", "c", "d"],
+			states : ["START", "A", "AB", "SUCCESS"],
+			initialState : "START",
+			transitions : [
+					["START","a","A"], ["START","b","START"], ["START","c","START"], ["START","d","START"],
+					["A","a","A"], ["A","b","AB"], ["A","c","START"], ["A","d","START"],
+					["AB","a","A"], ["AB","b","START"], ["AB","c","SUCCESS"], ["AB","d","START"],
+					["SUCCESS","a","SUCCESS"], ["SUCCESS","b","SUCCESS"], ["SUCCESS","c","SUCCESS"], ["SUCCESS","d","SUCCESS"]
+				],
+			acceptStates : ["SUCCESS"]
+		} |}
+
+	let fa_error = {| {
+			kind : "finite automaton",
+			description : "this is an example",
+			name : "fa_error",
+			alphabet : ["a"],
+			states : ["A"],
+			initialState : "START",
+			transitions : [],
+			acceptStates : ["SUCCESS"]
+		} |}
+
+	let nfa_1 = {| {
+			kind : "finite automaton",
+			description : "this is an example",
+			name : "nfa_1",
+			alphabet: ["a", "b"],
+			states : ["START", "A", "B"],
+			initialState : "START",
+			transitions : [
+					["START", "a", "A"], ["A", "b", "B"], ["A", "b", "START"], ["B", "a", "START"]
+				],
+			acceptStates : ["START"]
+			} |}
+
+	let nfa_2 = {| {
+			kind : "finite automaton",
+			description : "this is an example",
+			name : "nfa_2",
+			alphabet : ["a", "b", "c", "d", "e"],
+			states : ["START", "A", "AB", "SUCCESS", "UNREACHABLE", "UNPRODUCTIVE"],
+			initialState : "START",
+			transitions : [
+					["START","a","A"], ["START","b","START"], ["START","c","START"], ["START","d","START"],
+					["A","a","A"], ["A","b","AB"], ["A","c","START"], ["A","d","START"],
+					["AB","a","A"], ["AB","b","START"], ["AB","c","SUCCESS"], ["AB","d","START"],
+					["SUCCESS","a","SUCCESS"], ["SUCCESS","b","SUCCESS"], ["SUCCESS","c","SUCCESS"], ["SUCCESS","d","SUCCESS"], ["A","a","AB"], ["UNREACHABLE", "a", "SUCCESS"],
+					["SUCCESS", "e", "UNPRODUCTIVE"], ["UNPRODUCTIVE", "a", "UNPRODUCTIVE"]
+				],
+			acceptStates : ["SUCCESS"]
+		} |}
+
+	let re_abc = {| {
+			kind : "regular expression",
+			description : "this is an example",
+			name : "re_abc",
+			re : "((a+b)*(cd)*)*"
+		} |}
+
+	let re_complex = {| {
+			kind : "regular expression",
+			description : "this is a complex example",
+			name : "re_complex",
+			re : "(a+(b(c+d)+ea))*f*g"
+		} |}
+
+	let re_convoluted = {| {
+			kind : "regular expression",
+			description : "this is a convoluted example",
+			name : "re_convoluted",
+			re : "((((a+b)*(cd)*)*+(e(f+gh*i)*jk)*+lmn)op+q)"
+		} |}
+
+	let re_simple = {| {
+			kind : "regular expression",
+			description : "this is a simple example",
+			name : "re_simple",
+			re : "a+a*+bc*"
+		} |}
+
+	let re_astar = {| {
+			kind : "regular expression",
+			description : "this is a simple example",
+			name : "re_astar",
+			re : "a*"
+		} |}
+
+	let fe_colors = {| {
+		kind : "finite enumeration",
+		description : "this is an example",
+		name : "fe_colors",
+		words : ["Red", "Yellow", "Blue"]
+	} |}
+
+	let cfg_simple = {| {
+			kind : "context free grammar",
+			description : "this is an example",
+			name : "cfg_simple",
+			alphabet : ["0", "1"],
+			variables : ["S", "P"],
+			initial : "S",
+			rules : [	"S -> 1S0 | P",
+						"P -> 0P1 | ~" ]
+		} |}
+
+	let cfg_balanced = {| {
+			kind : "context free grammar",
+			description : "Language of balanced square bracket parentheses",
+			name : "cfg_balanced",
+			alphabet : ["[", "]"],
+			variables : ["S"],
+			initial : "S",
+			rules : [	"S -> [S] | ~"]
+		} |}
+
+	let exer_balanced = {| {
+			kind : "exercise",
+			description : "Language of balanced square bracket parentheses",
+			name : "exer_balanced",
+			problem : "CFG than generated the language of balanced parentheses",
+			inside : ["","[]","[[]]","[[[]]]"],
+			outside : ["][","[][]","[[]]]"],
+			properties : ["true"]
+		} |}
+
+	let exer_astar = {| {
+			kind : "exercise",
+			description : "Exercise astar",
+			name : "exer_astar",
+			problem : "Convert the regular expression a* to finite automaton.",
+			inside : ["","a","aa","aaa","aaaaaaa"],
+			outside : ["d","b","ava"],
+			properties : ["true"]
+		} |}
+
+	let exer_abcd = {| {
+			kind : "exercise",
+			description : "this is an example",
+			name : "exer_abcd",
+			problem : "Convert the regular expression (a+b)*(c+d) to finite automaton.",
+			inside : ["abc","c","ab","b","abac"],
+			outside : ["","aba","bab","abba","baab","abcd"],
+			properties : ["qqq"]
+		} |}
+
+	let exer_ab = {| {
+			kind : "exercise",
+			description : "this is an example",
+			name : "exer_ab",
+			problem : "Convert the regular expression ab*+ba* to finite automaton.",
+			inside : ["a","ab","abb","abbbbbbbb","b","ba","baa","baaaaaa"],
+			outside : ["","aba","bab","abba","baab","c"],
+			properties : ["qqq"]
+		} |}
+
+	let exer_re2fa = {| {
+			kind : "exercise",
+			description : "this is an example",
+			name : "exer_re2fa",
+			problem : "Converta o autómato finito com alfabeto: [x, y, z], estados: [S, T, V], estado inicial: S, transições [[S, x, S], [S, y, T], [S, z, V], [T, x, T], [T, z, T], [T, y, V], [V, x, T]], e estados finais: [V] em expressão regular.",
+			inside : ["z", "xz", "yy", "yzy", "xyy", "zxxy"],
+			outside : ["x","y","xy", "xyz", "yyx", "xzxz", "xyxz"],
+			properties : ["qqq"]
+		} |}
+
+	let exer_readwrite = {| {
+			kind : "exercise",
+			description : "this is an example",
+			name : "exer_readwrite",
+			problem : "open,close,read,write",
+			inside : ["","orc","owc","orwc","owwrwrrc","ocorwc"],
+			outside : ["or","oo","o","w","r","c","orw","owrrww","corwc"],
+			properties : ["qqq"]
+		} |}
+
+
+
+	(* Examples table *)
+
+	let oflatExamplesTable = [
+		("dfa_1", dfa_1);
+		("dfa_2", dfa_2);
+		("dfa_astar", dfa_astar);
+		("fa_abc", fa_abc);
+		("nfa_1", nfa_1);
+		("nfa_2", nfa_2);
+
+		("re_abc", re_abc);
+		("re_complex", re_complex);
+		("re_convoluted", re_convoluted);
+		("re_simple", re_simple);
+		("re_astar", re_astar);
+
+		("fe_colors", fe_colors);
+
+		("cfg_simple", cfg_simple);
+		("cfg_balanced", cfg_balanced);
+
+
+		("exer_balanced", exer_balanced);
+		("exer_astar", exer_astar);
+		("exer_abcd", exer_abcd);
+		("exer_ab", exer_ab);
+		("exer_re2fa", exer_re2fa);
+		("exer_readwrite", exer_readwrite)
+	]
+
+	let examples =
+		List.map fst oflatExamplesTable
+
+	let example name =
+		List.assoc name oflatExamplesTable
+
+	let jsonExample name =
+		let j = JSon.parse (example name) in
+			if j = JSon.JNull then
+				Error.show "example" name;
+			j
+
+	let see name =
+		Util.println [example name]
+
+	let validate () =
+		List.iter (fun n -> ignore (jsonExample n)) examples
+
+	let _ =
+		if false then
+			validate ()
+
+end
+(*
+ * Entity.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Improved error handling.
+ * may/2021 (amd) - Added support for an extern representation.
+ * may/2021 (amd) - Centralized the handling of kind/description/name.
+ * feb/2021 (amd) - Added the alternative Predef.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlat.ml".
+ *)
+
+(*
+ * Description: An entity is a named instance of a concept. As now, the entities
+ * are the exercises and the FLAT models. The type "alternatives" is to allow
+ * the constructor to be used with several kind of parameter forms.
+ *)
+
+module Arg =
+struct	
+	type ('r, 'x) alternatives =
+		| JSon of JSon.t
+		| Text of string
+		| File of string
+		| Predef of string
+		| Representation of 'r
+		| RepresentationX of 'x
+
+	let fromAlternatives alt =
+		match alt with
+			| JSon j -> j
+			| Text str -> JSon.parse str
+			| File str -> JSon.fromFile str
+			| Predef str -> JSon.parse (Examples.example str)
+			| _ -> JSon.JNull
+end
+
+module Entity =
+struct
+
+	type t = {
+		kind : string;
+		description : string;
+		name : string
+	}
+
+	let dummyId (k: string): t = {
+		kind = k;
+		description = "_";
+		name = "_"
+	}
+
+	let fromJSon (j: JSon.t) (expectedKind: string): t =
+		let open JSon in
+		if j = JNull then
+			dummyId expectedKind
+		else {
+			kind = fieldString j "kind";
+			description = fieldString j "description";
+			name = fieldString j "name"
+		}
+		
+	let toJSon (rep: t): JSon.t =
+		let open JSon in
+		JAssoc [
+			("kind", JString rep.kind);
+			("description", JString rep.description);
+			("name", JString rep.name)
+		]
+
+	class virtual entity (arg: ('r,'x) Arg.alternatives) (expectedKind: string) =
+		object(self)
+		
+			val id: t =
+				Error.start ();
+				match arg with
+				| Arg.Representation r -> dummyId expectedKind
+				| Arg.RepresentationX r -> dummyId expectedKind
+				| _ -> fromJSon (Arg.fromAlternatives arg) 	expectedKind
+
+			val errors = ref []
+
+			method id: t =
+				id
+
+			method errors : string list =
+				!errors
+			
+			method virtual validate: unit
+			
+			method toJSon =
+				toJSon id
+			
+			method handleErrors = (
+				if id.kind <> expectedKind then
+					Error.error id.kind "Wrong kind" ();
+				self#validate;
+				errors := Error.get ();
+				Error.show expectedKind id.name
+			)
+			
+			method moduleName =
+				"Entity"
+	end
+end
+
+module EntityTests : sig end =
+struct
+	let active = false
+
+	let test0 () =
+		()
+
+	let runAll =
+		if Util.testing(active) then
+			Util.header "EntityTests";
+			test0 ()
+end
+
+(*
+ * Exercise.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Improved error handling.
+ * mar/2021 (amd) - Added semantic constrains (properties) to the exercises.
+ * jan/2021 (amd) - Module in an independent file.
+ * set/2019 (amd) - Initial version, inside the big file "OCamlFlat.ml"
+ *)
+
+(*
+ * Description: Support to pedagogical exercises. The solutions are validated
+ * using unit tests.
+ *)
+
+module type ExerciseSig =
+sig
+	type t = {
+		problem : string;
+		inside : words;
+		outside : words;
+		properties : properties
+	}
+	
+	class exercise :
+		(t,t) Arg.alternatives ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon : JSon.t
+				method representation : t
+				method validate : unit
+				
+				method tracing : unit
+				
+				method moduleName : string
+			end
+end
+
+module Exercise : ExerciseSig =
+struct
+
+	type t = {
+		problem : string;
+		inside : words;
+		outside : words;
+		properties : string set
+	}
+	
+	let fromJSon j =
+		if j = JSon.JNull || not (JSon.hasField j "kind") then {
+			problem = "_";
+			inside = Set.empty;
+			outside = Set.empty;
+			properties = Set.empty
+		}
+		else {
+			problem = JSon.fieldString j "problem";
+			inside = Set.map Util.str2word (JSon.fieldStringSet j "inside");
+			outside = Set.map Util.str2word (JSon.fieldStringSet j "outside");
+			properties = JSon.fieldStringSet j "properties"
+		}
+	
+	let toJSon (rep: t): JSon.t =
+		let open JSon in
+		JAssoc [
+			("problem", JString rep.problem );
+			("inside", JList (List.map
+							(fun w -> JString (Util.word2str w))
+							(Set.toList rep.inside)));
+			("outside", JList (List.map
+							(fun w -> JString (Util.word2str w))
+							(Set.toList rep.outside)));
+			("properties", JList (List.map
+							(fun w -> JString w)
+							(Set.toList rep.properties)))
+		]
+
+	class exercise (arg: (t,t) Arg.alternatives ) =
+		object(self) inherit Entity.entity arg "exercise" as super
+
+			val representation: t =
+				match arg with
+					| Arg.Representation r -> r
+					| Arg.RepresentationX r -> r
+					| _ -> fromJSon (Arg.fromAlternatives arg)
+
+			initializer self#handleErrors	(* placement is crucial - after representation *)
+
+			method representation =
+				representation
+
+			method validate = ()
+			
+			method toJSon: JSon.t =
+				JSon.append (super#toJSon) (toJSon representation)
+
+			method tracing = ()
+			
+			method moduleName =
+				"Exercice"
+	end
+end
+
+module ExerciseTests : sig end =
+struct
+	let active = false
+
+	let test0 () =
+		let e = new Exercise.exercise (Arg.Predef "exer_astar") in
+		let je = e#toJSon in
+			JSon.show je
+
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "ExercicesTests";
+			test0 ()
+		)
+end
+
+
+(*
+ * Model.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Improved Learn-OCaml support.
+ * mar/2021 (amd) - Added support for semantic constrains (properties) in
+ *                  the exercises, in this class and in all its subclasses.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlat.ml".
+ *)
+
+(*
+ * Description: Abstract FLAT model.
+ *
+ * TODO: Probably add a new method "canonical" to generate a
+ * normalized/simplified version of the FLAT model.
+ *)
+
+module type ModelSig =
+sig
+	class virtual model :
+		('r,'x) Arg.alternatives -> string ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon: JSon.t
+				method virtual validate : unit
+
+				method virtual accept : word -> bool
+				method virtual generate : int -> words
+				method virtual tracing : unit
+				
+				method checkProperty : string -> bool
+				method checkExercise : Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+
+			(* Learn-OCaml support *)
+				method virtual moduleName : string
+				method virtual xTypeName : string
+				method virtual xTypeDeclString : string
+				method virtual toDisplayString : string -> string
+				method virtual example : JSon.t
+			end
+end
+
+module Model : ModelSig
+ =
+struct
+open Exercise
+
+	class virtual model (arg: ('r,'x) Arg.alternatives) (expectedKind: string) =
+		object(self) inherit Entity.entity arg expectedKind
+		
+			method virtual validate: unit
+			method virtual accept: word -> bool
+			method virtual generate: int -> words
+			method virtual tracing: unit
+			
+			method checkProperty (prop: string) =
+				match prop with
+					| "fail" | "false" -> false
+					| "true" -> true
+					| _ ->
+						let mesg = "checkProperty: unknown property ("
+										^ prop ^ ")" in
+							failwith mesg
+			
+			method checkExercise (exercise: exercise) =
+				let rep = exercise#representation in
+					   Set.for_all self#accept rep.inside
+					&& Set.for_all (fun w -> not (self#accept w)) rep.outside
+					&& Set.for_all self#checkProperty rep.properties
+						
+			method checkExerciseFailures (exercise: exercise) =
+				let rep = exercise#representation in
+				(
+					Set.filter (fun w -> not (self#accept w)) rep.inside,
+					Set.filter self#accept rep.outside,
+					Set.filter (fun w -> not (self#checkProperty w)) rep.properties
+				)
+
+		(* Learn-OCaml support *)
+			method virtual moduleName: string
+			method virtual xTypeName: string
+			method virtual xTypeDeclString : string
+			method virtual toDisplayString: string -> string
+			method virtual example : JSon.t
+	end
+
+end
+(*
+ * FiniteAutomaton.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by João Gonçalves (jg)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
+ * jun/2021 (amd) - Added checks for epsilon ('~') in the #validate method.
+ * may/2021 (amd) - Added support for an extern representation.
+ * jan/2021 (amd) - Module in an independent file and some cleanup.
+ * dec/2019 (jg) - Main functionalities.
+ * jun/2019 (amd) - Initial skeleton, inside the big file "OCamlFlat.ml".
+ *)
+
+(*
+ * Description: Finite automata functionality.
+ *
+ * TODO: More cleanup.
+ *)
+ 
+
+module type FiniteAutomatonSig = sig
+
+	type transition = state * symbol * state
+	type transitions = transition set
+	type tx = {
+		alphabet : symbol list;
+		states : state list;
+		initialState : state;
+		transitions : transition list;
+		acceptStates : state list
+	}
+	type t = {
+		alphabet : symbols;
+		states : states;
+		initialState : state;
+		transitions : transitions;
+		acceptStates : states
+	}
+	val modelDesignation : string
+	class model :
+		(t,tx) Arg.alternatives ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon: JSon.t
+				method representation : t
+				method representationx : tx
+				method validate : unit
+
+				method tracing : unit
+
+				method acceptBreadthFirst: word -> bool
+				method accept : word -> bool
+				method acceptWithTracing : word -> unit
+				method generate : int -> words
+				method generateUntil : int -> words
+				method reachable : state -> states
+				method productive : states
+				method getUsefulStates : states
+				method getUselessStates : states
+				method cleanUselessStates: model
+				method areAllStatesUseful: bool
+
+				method toDeterministic : model
+				method isDeterministic : bool
+				method equivalencePartition: states set
+				method minimize : model
+				method isMinimized : bool
+
+				method checkProperty : string -> bool
+				method checkExercise : Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+
+			(* Learn-OCaml support *)
+				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
+				method toDisplayString : string -> string
+				method example : JSon.t
+			end
+end
+
+module FiniteAutomaton : FiniteAutomatonSig =
+struct
+
+	type transition =
+		  state		(* state *)
+		* symbol	(* consumed input symbol *)
+		* state		(* next state *)
+
+	type transitions = transition set
+
+	type tx = {
+		alphabet : symbol list;
+		states : state list;
+		initialState : state;
+		transitions : transition list;
+		acceptStates : state list
+	}
+
+	type t = {
+		alphabet: symbols;			(* Alphabet *)
+		states: states;				(* States *)
+		initialState: state;		(* Initial state *)
+		transitions: transitions;	(* Transition relation *)
+		acceptStates: states		(* Accept states *)
+	}
+	
+	let modelDesignation = "finite automaton"
+
+	let internalize (fa: tx): t = {
+		alphabet = Set.make fa.alphabet;
+		states = Set.make fa.states;
+		initialState = fa.initialState;
+		transitions = Set.make fa.transitions;
+		acceptStates = Set.make fa.acceptStates
+	}
+
+	let externalize (fa: t): tx = {
+		alphabet = Set.toList fa.alphabet;
+		states = Set.toList fa.states;
+		initialState = fa.initialState;
+		transitions = Set.toList fa.transitions;
+		acceptStates = Set.toList fa.acceptStates
+	}
+
+	let fromJSon (j: JSon.t): t =
+		if j = JSon.JNull || not (JSon.hasField j "kind") then {
+			alphabet = Set.empty;
+			states = Set.make ["_"];
+			initialState = "_";
+			transitions = Set.empty;
+			acceptStates = Set.empty
+		}
+		else {
+			alphabet = JSon.fieldCharSet j "alphabet";
+			states = JSon.fieldStringSet j "states";
+			initialState = JSon.fieldString j "initialState";
+			transitions = JSon.fieldTriplesSet j "transitions";
+			acceptStates = JSon.fieldStringSet j "acceptStates"
+		}
+
+	let toJSon (rep: t): JSon.t =
+		let open JSon in
+		JAssoc [
+			("alphabet", JList (List.map (fun c -> JString (Util.ch2str c)) (Set.toList rep.alphabet)));
+			("states", JList (List.map (fun s -> JString s) (Set.toList rep.states)));
+			("initialState", JString rep.initialState);
+			("transitions", JList (List.map (fun (a,b,c) ->
+				JList [JString a; JString (Util.ch2str b); JString c]) (Set.toList rep.transitions)));
+			("acceptStates", JList (List.map (fun s -> JString s) (Set.toList rep.acceptStates)))
+		]
+
+	(*------Auxiliary functions---------*)
+
+	(* get starting state, symbol, and/or end state of all transitions in set *)
+	let transitionGet1 trns = Set.map ( fun (a,_,_) -> a ) trns
+	let transitionGet2 trns = Set.map ( fun (_,b,_) -> b ) trns
+	let transitionGet3 trns = Set.map ( fun (_,_,c) -> c ) trns
+	let transitionGet23 trns = Set.map (fun (_,b,c) -> (b,c)) trns
+
+	(* fuse all states into a new state *)
+	let fuseStates sts = String.concat "_" sts
+
+
+	(* checks if set ts has at least one transition from state st through symbol sy *)
+	let hasTrans st sy ts = Set.exists (fun (x,y,_) -> x = st && y = sy) ts
+
+	(* returns the set of state st and all its states reachable by an epsilon transition *)
+	let nextEpsilon1 st ts =
+		let trns = Set.filter (fun (a,b,c) -> st = a && b = epsilon) ts in
+		let nextStates = transitionGet3 trns in
+			Set.add st nextStates
+
+	(* returns the set of states sts and all states reachable from sts through epsilon transitions *)
+	let rec closeEmpty sts t =
+		let ns = Set.flatMap (fun st -> nextEpsilon1 st t) sts in
+			if (Set.subset ns sts) then ns else closeEmpty (Set.union sts ns) t
+
+	(* returns states reachable from st through symbol sy *)
+	let nextStates st sy t =
+		let n = Set.filter (fun (a,b,c) -> st = a && sy = b) t in
+			transitionGet3 n
+
+	let displayHeader (name: string) (xTypeName: string) =
+		if name = "" then
+			""
+		else
+			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
+	
+	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
+		Printf.sprintf {zzz|
+		%s{
+			alphabet = %s;
+			states = %s;
+			initialState = %s;
+			transitions = %s;
+			acceptStates = %s
+		}
+		|zzz}
+			(displayHeader name xTypeName)
+			(Util.charList2DisplayString repx.alphabet)
+			(Util.stringList2DisplayString repx.states)
+			(Util.string2DisplayString repx.initialState)
+			(Util.transitions2DisplayString repx.transitions)
+			(Util.stringList2DisplayString repx.acceptStates)
+	
+	class model (arg: (t,tx) Arg.alternatives) =
+		object(self) inherit Model.model arg modelDesignation as super
+		
+			val representation: t =
+				match arg with
+				| Arg.Representation r -> r
+				| Arg.RepresentationX r -> internalize r
+				| _ -> fromJSon (Arg.fromAlternatives arg)
+					
+			initializer self#handleErrors	(* placement is crucial - after representation *)
+
+			method representation: t =
+				representation
+
+			method representationx: tx =
+				externalize representation
+
+			method toJSon: JSon.t =
+				JSon.append (super#toJSon) (toJSon representation)
+
+			(**
+			* This method verifies if the automaton is valid.
+			* An automaton is considered valid if its initial and acceptance states belong to the set of all its states
+			* and if all its transitions have states and symbols belonging to the set of all its states and its alphabet respectively.
+			*
+			* Desc: If the automaton is invalid, the cause could derive from any combination of the following
+			* three options: either the initial state, one of the acceptance states, or one of the transitions does not follow the
+			* previously discussed predicate. This method will print to the console stating which combination of these options caused
+			* the automaton to be invalid
+			*)
+			method validate: unit = (
+
+				(* the alphabet must not contain " " *)
+				let validAlphabet = not (Set.belongs epsilon representation.alphabet) in
+
+				(* does initial state belong to the set of all states *)
+				let validInitSt = Set.belongs representation.initialState representation.states in
+
+				(* are all accepted states members of all states *)
+				let validAccSts = Set.subset representation.acceptStates representation.states in
+
+				let fromSt = transitionGet1 representation.transitions in
+				let sy = transitionGet2 representation.transitions in
+				let toSt = transitionGet3 representation.transitions in
+				let alpha = Set.add epsilon representation.alphabet in
+
+				(* do all transitions have states belonging to all states and symbols belonging to the alphabet *)
+				let validTrns = (Set.subset fromSt representation.states) &&
+					(Set.subset sy alpha) && (Set.subset toSt representation.states) in
+
+				if not validAlphabet then
+					Error.error self#id.Entity.name
+						"The alphabet contains epsilon '~', and it should not" ()
+				;
+
+				if not validInitSt then
+					Error.error self#id.Entity.name
+						"The initial state does not belong to the set of all states" ()
+				;
+
+				if not validAccSts then
+					Error.error self#id.Entity.name
+						"Some accept states do not belong to the set of all states" ()
+				;
+
+				if not validTrns then
+					Error.error self#id.Entity.name
+						"Some transitions are invalid" ()
+				)
+
+			method tracing : unit = ()
+
+
+
+			(**
+			* This method verifies if the given word is accepted by the automaton
+			*
+			* @param w:word -> word to be tested for acceptance
+			*
+			* @returns bool -> true if w is accepted and false otherwise
+			*
+			* Desc: Checks if the automaton accepts word w using configurations (that is, pairs formed by a state and
+			* a remaining word) and a breadth-first approach as to deal with potential non-termination
+			*)
+			method acceptBreadthFirst(w: word): bool = false
+			(*
+				let rec acc cf t sta =
+					match cf with
+						[] -> false
+						|(st,[])::ls ->
+							let accepts = (Set.inter (closeEmpty (Set.make [st]) t) sta) <> Set.empty in
+								accepts || acc ls t sta
+						|(st,x::xs)::ls ->
+							let n = nextStates st x t in
+							let cfn = Set.map (fun c -> (c,xs)) n in
+							let n2 = nextStates st epsilon t in
+							let cfn2 = Set.map (fun c -> (c,x::xs)) n2 in
+								acc (Set.flatten (Set.make [ls;cfn;cfn2])) t sta in
+				acc (Set.make [(representation.initialState,w)]) representation.transitions representation.acceptStates
+			*)
+
+			(**
+			* This method verifies if the given word is accepted by the automaton
+			*
+			* @param w:word -> word to be accepted
+			*
+			* @returns bool -> true if w is accepted and false otherwise
+			*
+			* Desc: Checks if the automaton accepts word w using functions over sets of states
+			*)
+			method accept (w: word): bool =
+
+				let transition sts sy t =
+					let nsts = Set.flatMap (fun st -> nextStates st sy t) sts in
+						Set.union nsts (closeEmpty nsts t) in
+
+				let rec acceptX sts w t =
+					match w with
+						[] -> (Set.inter sts representation.acceptStates) <> Set.empty
+						|x::xs -> let nextSts = transition sts x t in
+							nextSts <> Set.empty && acceptX nextSts xs t in
+
+				let i = closeEmpty (Set.make [representation.initialState]) representation.transitions in
+					acceptX i w representation.transitions
+
+
+
+			method acceptWithTracing (w:word): unit =
+
+				let transition sts sy t =
+					let nsts = Set.flatMap (fun st -> nextStates st sy t) sts in
+						Set.union nsts (closeEmpty nsts t) in
+
+				let rec acceptX sts w t =
+					match w with
+						[] -> [(w,sts)]
+						|x::xs -> let nextSts = transition sts x t in
+									let res = acceptX nextSts xs t in
+										(w,sts)::res
+				in
+
+				let i = closeEmpty (Set.make [representation.initialState]) representation.transitions in
+
+				let res = acceptX i w representation.transitions in
+
+				let printRes w sts =
+					Util.print ["('"; Util.word2str w; "',["];
+					Set.iter (fun st -> Util.print [st; ";"]) sts;
+					Util.print ["])"];
+
+				in
+
+				List.iter (fun (w,sts) -> printRes w sts; Util.print [";"]) res; Util.println []
+
+
+
+
+			(**
+			* This method generates all words of the given size which are accepted by the automaton
+			*
+			* Precondition -> length >= 0
+			*
+			* @param length:int -> size of all words to be generated
+			*
+			* @returns words -> the set of all words with size length
+			*)
+			method generate (length: int): words =
+
+				(* adds symbol to the left of all words *)
+				let addSyToRWords symb ws = Set.map (fun l -> symb::l) ws in
+
+				let hasAcceptState sts accSts = Set.exists (fun st -> Set.belongs st accSts) sts in
+				let nxtNonEmptyTrns st ts = Set.filter (fun (a,b,_) -> a = st && b <> epsilon) ts in
+
+				let rec gen n state transitions accSts =
+
+					let clsEmpty = (closeEmpty (Set.make [state]) transitions) in
+					if n = 0 then
+						if hasAcceptState clsEmpty accSts then Set.make [[]] else Set.empty
+
+					else
+						let trnsSet = Set.flatMap (fun st -> nxtNonEmptyTrns st transitions ) clsEmpty in
+
+						let rwords st1 l1 = gen (l1-1) st1 transitions accSts in
+						let genX sy st l = addSyToRWords sy (rwords st l) in
+
+								Set.flatMap (fun (_,sy,st) -> genX sy st n) trnsSet
+				in
+				gen length representation.initialState representation.transitions representation.acceptStates
+
+
+			(**
+			* This method generates all words up to a given size which are accepted by the automaton
+			*
+			* Precondition -> length >= 0
+			*
+			* @param length:int -> maximum size of all words to be generated
+			*
+			* @returns words -> the set of all words with size length or less
+			*)
+			method generateUntil (length: int): words =
+
+				(* adds symbol to the left of all words *)
+				let addSyToRWords symb ws = Set.map (fun l -> symb::l) ws in
+
+				let hasAcceptState sts accSts = Set.exists (fun st -> Set.belongs st accSts) sts in
+				let nxtNonEmptyTrns st ts = Set.filter (fun (a,b,_) -> a = st && b <> epsilon) ts in
+
+				let rec gen n state transitions accSts =
+
+					let clsEmpty = (closeEmpty (Set.make [state]) transitions) in
+					if n = 0 then
+						if hasAcceptState clsEmpty accSts then Set.make [[]] else Set.empty
+
+					else
+						let trnsSet = Set.flatMap (fun st -> nxtNonEmptyTrns st transitions ) clsEmpty in
+						let genX sy st l = addSyToRWords sy (gen (l-1) st transitions accSts) in
+						let lenOneOrMore = Set.flatMap (fun (_,sy,st) -> genX sy st n) trnsSet in
+						let lenZero = if hasAcceptState clsEmpty accSts then Set.make [[]] else Set.empty in
+							Set.union lenOneOrMore lenZero
+				in
+				gen length representation.initialState representation.transitions representation.acceptStates
+
+
+			(**
+			* This method generates all states that are reachable from the given state. A state is reachable from s if there
+			* exists a word that starting on s will lead to that state
+			*
+			* @param s:state -> the given state
+			*
+			* @returns states -> the set of all states reachable from s.
+			*)
+			method reachable (s:state): states =
+
+				let neighbourSts st t = transitionGet3 (Set.filter (fun (a,_,_) -> a = st) t) in
+				let nextStates sts t = Set.flatMap (fun st -> neighbourSts st t) sts in
+				let remain s t = Set.filter (fun (a,_,_) -> not (Set.belongs a s)) t in
+
+				let rec reach visited s t = if visited = s then Set.empty else Set.union s ( reach s (nextStates s t) (remain s t) ) in
+					reach Set.empty (Set.make [s]) representation.transitions
+
+
+
+			(**
+			* This method generates all productive states. A state is productive if there exists a word that will lead said state
+			* to an acceptance state
+			*
+			* @returns states -> the set of all productive states
+			*
+			* Desc: For each state of the automaton, this method applies the reachable method and checks if any of the resulting
+			* states is an acceptance state, and if it is then that state will belong to the resulting set of productive states
+			*)
+			method productive: states =
+
+				let reachsAccSt st = Set.exists (fun s -> Set.belongs s representation.acceptStates ) (self#reachable st) in
+					Set.filter (fun st -> reachsAccSt st) representation.states
+
+			(**
+			* This method generates the set of all useful states
+			*
+			* @returns states -> the set of all useful states
+			*)
+			method getUsefulStates: states =
+				Set.inter self#productive (self#reachable representation.initialState)
+
+
+			(**
+			* This method generates the set of all non useful states
+			*
+			* @returns states -> the set of all non useful states
+			*)
+			method getUselessStates: states =
+				Set.diff representation.states self#getUsefulStates
+
+
+			(**
+			* This method creates the equivalent automaton where all states are useful
+			*
+			* @returns FiniteAutomaton.model -> the new equivalent automaton where all states are useful
+			*
+			* Desc: The new automaton is created by eliminating from the original automaton all its non useful states, all transitions
+			* that have a non useful state, and all symbols of the alphabet that only appear in said transitions
+			*)
+			method cleanUselessStates: model =
+
+				let usfSts = self#getUsefulStates in
+				let usfTrs = Set.filter (fun (a,_,c) -> Set.belongs a usfSts &&
+														Set.belongs c usfSts)
+								representation.transitions in
+
+				let alf = transitionGet2 usfTrs in
+				let usfAlf = Set.diff alf (Set.make [epsilon]) in
+				let newAccSts = Set.inter representation.acceptStates usfSts in
+				let usfSts = Set.add representation.initialState usfSts in
+
+				new model (Arg.Representation {
+								alphabet = usfAlf;
+								states = usfSts;
+								initialState = representation.initialState;
+								transitions = usfTrs;
+								acceptStates = newAccSts
+						} )
+
+
+			(**
+			* This method verifies if all the automaton's states are useful
+			*
+			* @returns bool -> true if all states of the automaton are useful, false otherwise
+			*)
+			method areAllStatesUseful: bool =
+
+				let usfSts = self#getUsefulStates in
+					Set.size representation.states = Set.size usfSts
+
+
+			(**
+			* This method converts the non-deterministic automaton into its deterministic equivalent
+			*
+			* @returns FiniteAutomaton.model -> the new deterministic automaton
+			*
+			* Desc: If the automaton to determinize is already deterministic,
+			* the resulting automaton will be equal to the original
+			*)
+			method toDeterministic: model =
+
+				let move sts sy ts = Set.flatMap (fun st -> nextStates st sy ts ) sts in
+
+				(* generates the set of states reachable from the given state set though the given symbol *)
+				let newR oneR sy ts =
+					let nxtSts = move oneR sy ts in
+					let clsempty = closeEmpty nxtSts ts in
+					Set.union nxtSts clsempty in
+
+				(* creates all transitions (given state set, a given symbol, states reachable from set through given symbol) *)
+				let rToTs r =
+					let nxtTrans = Set.map (fun sy -> (r,sy,newR r sy representation.transitions)) representation.alphabet in
+						Set.filter (fun (_,_,z) -> not (z = Set.empty)) nxtTrans in
+
+				(* applies previous function to all state sets until no new set is generated *)
+				let rec rsToTs stsD rD trnsD alph =
+					let nxtTs = Set.flatMap (fun stSet -> rToTs stSet ) rD in
+					let nxtRs = Set.map (fun (_,_,z) -> z) nxtTs in
+					let newRs = Set.filter (fun r -> not (Set.belongs r stsD)) nxtRs in
+					if newRs = Set.empty then (Set.union trnsD nxtTs) else
+						rsToTs (Set.union newRs stsD) newRs (Set.union trnsD nxtTs) alph in
+
+
+				let r1 = closeEmpty (Set.make [representation.initialState]) representation.transitions in
+
+				(* all transitions of the new deterministic automaton *)
+				let trnsD = rsToTs (Set.make [r1]) (Set.make [r1]) Set.empty representation.alphabet in
+
+				let tds = Set.map (fun (a,b,c) -> (fuseStates (Set.toList a), b, fuseStates (Set.toList c))) trnsD in
+
+				let newInitialState = fuseStates (Set.toList r1) in
+
+				let stSet1 = Set.map (fun (a,_,_) -> a) trnsD in
+				let stSet2 = Set.map (fun (_,_,c) -> c) trnsD in
+				let stSet = Set.union stSet1 stSet2 in
+
+				let isAccepState st = Set.belongs st representation.acceptStates in
+				let hasAnAccepSt set = Set.exists (fun st -> isAccepState st ) set in
+				let newAccStsSet = Set.filter (fun set -> hasAnAccepSt set) stSet in
+
+				let newAllSts = Set.map (fun set -> fuseStates (Set.toList set)) stSet in
+				let newAccSts = Set.map (fun set -> fuseStates (Set.toList set)) newAccStsSet in
+
+
+				new model (Arg.Representation {
+								alphabet = representation.alphabet;
+								states = newAllSts;
+								initialState = newInitialState;
+								transitions = tds;
+								acceptStates = newAccSts
+						} )
+
+			(**
+			* This method verifies if the automaton is deterministic
+			*
+			* @returns bool -> true if automaton is deterministic, false otherwise
+			*
+			* Desc: For each state s, this method checks if there exists 2 or more transitions with the same symbol from any
+			* state belonging to closeempty of s, independently of the state which said transitions will lead to.
+			* If there is no state for which this property is true, then the automaton is deterministic
+			*)
+			method isDeterministic: bool =
+
+				let trnsFromSt st ts = Set.filter (fun (st1,sy,_) -> st1 = st && sy <> epsilon) ts in
+
+				let isStDeter st ts =
+					let allSts = closeEmpty (Set.make [st]) ts in
+					let allTs = Set.flatMap (fun st -> trnsFromSt st ts) allSts in
+					let sys = transitionGet2 allTs in
+						Set.size allTs = Set.size sys in
+
+				let hasNondeterSt = Set.exists (fun st -> not (isStDeter st representation.transitions) )
+										representation.states in
+					not hasNondeterSt
+
+
+
+			(* partition states by equivalence *)
+			method equivalencePartition: states set =
+
+				let fa = self#toDeterministic in
+
+				let fa2 = fa#cleanUselessStates in
+
+
+				let rep = fa2#representation in
+
+				let (inF, notF) = Set.partition (fun x -> Set.belongs x rep.acceptStates) rep.states in
+				let distI1 = Set.combinations inF notF in
+
+				let hasTransMulti sts sy ts = Set.partition (fun st -> hasTrans st sy ts) sts in
+				let distI2 = Set.flatMap (fun sy -> Util.distrib2 Set.combinations
+													(hasTransMulti rep.states sy rep.transitions))
+								rep.alphabet in
+
+
+				let distI = Set.union distI1 distI2 in
+
+				let stsXSts = Set.combinations rep.states rep.states in
+
+				(* generates all pairs of states that can reach the pair (st1,st2) through a transition with symbol sy *)
+				let reachingSts st1 st2 sy p =
+					let t1 = Set.filter (fun (_,y,z) -> z = st1 && y = sy) rep.transitions in
+					let t2 = Set.filter (fun (_,y,z) -> z = st2 && y = sy) rep.transitions in
+					let s1 = transitionGet1 t1 in
+					let s2 = transitionGet1 t2 in
+						Set.diff (Set.combinations s1 s2) p in
+
+				let findAR p q = Set.flatMap (fun (a,b) -> Set.flatMap (fun sy -> reachingSts a b sy p) rep.alphabet) q in
+
+				let distA = findAR distI distI in
+
+				let rec aped p q = if (q = Set.empty || (Set.union p q) = stsXSts) then Set.union p q
+					else aped (Set.union p q) (findAR (Set.union p q) q ) in
+
+				let dist = aped distI distA in
+
+
+				(* given for example states a b c d generates (a,a) (a,b) (a,c) (a,d) (b,b) (b,c) (b,d) (c,c) (c,d) (d,d) *)
+				let rec halfCombs sts =
+					match sts with
+						[] -> Set.empty
+						|x::xs -> Set.union (Set.combinations (Set.make [x]) (Set.make sts)) (halfCombs xs) in
+
+				let halfTriang = halfCombs (Set.toList rep.states) in
+
+				(* given set of equivalent states dicti, substitutes state st for its leftmost equivalent state according to dicti *)
+				let rec translate st dicti =
+					match dicti with
+						[] -> st
+						|(eq1,eq2)::xs -> if eq2 = st then eq1 else translate st xs in
+
+				(* the set of equivalent state pairs are those not present in the set of distinct state pairs *)
+				let equiv = Set.filter ( fun (a,b) -> not (Set.belongs (a,b) dist) &&
+														not (Set.belongs (b,a) dist) ) halfTriang in
+
+				let equivList = Set.toList equiv in
+				let hasAny st1 st2 sta stb = (translate st1 equivList) = sta || (translate st2 equivList) = sta
+											|| (translate st1 equivList) = stb || (translate st2 equivList) = stb in
+
+
+				let rec agroup eq =
+					match eq with
+						| [] -> Set.empty
+						| (a,b)::ls ->
+							let (part1,part2) = Set.partition (fun (x,y) -> hasAny x y a b) (Set.make eq) in
+							let gRemain = Set.flatMap (fun (c,d) -> Set.make [c;d]) part1 in
+								Set.add (Set.union (Set.make [a;b]) gRemain) (agroup (Set.toList part2))
+				in
+
+				agroup equivList
+
+
+
+
+			(**
+			* This method minimizes the automaton
+			*
+			* @returns FiniteAutomaton.model -> the new minimal equivalent automaton
+			*
+			* Desc: The given automaton is minimized according to the process described in lecture a15.
+			*)
+			method minimize: model =
+
+				let fa = self#toDeterministic in
+
+				let fa2 = fa#cleanUselessStates in
+
+
+				let rep = fa2#representation in
+
+				let (inF, notF) = Set.partition (fun x -> Set.belongs x rep.acceptStates) rep.states in
+				let distI1 = Set.combinations inF notF in
+
+				let hasTransMulti sts sy ts = Set.partition (fun st -> hasTrans st sy ts) sts in
+				let distI2 = Set.flatMap (fun sy -> Util.distrib2 Set.combinations
+													(hasTransMulti rep.states sy rep.transitions))
+								rep.alphabet in
+
+
+				let distI = Set.union distI1 distI2 in
+
+				let stsXSts = Set.combinations rep.states rep.states in
+
+				(* generates all pairs of states that can reach the pair (st1,st2) through a transition with symbol sy *)
+				let reachingSts st1 st2 sy p =
+					let t1 = Set.filter (fun (_,y,z) -> z = st1 && y = sy) rep.transitions in
+					let t2 = Set.filter (fun (_,y,z) -> z = st2 && y = sy) rep.transitions in
+					let s1 = transitionGet1 t1 in
+					let s2 = transitionGet1 t2 in
+						Set.diff (Set.combinations s1 s2) p in
+
+				let findAR p q = Set.flatMap (fun (a,b) -> Set.flatMap (fun sy -> reachingSts a b sy p) rep.alphabet) q in
+
+				let distA = findAR distI distI in
+
+				let rec aped p q = if (q = Set.empty || (Set.union p q) = stsXSts) then Set.union p q
+					else aped (Set.union p q) (findAR (Set.union p q) q ) in
+
+				let dist = aped distI distA in
+
+
+				(* given for example states a b c d generates (a,b) (a,c) (a,d) (b,c) (b,d) (c,d) *)
+				let rec halfCombs sts =
+					match sts with
+						[] -> Set.empty
+						|x::xs -> Set.union (Set.combinations (Set.make [x]) (Set.make xs)) (halfCombs xs) in
+				let halfTriang = halfCombs (Set.toList rep.states) in
+
+				(* given set of equivalent states dicti, substitutes state st for its leftmost equivalent state according to dicti *)
+				let rec translate st dicti =
+					match dicti with
+						[] -> st
+						|(eq1,eq2)::xs -> if eq2 = st then eq1 else translate st xs in
+
+				(* the set of equivalent state pairs are those not present in the set of distinct state pairs *)
+				let equiv = Set.filter ( fun (a,b) -> not (Set.belongs (a,b) dist) &&
+														not (Set.belongs (b,a) dist) ) halfTriang in
+
+				let equivList = Set.toList equiv in
+
+				let eq = Set.map (fun (a,b) -> b) equiv in
+				let newSts = Set.diff rep.states eq in
+				let newInitSt = translate rep.initialState equivList in
+				let newAccSts = Set.inter rep.acceptStates newSts in
+				let newTrans = Set.map (fun (x,y,z) -> (translate x equivList,y,translate z equivList) ) rep.transitions in
+
+
+				new model (Arg.Representation {
+								alphabet = rep.alphabet;
+								states = newSts;
+								initialState = newInitSt;
+								transitions = newTrans;
+								acceptStates = newAccSts
+						} )
+
+
+			(**
+			* This method verifies if the automaton is minimal
+			*
+			* @returns boolean -> true if automaton is minimal, false otherwise
+			*
+			* Desc: The given automaton is considered minimal if the result of minimizing it is an automaton with the same
+			* number of states
+			*)
+			method isMinimized: bool =
+
+				let fa = self#minimize in
+				let rep = fa#representation in
+					Set.size representation.states = Set.size rep.states
+
+			method checkProperty (prop: string) =
+				match prop with
+					| "deterministic" -> self#isDeterministic
+					| "minimized" -> self#isMinimized
+					| "finite automaton" -> true
+					| _ -> super#checkProperty prop		
+					
+		(* Learn-OCaml support *)
+			method moduleName =
+				"FiniteAutomaton"
+
+			method xTypeName =
+				"finiteAutomaton"
+
+			method xTypeDeclString : string = {|
+				type symbol = char
+				type state = string
+				type finiteAutomaton = {
+					alphabet : symbol list;
+					states : state list;
+					initialState : state;
+					transitions : (state * symbol * state) list;
+					acceptStates : state list
+				}|}
+
+			method toDisplayString (name: string): string =
+				toDisplayString name self#xTypeName self#representationx
+
+			method example : JSon.t =
+				JSon.parse {|
+				{
+					kind : "finite automaton",
+					description : "this is an example",
+					name : "example",
+					alphabet: ["w", "z"],
+					states : ["START", "X", "Z"],
+					initialState : "START",
+					transitions : [
+						["START", "w", "X"], ["X", "z", "X"]
+					],
+					acceptStates : ["Z"]
+				}
+			|}
+
+		end
+end
+
+module FiniteAutomatonTests : sig end =
+struct
+	let active = false
+
+	let test0 () =
+		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
+			let j = fa#toJSon in
+				JSon.show j
+
+	let testBug () =
+		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
+		let fa2 = fa#toDeterministic in
+			let j = fa2#toJSon in
+				JSon.show j;
+		let fa3 = fa2#cleanUselessStates in
+			let j = fa3#toJSon in
+				JSon.show j
+
+	let testBug2 () =
+		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
+		let fa2 = fa#toDeterministic in
+			Util.println ["productive states:"];
+			Util.printStates (Set.toList fa2#productive);
+			Util.println []
+
+	let faAccept = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "ab123",
+		alphabet : ["a", "b"],
+		states : ["1", "2", "3"],
+		initialState : "1",
+		transitions : [
+				["1","a","2"], ["1","b","3"],
+				["2","b","2"],
+				["3","a","3"]
+			],
+		acceptStates : ["2", "3"]
+	} |}
+
+	let faAccept2 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a", "b", "c", "d"],
+		states : ["START", "A", "AB", "C", "SUCCESS", "D"],
+		initialState : "START",
+		transitions : [
+				["START","a","A"], ["START","~","AB"],
+				["A","~","C"],
+				["AB","b","SUCCESS"], ["AB","~","SUCCESS"],
+				["C","~","SUCCESS"], ["C","d","C"],
+				["SUCCESS","~","START"]
+			],
+		acceptStates : ["SUCCESS"]
+	} |}
+
+	let check f w =
+		let msg = 
+			if f w then "word was accepted" else "word was not accepted"
+		in Util.println [msg]
+
+	let testAcceptBF () =
+		let fa = new FiniteAutomaton.model (Arg.Text faAccept) in
+			check fa#acceptBreadthFirst [];
+			check fa#acceptBreadthFirst ['a'];
+			check fa#acceptBreadthFirst ['a';'b'];
+			check fa#acceptBreadthFirst ['b'];
+			check fa#acceptBreadthFirst ['b';'a'];
+			check fa#acceptBreadthFirst ['a';'b';'b'];
+			check fa#acceptBreadthFirst ['a';'b';'a'];
+			check fa#acceptBreadthFirst ['b';'a';'a'];
+			check fa#acceptBreadthFirst ['b';'a';'b'];
+			Util.println []
+
+	let testAcceptBF2 () =
+		let fa = new FiniteAutomaton.model (Arg.Text faAccept2) in
+			check fa#acceptBreadthFirst [];
+			check fa#acceptBreadthFirst ['a'];
+			check fa#acceptBreadthFirst ['a';'d'];
+			check fa#acceptBreadthFirst ['a';'b';'a';'d'];
+			check fa#acceptBreadthFirst ['c'];
+			Util.println []
+
+	let testAccept () =
+		let fa = new FiniteAutomaton.model (Arg.Text faAccept) in
+			check fa#accept [];
+			check fa#accept ['a'];
+			check fa#accept ['a';'b'];
+			check fa#accept ['b'];
+			check fa#accept ['b';'a'];
+			check fa#accept ['a';'b';'b'];
+			check fa#accept ['a';'b';'a'];
+			check fa#accept ['b';'a';'a'];
+			check fa#accept ['b';'a';'b'];
+			Util.println []
+
+	let testAccept2 () =
+		let fa = new FiniteAutomaton.model (Arg.Text faAccept2) in
+			check fa#accept [];
+			check fa#accept ['a'];
+			check fa#accept ['a';'d'];
+			check fa#accept ['a';'b';'a';'d'];
+			check fa#accept ['c'];
+			Util.println []
+
+	let testAccTrace () =
+		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
+			fa#acceptWithTracing ['a';'b';'e']
+
+	let faGenerate = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a", "b"],
+		states : ["S1", "S2", "S3", "S4", "S5"],
+		initialState : "S1",
+		transitions : [
+				["S1","b","S2"], ["S1","a","S3"], ["S1","~","S3"],
+				["S2","~","S3"],
+				["S3","~","S3"]
+			],
+		acceptStates : ["S3"]
+	} |}
+
+	let faGenerate2 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a", "b"],
+		states : ["S1", "S2"],
+		initialState : "S1",
+		transitions : [
+				["S1","a","S1"], ["S1","b","S2"],
+				["S2","a","S2"], ["S2","b","S1"]
+
+			],
+		acceptStates : ["S2"]
+	} |}
+
+	let faGenerate3 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a"],
+		states : ["S1"],
+		initialState : "S1",
+		transitions : [
+				["S1","a","S1"]
+			],
+		acceptStates : ["S1"]
+	} |}
+
+	let faGenerate4 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a","b"],
+		states : ["S1","S2"],
+		initialState : "S1",
+		transitions : [
+				["S1","a","S1"], ["S1","b","S2"],
+				["S2","a","S2"]
+			],
+		acceptStates : ["S1"]
+	} |}
+
+	let testGenerate () =
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate) in
+			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0) );
+			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1) );
+			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (fa#generate 2) );
+			Util.println ["generated words size 100:"]; Util.printWords (Set.toList (fa#generate 100) );
+			Util.println []
+
+	let testGenerate2 () =
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate2) in
+			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0));
+			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1));
+			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (fa#generate 2));
+			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (fa#generate 3) );
+			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (fa#generate 4) );
+			Util.println ["generated words size 18:"]; Util.printWords (Set.toList (fa#generate 18) );
+
+			Util.println []
+
+	let testGenerate3 () =
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate3) in
+			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0));
+			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1));
+			Util.println ["generated words size 10:"]; Util.printWords (Set.toList (fa#generate 10));
+			Util.println ["generated words size 50:"]; Util.printWords (Set.toList (fa#generate 50));
+			Util.println ["generated words size 100:"]; Util.printWords (Set.toList (fa#generate 100));
+			Util.println ["generated words size 1000:"]; Util.printWords (Set.toList (fa#generate 1000));
+			Util.println []
+
+	let testGenerate4 () =
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate4) in
+			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0));
+			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1));
+			Util.println ["generated words size 10:"]; Util.printWords (Set.toList (fa#generate 10));
+			Util.println ["generated words size 100:"]; Util.printWords (Set.toList (fa#generate 100));
+			Util.println []
+
+	let testGenerateUntil () =
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate) in
+			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
+			Util.println [];
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate2) in
+			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
+			Util.println [];
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate3) in
+			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
+			Util.println [];
+		let fa = new FiniteAutomaton.model (Arg.Text faGenerate4) in
+			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
+			Util.println []
+
+	let faReach = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a", "b"],
+		states : ["S1", "S2", "S3"],
+		initialState : "S1",
+		transitions : [
+			],
+		acceptStates : ["S1"]
+	} |}
+
+	let faReach2 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a","b"],
+		states : ["S1","S2","S3","S4","S5","S6"],
+		initialState : "S1",
+		transitions : [
+				["S1","~","S2"], ["S1","a","S3"],
+				["S2","a","S2"],
+				["S3","~","S4"],
+				["S4","~","S5"],
+				["S5","~","S3"], ["S5","b","S6"], ["S5","~","S5"]
+			],
+		acceptStates : ["S1"]
+	} |}
+
+	let testReachable () =
+			let open FiniteAutomaton in
+			let fa = new FiniteAutomaton.model (Arg.Text faReach) in
+			let fa2 = new FiniteAutomaton.model (Arg.Text faReach2) in
+			let start = fa#representation.initialState in
+			let start2 = fa2#representation.initialState in
+				Util.println ["reachable states:"]; Util.printStates (Set.toList (fa#reachable start)); Util.println [];
+				Util.println ["reachable states:"]; Util.printStates (Set.toList (fa#reachable start2)); Util.println []
+
+	let faProductive = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a","b"],
+		states : ["S1","S2","S3","S4"],
+		initialState : "S1",
+		transitions : [
+				["S1","a","S2"], ["S1","b","S3"],
+				["S4","a","S2"], ["S4","b","S3"], ["S3","a","S3"]
+			],
+		acceptStates : ["S4"]
+	} |}
+
+	let faProductive2 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a","b"],
+		states : ["S1","S2","S3","S4","S5","S6","S7"],
+		initialState : "S1",
+		transitions : [
+				["S1","~","S2"], ["S1","a","S2"], ["S1","~","S3"], ["S1","a","S3"], ["S1","~","S5"], ["S1","a","S5"],
+				["S2","~","S1"], ["S2","a","S1"],
+				["S4","~","S3"], ["S4","a","S3"],["S4","~","S4"], ["S4","a","S4"],
+				["S5","~","S2"], ["S5","a","S2"],["S5","~","S6"], ["S5","a","S6"],
+				["S6","~","S6"], ["S6","a","S6"],["S6","~","S7"], ["S6","a","S7"],
+				["S7","~","S3"], ["S7","a","S3"],["S7","~","S5"], ["S7","a","S5"]
+			],
+		acceptStates : ["S2","S4"]
+	} |}
+
+	let testProductive () =
+		let fa = new FiniteAutomaton.model (Arg.Text faProductive) in
+		let fa2 = new FiniteAutomaton.model (Arg.Text faProductive2) in
+			Util.println ["productive states:"]; Util.printStates (Set.toList (fa#productive)); Util.println [];
+			Util.println ["productive states:"]; Util.printStates (Set.toList (fa2#productive)); Util.println []
+
+
+	let faClean = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a","b"],
+		states : ["S1","S2","S3","S4"],
+		initialState : "S1",
+		transitions : [
+				["S1","a","S2"], ["S1","b","S3"],
+				["S4","a","S2"], ["S4","b","S3"], ["S3","a","S3"]
+			],
+		acceptStates : ["S4"]
+	} |}
+
+	let faClean2 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a","b"],
+		states : ["S1","S2","S3","S4"],
+		initialState : "S1",
+		transitions : [
+				["S1","a","S2"], ["S1","~","S3"],
+				["S3","a","S2"], ["S3","~","S1"], ["S3","a","S4"]
+			],
+		acceptStates : ["S2"]
+	} |}
+
+	let testClean () =
+		let fa = new FiniteAutomaton.model (Arg.Text faClean) in
+		let fa2 = new FiniteAutomaton.model (Arg.Text faClean2) in
+		let mfa = fa#cleanUselessStates in
+		let mfa2 = fa2#cleanUselessStates in
+		let j = mfa#toJSon in
+		let j2 = mfa2#toJSon in
+			JSon.show j; Util.println [];
+			JSon.show j2; Util.println []
+
+	let faIsDeter = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "isDeter",
+		alphabet : ["a", "b"],
+		states : ["S1", "S2", "S3", "S4", "S5"],
+		initialState : "S1",
+		transitions : [
+				["S1","~","S2"], ["S1","a","S3"],
+				["S2","a","S3"], ["S2","b","S2"]
+			],
+		acceptStates : ["S3"]
+	} |}
+
+	let faIsDeter2 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "isDeter",
+		alphabet : ["a", "b"],
+		states : ["S1", "S2", "S3", "S4", "S5"],
+		initialState : "S1",
+		transitions : [
+				["S1","~","S2"], ["S1","b","S3"],
+				["S2","a","S4"], ["S4","b","S5"],
+				["S3","b","S5"]
+			],
+		acceptStates : ["S5"]
+	} |}
+
+	let faIsDeter3 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "isDeter",
+		alphabet : ["a", "b"],
+		states : ["S1", "S2", "S3", "S4", "S5"],
+		initialState : "S1",
+		transitions : [
+				["S1","a","S2"], ["S1","a","S3"],
+				["S2","b","S4"],
+				["S3","b","S4"]
+			],
+		acceptStates : ["S4"]
+	} |}
+
+	let faToDeter = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["0", "1"],
+		states : ["S1", "S2", "S3", "S4", "S5"],
+		initialState : "S1",
+		transitions : [
+				["S1","1","S2"], ["S1","1","S3"] , ["S1","0","S5"],
+				["S2","~","S4"],
+				["S4","0","S3"],
+				["S5","1","S2"], ["S5","0","S3"], ["S5","0","S4"]
+			],
+		acceptStates : ["S3"]
+	} |}
+
+	let testIsDeterministic () =
+		let fa = new FiniteAutomaton.model (Arg.Text faIsDeter) in
+		let fa2 = new FiniteAutomaton.model (Arg.Text faIsDeter2) in
+		let fa3 = new FiniteAutomaton.model (Arg.Text faIsDeter3) in
+			if fa#isDeterministic then
+				Util.println ["automata is deterministic"] else Util.println ["automata is non-deterministic"];
+		if fa2#isDeterministic then
+				Util.println ["automata is deterministic"] else Util.println ["automata is non-deterministic"];
+			if fa3#isDeterministic then
+				Util.println ["automata is deterministic"] else Util.println ["automata is non-deterministic"]
+
+
+
+	let testToDeterministic () =
+		let fa = new FiniteAutomaton.model (Arg.Text faToDeter) in
+		let mfa = fa#toDeterministic in
+		let j = mfa#toJSon in
+			JSon.show j;
+		let fa = new FiniteAutomaton.model (Arg.Text faIsDeter) in
+		let mfa = fa#toDeterministic in
+		let j = mfa#toJSon in
+			JSon.show j
+
+
+	let testEquivalence () =
+		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
+		let s = fa#equivalencePartition in
+			Set.iter (fun s -> Util.print ["set: "]; Util.printStates (Set.toList s)) s
+
+
+	let faMinimize = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a", "b"],
+		states : ["S1", "S2", "S3", "S4", "S5"],
+		initialState : "S1",
+		transitions : [
+				["S1","a","S2"], ["S1","b","S3"],
+				["S2","b","S4"], ["S2","a","S3"],
+				["S3","a","S2"], ["S3","b","S4"],
+				["S4","b","S3"], ["S4","a","S2"],
+				["S4","a","S5"]
+			],
+		acceptStates : ["S4"]
+	} |}
+
+	let faMinimize2 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "min",
+		alphabet : ["i", "c", "1", "2"],
+		states : ["S01", "S02", "S03", "S04", "S05",
+				"S06", "S07", "S08", "S09", "S10"],
+		initialState : "S01",
+		transitions : [
+				["S01","i","S02"],
+				["S02","1","S03"], ["S02","i","S02"],
+				["S03","1","S04"], ["S03","i","S04"],
+				["S04","1","S03"], ["S04","2","S05"], ["S04","i","S04"],
+				["S05","i","S06"], ["S05","c","S07"],
+				["S06","i","S06"], ["S06","1","S03"],
+				["S07","1","S04"], ["S07","i","S08"],
+				["S08","i","S08"], ["S08","1","S03"], ["S08","2","S09"],
+				["S09","c","S03"], ["S09","i","S10"],
+				["S10","1","S03"], ["S10","i","S10"]
+			],
+		acceptStates : ["S10"]
+	} |}
+
+	let faMinimize3 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["a", "b","c"],
+		states : ["S0","S1", "S2", "S3", "S4", "S5"],
+		initialState : "S0",
+		transitions : [
+				["S0","a","S1"], ["S0","b","S2"],
+				["S1","b","S0"], ["S1","a","S1"], ["S1","c","S4"],
+				["S2","b","S0"], ["S2","a","S2"], ["S2","c","S5"],
+				["S3","b","S1"], ["S3","a","S3"], ["S3","c","S4"],
+				["S4","b","S5"],
+				["S5","b","S4"]
+			],
+		acceptStates : ["S4","S5"]
+	} |}
+
+	let faMinimize4 = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "abc",
+		alphabet : ["0", "1"],
+		states : ["00","01", "10", "11"],
+		initialState : "00",
+		transitions : [
+				["00","1","01"], ["00","0","10"],
+				["01","1","00"], ["01","0","11"],
+				["10","0","00"], ["10","1","11"],
+				["11","1","10"], ["11","0","01"]
+			],
+		acceptStates : ["01"]
+	} |}
+
+	let testMinimize () =
+		let fa = new FiniteAutomaton.model (Arg.Text faMinimize) in
+		let mfa = fa#minimize in
+		let j = mfa#toJSon in
+			JSon.show j
+
+	let testMinimize2 () =
+		let fa = new FiniteAutomaton.model (Arg.Text faMinimize2) in
+		let mfa = fa#minimize in
+		let j = mfa#toJSon in
+			JSon.show j
+
+	let testMinimize3 () =
+		let fa = new FiniteAutomaton.model (Arg.Text faMinimize3) in
+		let mfa = fa#minimize in
+		let j = mfa#toJSon in
+			JSon.show j
+
+	let testMinimize4 () =
+		let fa = new FiniteAutomaton.model (Arg.Text faMinimize4) in
+		let mfa = fa#minimize in
+		let j = mfa#toJSon in
+			JSon.show j
+			
+	let testExercice () =
+		let e = new Exercise.exercise (Arg.Predef "exer_astar") in
+		let fa = new FiniteAutomaton.model (Arg.Predef "dfa_astar") in
+		let (ins,outs,props) = fa#checkExerciseFailures e in	
+			Util.printWords (Set.toList ins);
+			Util.printWords (Set.toList outs);
+			Util.printStrings (Set.toList props)
+
+	let testRepresentationX =
+		let xxx: FiniteAutomaton.tx =
+			let open FiniteAutomaton in {
+				alphabet = ['a'; 'b'];
+				states = ["S1"; "S2"; "S3"; "S4"; "S5"];
+				initialState = "S1";
+				transitions =
+				  [("S1", 'a', "S2"); ("S1", 'b', "S3"); ("S2", 'a', "S3");
+				   ("S2", 'b', "S4"); ("S3", 'a', "S2"); ("S3", 'b', "S4");
+				   ("S4", 'a', "S2"); ("S4", 'a', "S5"); ("S4", 'b', "S3")];
+				acceptStates = ["S4"]
+			}
+		in new FiniteAutomaton.model (Arg.RepresentationX xxx)
+
+
+(*
+	let fa_til = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "til",
+		alphabet : ["a","~"],
+		states : ["A","B"],
+		initialState : "A",
+		transitions : [
+				["A","~","A"], ["B","~","A"],
+				["A","~","B"], ["A","a","B"], ["B","~","B"]
+			],
+		acceptStates : ["B"]
+	} |}
+	
+	let () =
+		let fa = new FiniteAutomaton.model (Arg.Text fa_til) in
+		let fa1 = fa#toDeterministic in
+			JSon.show (fa1#toJSon)	
+	*)
+	
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "FiniteAutomatonTests";
+			testExercice ();
+			test0 ();
+			testBug ();
+			testBug2 ();
+			testAcceptBF ();
+			testAcceptBF2 ();
+			testAccept ();
+			testAccept2 ();
+			testAccTrace ()
+		)
+end
+
+(*
+ * RegularExpression.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by João Gonçalves (jg)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
+ * may/2021 (amd) - Added support for an extern representation.
+ * jan/2021 (amd) - Module in an independent file and some cleanup.
+ * dec/2019 (jg) - Main functionalities.
+ * jun/2019 (amd) - Initial skeleton, inside the big file "OCamlFlat.ml".
+ *)
+
+(*
+ * Description: Regular expressions functionality.
+ *
+ * TODO: More cleanup. Improve the regular expression simplifier.
+ *)
+
+module type RegularExpressionSig =
+sig	
+	type tx = string
+	type t = RegExpSyntax.t
+	type reTree =
+	| Fail
+	| Tree of word * t * reTree list
+	val modelDesignation : string
+	class model :
+		(t,tx) Arg.alternatives ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon: JSon.t
+				method representation : t
+				method representationx : tx
+				method validate : unit
+
+				method accept : word -> bool
+				method allTrees : word -> unit
+				method generate : int -> words
+				method tracing : unit
+
+				method alphabet : symbols
+				method quasiLanguage : words
+
+				method simplify : model
+
+				method checkProperty : string -> bool
+				method checkExercise : Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+											
+			(* Learn-OCaml support *)
+				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
+				method toDisplayString : string -> string
+				method example : JSon.t
+			end
+end
+
+module RegularExpression : RegularExpressionSig =
+struct
+	open RegExpSyntax
+
+	type tx = string
+
+	type t = RegExpSyntax.t
+	
+	type reTree =
+	| Fail
+	| Tree of word * t * reTree list
+
+	let modelDesignation = "regular expression"
+
+	let internalize (re: tx): t =
+		RegExpSyntax.parse re
+
+	let externalize (re: t): tx =
+		RegExpSyntax.toString re
+
+	let fromJSon j =
+		if j = JSon.JNull || not (JSon.hasField j "kind") then
+			RegExpSyntax.Zero
+		else
+			let re = JSon.fieldString j "re" in
+				RegExpSyntax.parse re
+
+	let toJSon (rep: t): JSon.t =
+		let open JSon in
+		JAssoc [
+			("re", JString (RegExpSyntax.toString rep));
+		]
+
+	(* auxiliary functions *)
+	let seqConcat aset bset = Set.flatMap (fun s1 -> Set.map (fun s2 -> s1@s2) bset) aset
+
+	let displayHeader (name: string) (xTypeName: string) =
+		if name = "" then
+			""
+		else
+			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
+
+	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
+		Printf.sprintf {zzz|
+		%s	%s
+		|zzz}
+			(displayHeader name xTypeName)
+			(Util.string2DisplayString repx)
+
+	class model (arg: (t,tx) Arg.alternatives) =
+		object(self) inherit Model.model arg modelDesignation as super
+
+			val representation: t =
+				match arg with
+					| Arg.Representation r -> r
+					| Arg.RepresentationX r -> internalize r
+					| _ -> fromJSon (Arg.fromAlternatives arg)
+
+			initializer self#handleErrors	(* placement is crucial - after representation *)
+
+			method toJSon: JSon.t =
+				JSon.append (super#toJSon) (toJSon representation)
+
+			method representation: t =
+				representation
+
+			method representationx: tx =
+				externalize representation
+
+			method validate = (
+
+				(*
+				let representation = RegExpSyntax.parse "(((xx+ut)+(aaa+dss+ghf)+(xx+uu))ee)+bgc*+(jgg+bgcd)" in
+
+				let rec lang rep =
+					match rep with
+						| RegExpSyntax.Plus(l, r) -> Util.print "pls: "; Util.print (RegExpSyntax.toString l); Util.print ", ";
+						Util.print (RegExpSyntax.toString r); Util.println ""; Set.union (lang l) (lang r)
+						| RegExpSyntax.Seq(l, r) -> Util.print "seq: "; Util.print (RegExpSyntax.toString l); Util.print ", ";
+						Util.print (RegExpSyntax.toString r); Util.println ""; Set.union (lang l) (lang r)
+						| RegExpSyntax.Star(r) -> Util.print "str: "; Util.print (RegExpSyntax.toString r); Util.println ""; (lang r)
+						| RegExpSyntax.Symb(c) -> Set.make [c]
+						| RegExpSyntax.Empty -> Set.empty
+						| RegExpSyntax.Zero -> Set.empty
+				in
+				let a = lang representation in
+				()
+				*)
+			)
+
+			method tracing: unit = ()
+
+
+			(**
+			* This method generates the alphabet of all symbols in the expression
+			*
+			* @returns symbols -> the set of all symbols in the expression's alphabet
+			*
+			*)
+			method alphabet: symbols =
+
+				let rec alf rep =
+					match rep with
+						| Plus(l, r) -> Set.union (alf l) (alf r)
+						| Seq(l, r) -> Set.union (alf l) (alf r)
+						| Star(r) -> alf r
+						| Symb(c) -> Set.make [c]
+						| Empty -> Set.empty
+						| Zero -> Set.empty
+				in
+					alf representation
+
+
+			(**
+			* This method generates the language of the regular expression for when klenne is always zero
+			*
+			* @returns words -> set of generated words
+			*
+			*)
+			method quasiLanguage: words =
+
+				let rec lang rep =
+					match rep with
+						| Plus(l, r) -> Set.union (lang l) (lang r)
+						| Seq(l, r) -> seqConcat (lang l) (lang r)
+						| Star(r) -> Set.make [[]]
+						| Symb(c) -> Set.make [[c]]
+						| Empty -> Set.empty
+						| Zero -> Set.empty
+				in
+					lang representation
+
+
+
+
+			(**
+			* This method tests if a given word is accepted by the regular expression
+			*
+			* @param w:word -> word to be tested for acceptance
+			*
+			* @returns bool -> true if w is accepted and false otherwise
+			*
+			*)
+			method accept (w: word): bool =
+
+				let partition w =
+					let rec partX w pword =
+						match w with
+							[] -> Set.empty
+							| x::xs -> let fwp = pword@[x] in
+											Set.add (fwp, xs) (partX xs fwp) in
+					Set.add ([],w) (partX w []) in
+
+				let rec acc rep w =
+					match rep with
+						| Plus(l, r) -> (acc l w) || (acc r w)
+						| Seq(l, r) -> let wpl = partition w in
+											Set.exists (fun (wp1,wp2) -> (acc l wp1) && (acc r wp2)) wpl
+						| Star(re) -> w = [] ||
+									(let wpl = Set.remove ([],w) (partition w) in
+											Set.exists (fun (wp1,wp2) -> (acc re wp1) && (acc (Star re) wp2)) wpl)
+						| Symb(c) -> w = [c]
+						| Empty -> w = []
+						| Zero -> false
+				in
+
+					acc representation w
+
+
+
+			(**
+			* This method returns the derivation tree for the word acceptance
+			*
+			* @param w:word -> word to be tested for acceptance
+			*
+			* @returns reTree list -> list of derivation trees
+			*
+			*)
+			method allTrees w : unit =
+
+
+				let partition w =
+					let rec partX w pword =
+						match w with
+							[] -> Set.empty
+							| x::xs -> let fwp = pword@[x] in
+										Set.add (fwp, xs) (partX xs fwp)
+					in
+					Set.add ([],w) (partX w [])
+				in
+
+				let rec acc w rep =
+					match rep with
+						| Plus(l, r) ->
+							let l1 = acc w l in
+							let r1 = acc w r in
+								List.map (fun t -> Tree (w, rep, [t])) (l1 @ r1)
+
+						| Seq(l, r) ->
+							let wps = partition w in
+							let wpl = Set.toList wps in
+							List.flatten ( List.map (fun (wp1, wp2) ->
+								let tl = acc wp1 l in
+								let tr = acc wp2 r in
+									List.flatten (List.map (fun x -> List.map
+										(fun y -> Tree (w, rep, [x; y])) tr)tl)
+							) wpl)
+
+						| Star(re) ->
+							if w = [] then
+								[Tree ([epsilon], rep, [])]
+							else
+								(let wps = Set.remove ([],w) (partition w) in
+								let wpl = Set.toList wps in
+								List.flatten (List.map (fun (wp1, wp2) ->
+									let tl = acc wp1 re in
+									let tr = acc wp2 (Star re) in
+									List.flatten (List.map (fun x -> List.map
+										(fun y -> Tree (w, rep, [x; y])) tr) tl)) wpl))
+
+						| Symb(c) ->
+							if w = [c] then
+								[Tree (w, rep, [])]
+							else
+								[Tree (w, rep, [Fail])]
+
+						| Empty ->
+							if w = [] then
+								[Tree ([epsilon], rep, [])]
+							else
+								[Tree (w, rep, [Fail])]
+
+						| Zero -> [Tree (w, rep, [Fail])]
+
+				in
+
+				let ac = acc w self#representation in
+
+
+
+				let rec isNotFail t =
+					match t with
+						Fail -> false
+						| Tree ([], re, []) -> true
+						| Tree (w, re, []) -> true
+						| Tree ([], re, x::xs) -> (isNotFail x) && (isNotFail (Tree ([], re, xs)))
+						| Tree (w, re, x::xs) -> (isNotFail x) && (isNotFail (Tree (w, re, xs)))
+				in
+
+				let ts = List.filter (fun t -> isNotFail t) ac in
+
+
+				let printTreeX w re n =
+					let s = String.make (3*n) ' ' in
+					Util.println [s; Util.word2str w; " -> "; RegExpSyntax.toString re]
+				in
+
+				let rec printTree t n =
+					match t with
+						Fail -> Util.println ["Fail"]
+						| Tree ([], re, []) -> Util.println ["TREH "]
+						| Tree (w, re, []) -> printTreeX w re n
+						| Tree ([], re, x::xs) -> printTreeX [] re n; printTree x (n+1); List.iter (fun t -> printTree t (n+1)) xs
+						| Tree (w, re, x::xs) -> printTreeX w re n; printTree x (n+1); List.iter (fun t -> printTree t (n+1)) xs
+				in
+
+					List.iter (fun t -> printTree t 0) ts
+
+
+
+			(**
+			* This method generates all words up to the given length that are generated by the regular expression
+			*
+			* @param length:int -> maximum length of all generated words
+			*
+			* @returns words -> set of generated words
+			*)
+			method generate (length: int): words =
+
+				let rec lang rep ln =
+					match rep with
+						| Plus(l, r) ->
+								Set.union (lang l ln) (lang r ln)
+						| Seq(l, r) ->
+								let left = lang l ln in
+								let rigth w = lang r (ln - (List.length w)) in
+								let conc w = Util.concatAll w (Set.toList (rigth w)) in
+									Set.flatMap (fun lw -> Set.make (conc lw)) left
+						| Star r ->
+								let exp = lang r ln in
+									Set.star exp ln
+
+							(* alternate version of star, leave 4 now
+
+							let rec starX ws sz =
+								if sz <= 0 then Set.make [[]]
+								else
+									let ws = Set.filter (fun x -> sz >= (List.length x)) ws in
+									let newLn w = sz - (List.length w) in
+									let tail w ws = Set.toList (starX ws (newLn w)) in
+									let conc w ws = Util.concatAll w (tail w ws) in
+									let track w ws = Set.add w (Set.make (conc w ws)) in
+										Set.flatMap (fun w -> if w = [] then Set.make [[]] else track w ws) ws in
+							let exp = lang r ln in
+								Set.add [] (starX exp ln)*)
+
+						| Symb(c) -> if ln > 0 then Set.make [[c]] else Set.empty
+						| Empty -> Set.make [[]]
+						| Zero -> Set.empty
+				in
+					lang representation length
+
+
+			(**
+			* This method simplifies the regular expression
+			*
+			* @returns RegularExpression.model -> the new simplified, equivalent expression
+			*)
+			method simplify : model =
+
+				(* various base case simplification rules to apply to the given expressions *)
+				let rec simpX re =
+					match re with
+						(* plus *)
+						(* a* + empty *)
+						| Plus(Star(l), Empty) -> Star(l)
+						| Plus(Empty, Star(r)) -> Star(r)
+						(* a* + zero *)
+						| Plus(Zero, r) -> r
+						| Plus(l, Zero) -> l
+						(* ~ + aa* *)
+						| Plus(Empty, Seq(l, Star(r))) when l = r -> Star(r)
+						| Plus(Empty, Seq(Star(l), r)) when l = r -> Star(l)
+						| Plus(Seq(l, Star(r)), Empty) when l = r -> Star(r)
+						| Plus(Seq(Star(l), r), Empty) when l = r -> Star(l)
+						(* a* + a + empty *)
+						| Plus(Star(l), Plus(Empty, r)) when l = r -> Star(l)
+						| Plus(Star(l), Plus(r, Empty)) when l = r -> Star(l)
+						| Plus(Plus(Empty, l), Star(r)) when l = r -> Star(r)
+						| Plus(Plus(l, Empty), Star(r)) when l = r -> Star(r)
+						(* a* + a *)
+						| Plus(Star(l), r) when l = r -> Star(l)
+						| Plus(l, Star(r)) when l = r -> Star(r)
+						(* a + b = a||b when a = b *)
+						| Plus(l, r) when l = r -> l
+						(* seq *)
+						| Seq(Empty, Empty) -> Empty
+						| Seq(Zero, Zero) -> Zero
+						| Seq(Empty, r) -> r
+						| Seq(l, Empty) -> l
+						| Seq(Zero, r) -> Zero
+						| Seq(l, Zero) -> Zero
+						(* (~+a)a* *)
+						| Seq(Plus(Empty, l),Star(r)) when l = r -> Star(r)
+						| Seq(Plus(l, Empty),Star(r)) when l = r -> Star(r)
+						| Seq(Star(l),Plus(Empty, r)) when l = r -> Star(l)
+						| Seq(Star(l),Plus(r, Empty)) when l = r -> Star(l)
+						| Seq(Star(l),Star(r)) when l = r -> Star(l)
+						(* star *)
+						| Star(Star(r)) -> Star(r)
+						| Star(Plus(Empty, r)) -> Star(r)
+						| Star(Plus(r, Empty)) -> Star(r)
+						| Star(Empty) -> Empty
+						| Star(Zero) -> Empty
+						| Star(r) -> re
+						(* symb *)
+						| Symb(c) -> Symb c
+						(* empty *)
+						| Empty -> Empty
+						(* zero *)
+						| Zero -> Zero
+						| _ -> re
+				in
+
+				(* applies various base case simplifications to the various sub-expressions of regular expression re *)
+				let rec simplify re =
+
+					match re with
+						| Plus(l,r) -> simpX (Plus(simplify l, simplify r))
+						| Seq(l,r) -> simpX (Seq(simplify l, simplify r))
+						| Star(re) -> simpX (Star(simplify re))
+						| Symb(c) -> Symb c
+						| Empty -> Empty
+						| Zero -> Zero
+				in
+
+				let sre = simplify representation in
+
+				new model (Arg.Representation (sre))
+
+			method checkProperty (prop: string) =
+				match prop with
+					| "regular expression" -> true
+					| _ -> super#checkProperty prop
+
+		(* Learn-OCaml support *)
+			method moduleName =
+				"RegularExpression"
+
+			method xTypeName =
+				"regularExpression"
+
+			method xTypeDeclString : string = {|
+				type regularExpression = string
+				|}
+
+			method toDisplayString (name: string): string =
+				toDisplayString name self#xTypeName self#representationx
+
+			method example : JSon.t =
+				JSon.parse {| {
+					kind : "regular expression",
+					description : "this is a simple example",
+					name : "example",
+					re : "w*+(w+yz)*"
+				} |}
+		end
+end
+
+
+module RegularExpressionTests: sig end =
+struct
+	let active = false
+
+	let test0 () =
+		let m = new RegularExpression.model (Arg.Predef "re_abc") in
+			let j = m#toJSon in
+				JSon.show j
+
+	let test1 () =
+		let re = new RegularExpression.model (Arg.Predef "re_abc") in
+			let j = re#toJSon in
+				JSon.show j
+
+	let testAlphabet () =
+		let re = new RegularExpression.model (Arg.Predef "re_abc") in
+			Util.println ["alphabet: "]; Util.printAlphabet (Set.toList (re#alphabet));
+			Util.println []
+
+	let testAlphabet2 () =
+		let re = new RegularExpression.model (Arg.Predef "re_simple") in
+			Util.println ["alphabet: "]; Util.printAlphabet (Set.toList (re#alphabet));
+			Util.println []
+
+	let testAlphabet3 () =
+		let re = new RegularExpression.model (Arg.Predef "re_complex") in
+			Util.println ["alphabet: "]; Util.printAlphabet (Set.toList (re#alphabet));
+			Util.println []
+
+	let testAlphabet4 () =
+		let re = new RegularExpression.model (Arg.Predef "re_convoluted") in
+			Util.println ["alphabet: "]; Util.printAlphabet (Set.toList (re#alphabet));
+			Util.println []
+
+	let testQuasiLang () =
+		let re = new RegularExpression.model (Arg.Predef "re_abc") in
+			let ws = re#quasiLanguage in
+			Util.printWords (Set.toList ws)
+
+	let testQuasiLang2 () =
+		let re = new RegularExpression.model (Arg.Predef "re_simple") in
+			let ws = re#quasiLanguage in
+			Util.printWords (Set.toList ws)
+
+	let testQuasiLang3 () =
+		let re = new RegularExpression.model (Arg.Predef "re_complex") in
+			let ws = re#quasiLanguage in
+			Util.printWords (Set.toList ws)
+
+	let testQuasiLang4 () =
+		let re = new RegularExpression.model (Arg.Predef "re_convoluted") in
+			let ws = re#quasiLanguage in
+			Util.printWords (Set.toList ws)
+
+	let check f w =
+		let msg = 
+			if f w then "word was accepted" else "word was not accepted"
+		in Util.println [msg]
+
+	let testAccept () =
+		let m = new RegularExpression.model (Arg.Predef "re_abc") in
+			check m#accept ['a';'a']
+
+	let testAccept2 () =
+		let m = new RegularExpression.model (Arg.Predef "re_simple") in
+			check m#accept ['a';'a']
+
+	let testAccept3 () =
+		let m = new RegularExpression.model (Arg.Predef "re_complex") in
+			check m#accept ['a';'a']
+
+	let testAccept4 () =
+		let m = new RegularExpression.model (Arg.Predef "re_convoluted") in
+			check m#accept ['a';'a']
+
+	let testGenerate () =
+		let re = new RegularExpression.model (Arg.Predef "re_abc") in
+			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (re#generate 0));
+			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (re#generate 1));
+			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (re#generate 2));
+			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (re#generate 3));
+			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (re#generate 4));
+			Util.println []
+
+	let testGenerate2 () =
+		let re = new RegularExpression.model (Arg.Predef "re_simple") in
+			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (re#generate 0));
+			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (re#generate 1));
+			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (re#generate 2));
+			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (re#generate 3));
+			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (re#generate 4));
+			Util.println []
+
+	let testGenerate3 () =
+		let re = new RegularExpression.model (Arg.Predef "re_complex") in
+			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (re#generate 0));
+			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (re#generate 1));
+			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (re#generate 2));
+			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (re#generate 3));
+			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (re#generate 4));
+			Util.println []
+
+	let testGenerate4 () =
+		let re = new RegularExpression.model (Arg.Predef "re_convoluted") in
+			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (re#generate 0));
+			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (re#generate 1));
+			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (re#generate 2));
+			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (re#generate 3));
+			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (re#generate 4));
+			Util.println []
+
+	let testSimplify2 () =
+		let re = new RegularExpression.model (Arg.Predef "re_simple") in
+		let res = re#simplify in
+			JSon.show res#toJSon
+
+	let testEnum () =
+		let e = new Exercise.exercise (Arg.Predef "exer_re2fa") in
+		let re = new RegularExpression.model (Arg.Predef "re_simple") in
+		let result = re#checkExercise e in
+			if result then Util.print ["it works"] else Util.print ["it does not work"]
+
+	let testTrace () =
+		let re = new RegularExpression.model (Arg.Predef "re_simple") in
+			re#allTrees ['a';'c';'b';'a';'c';'b']
+	
+	let re_more = {| {
+			kind : "regular expression",
+			description : "this is an example",
+			name : "re_more",
+			re : "a*"
+	} |}
+				
+	let testMore () =
+		let re = new RegularExpression.model (Arg.Text re_more) in
+			re#allTrees ['a';'a']
+
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "RegularExpressionTests";
+			testMore ()
+		)
+end
+
+(*
+ * ContextFreeGrammar.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by João Gonçalves (jg)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
+ * jun/2021 (amd) - Added checks for '~' in the #validate method.
+ * may/2021 (amd) - Added support for an extern representation.
+ * jan/2021 (amd) - Module in an independent file and some cleanup.
+ * feb/2020 (jg) - Main functionalities.
+ * dec/2019 (amd) - Initial skeleton, inside the big file "OCamlFlat.ml".
+ *)
+
+(*
+ * Description: Context-free grammar functionality.
+ *
+ * TODO: More cleanup.
+ *)
+
+module type ContextFreeGrammarSig =
+sig
+	type cfgTree = Leaf of char | Root of char * cfgTree list
+	type tx = {
+		alphabet : symbol list;
+		variables : variable list;
+		initial : variable;
+		rules : string list
+	}
+	type t = {
+		alphabet : symbols;
+		variables : variables;
+		initial : variable;
+		rules : CFGSyntax.rules
+	}
+	val modelDesignation : string
+	class model :
+		(t,tx) Arg.alternatives ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon: JSon.t
+				method representation: t
+				method representationx : tx
+				method validate : unit
+
+				method tracing: unit
+				method isRegular: bool
+				method accept: word -> bool
+				method acceptWithTracing: word -> unit
+				method generate: int -> words
+
+				method checkProperty : string -> bool
+				method checkExercise: Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+											
+			(* Learn-OCaml support *)
+				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
+				method toDisplayString : string -> string
+				method example : JSon.t
+			end
+end
+
+module ContextFreeGrammar : ContextFreeGrammarSig =
+struct
+	type cfgTree = Leaf of char | Root of char * cfgTree list
+
+	open CFGSyntax
+
+	type tx = {
+		alphabet : symbol list;
+		variables : variable list;
+		initial : variable;
+		rules : string list
+	}
+
+	type t = {
+		alphabet : symbols;
+		variables : variables;
+		initial : variable;
+		rules : CFGSyntax.rules
+	}
+
+	let modelDesignation = "context free grammar"
+
+	let internalize (cfg: tx): t = {
+		alphabet = Set.make cfg.alphabet;
+		variables = Set.make cfg.variables;
+		initial = cfg.initial;
+		rules = CFGSyntax.parse (Set.make cfg.rules)
+	}
+
+	let externalize (cfg: t): tx = {
+		alphabet = Set.toList cfg.alphabet;
+		variables = Set.toList cfg.variables;
+		initial = cfg.initial;
+		rules = CFGSyntax.toStringList cfg.rules
+	}
+
+	let fromJSon j =
+		if j = JSon.JNull || not (JSon.hasField j "kind") then {
+			alphabet = Set.empty;
+			variables = Set.make ['_'];
+			initial = '_';
+			rules = Set.empty;
+		}
+		else {
+			alphabet = JSon.fieldCharSet j "alphabet";
+			variables = JSon.fieldCharSet j "variables";
+			initial = (JSon.fieldString j "initial").[0];
+			rules = CFGSyntax.parse (Set.make (JSon.fieldStringList j "rules"));
+		}
+	
+	let ruleToJSon {head=h; body=b} =
+		let open JSon in
+		let aa = String.concat "" (List.map (fun x -> Util.ch2str x) b) in
+		let hh = Util.ch2str h in
+			JString (hh^" -> "^aa)
+
+	let toJSon (rep: t): JSon.t =
+		let open JSon in
+		JAssoc [
+			("alphabet", JList (List.map (fun s -> JString (Util.ch2str s)) (Set.toList rep.alphabet)));
+			("variables", JList (List.map (fun s -> JString (Util.ch2str s)) (Set.toList rep.variables)));
+			("initial", JString (Util.ch2str rep.initial) );
+			("rules", JList (List.map ruleToJSon (Set.toList rep.rules)));
+		]
+
+	(*------Auxiliary functions---------*)
+
+	(* given a head, returns the set of all its bodies according to the cfg's rules *)
+	let bodiesOfHead h rl =
+		let rls = Set.filter (fun r -> r.head = h) rl in
+			Set.map (fun r -> r.body) rls
+
+
+	(* given 2 sets of words, to each word of the left set, appends each word of the right set *)
+	let concatWords lws rws =
+		if lws = Set.empty then rws
+		else if rws = Set.empty then lws
+		else
+			let pairs = Set.combinations lws rws in
+				Set.map (fun (x,y) -> x@y) pairs
+
+	(* tests if the number of symbols in the given word exceeds the given lenght *)
+	let exceedsMaxLen w l alph =
+		let cleanWord = List.filter (fun c -> Set.belongs c alph) w in
+			(List.length cleanWord) > l
+
+
+
+	let subX h rws rl =
+		let bs = bodiesOfHead h rl in
+			concatWords bs rws
+
+
+	(* applies the cfg's rules to the given word *)
+	let rec subVar w vs rs =
+		match w with
+			| [] -> Set.make [[]]
+			| x::xs -> if (Set.belongs x vs) then subX x (subVar xs vs rs) rs
+				else concatWords (Set.make [[x]]) (subVar xs vs rs)
+
+
+	(* removes the empty symbol from all non-empty words *)
+	let removeEpsi w = List.filter (fun c -> c <> epsilon) w
+
+
+	(* filters out all words that have variables and cleans any unnecessary epsilon *)
+	let cleanNonWords ws vs =
+		let hasVar w = List.exists (fun c -> Set.belongs c vs) w in
+		let ws = Set.filter (fun w -> not (hasVar w)) ws in
+			Set.map (fun w -> removeEpsi w) ws
+
+	let displayHeader (name: string) (xTypeName: string) =
+		if name = "" then
+			""
+		else
+			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
+
+	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
+		Printf.sprintf {zzz|
+		%s{
+			alphabet = %s;
+			variables = %s;
+			initial = %s;
+			rules = %s
+		}
+		|zzz}
+			(displayHeader name xTypeName)
+			(Util.charList2DisplayString repx.alphabet)
+			(Util.charList2DisplayString repx.variables)
+			(Util.char2DisplayString repx.initial)
+			(Util.stringList2DisplayString repx.rules)
+
+	class model (arg: (t,tx) Arg.alternatives) =
+		object(self) inherit Model.model arg modelDesignation as super
+
+			val representation: t =
+				match arg with
+					| Arg.Representation r -> r
+					| Arg.RepresentationX r -> internalize r
+					| _ -> fromJSon (Arg.fromAlternatives arg)
+
+			initializer self#handleErrors	(* placement is crucial - after representation *)
+
+			method representation =
+				representation
+
+			method representationx: tx =
+				externalize representation
+
+			method toJSon: JSon.t =
+				JSon.append (super#toJSon) (toJSon representation)
+
+			method validate: unit = (
+
+				(* the alphabet must not contain epsilon ('~') *)
+				let isValidAlphabet = not (Set.belongs epsilon representation.alphabet) in
+
+				(* the variables must not contain epsilon ('~') *)
+				let isValidVariables = not (Set.belongs epsilon representation.variables) in
+
+				let isIntersectionValid = (Set.inter representation.variables representation.alphabet) = Set.empty in
+
+				let isInitialValid = Set.belongs representation.initial representation.variables in
+
+				let areRuleHeadsValid =
+					let hs = Set.map (fun r -> r.head) representation.rules in
+						Set.subset hs representation.variables
+				in
+
+				let areRuleBodiesValid =
+					let bs = Set.map (fun r -> Set.make r.body) representation.rules in
+					let allValidSymbs = Set.add epsilon (Set.union representation.alphabet representation.variables) in
+					let res = Set.exists (fun b -> not (Set.subset b allValidSymbs)) bs in
+						not res
+				in
+				
+				if not isValidAlphabet then
+					Error.error self#id.Entity.name
+						"The alphabet contains epsilon '~', and it should not" ()
+				;
+
+				if not isValidVariables then
+					Error.error self#id.Entity.name
+						"The variables contain epsilon '~', and it should not" ()
+				;
+
+				if not isIntersectionValid then
+					Error.error self#id.Entity.name
+						"The intersection between the alphabet and the variables is not empty" ()
+				;
+
+				if not isInitialValid then
+					Error.error (Util.ch2str representation.initial)
+						"Symbol initial does not belong to the set of all variables" ()
+				;
+
+				if not areRuleHeadsValid then
+					Error.error self#id.Entity.name
+						"Some rule heads do not belong to the set of all variables" ()
+				;
+
+				if not areRuleBodiesValid then
+					Error.error self#id.Entity.name
+						"Some rule bodies have invalid characters" ()
+				)
+
+			method tracing: unit = ()
+
+			(* This method checks if the grammar is regular
+			*
+			* @returns bool -> true if regular, false otherwise
+			*)
+			method isRegular : bool =
+
+				let vs = representation.variables in
+				let alp = representation.alphabet in
+
+				let bs = Set.map (fun r -> r.body) representation.rules in
+
+				let isRightLinear bs =
+					let isRightLinearX b =
+						match b with
+							| [a] -> (Set.belongs a alp) || a = epsilon
+							| [a; v] -> (Set.belongs a alp) && (Set.belongs v vs)
+							| _ -> false
+					in
+						Set.for_all (fun b -> isRightLinearX b) bs
+				in
+
+				let isLeftLinear bs =
+					let rec isLeftLinearX b =
+						match b with
+							| [a] -> (Set.belongs a alp) || a = epsilon
+							| [v; a] -> (Set.belongs v vs) && (Set.belongs a alp)
+							| _ -> false
+					in
+						Set.for_all (fun b -> isLeftLinearX b) bs
+				in
+
+					isRightLinear bs || isLeftLinear bs
+
+
+			(* This method checks if the given word is accepted by the grammar
+			*
+			* @param testWord -> word to be tested
+			*
+			* @returns bool -> true if it accepts the word, false otherwise
+			*)
+			method accept (testWord:word) : bool =
+
+				(* any word with a symbol not from the cfg alphabet will not be accepted
+				if not (Set.subset (Set.make testWord) representation.alphabet) then false else
+				*)
+
+				let vs = representation.variables in
+
+
+				(* for word wa, get subword to the left of its first variable *)
+				let rec getPrefix wa =
+					match wa with
+						| [] -> []
+						| x::xs -> if Set.belongs x vs then [] else x::(getPrefix xs)
+				in
+
+				(* for word wa, get subword to the rigth of its last variable *)
+				let getSuffix wa =
+					let rec getSuffixX wa sfx =
+						match wa with
+							| [] -> sfx
+							| x::xs -> let auxSfx = sfx@[x] in
+										if Set.belongs x vs then getSuffixX xs []
+											else getSuffixX xs auxSfx
+					in
+						getSuffixX wa []
+				in
+
+				let rec firstNElements w n =
+					match w with
+						| [] -> []
+						| x::xs -> if n > 0 then x::(firstNElements xs (n-1)) else []
+				in
+
+				let rec lastNElements w n =
+					match w with
+						| [] -> []
+						| x::xs -> if n < (List.length w) then lastNElements xs n else w
+				in
+
+				(* a word can be discarded if its prefix does not match the leftmostmost part of word w *)
+				let keepByPrefix genW testW =
+					let pgw = getPrefix genW in
+					let ptw = firstNElements testW (List.length pgw) in
+						pgw = [] || pgw = ptw
+				in
+
+
+				(* a word can be discarded if its suffix does not match the rightmost part of word w *)
+				let keepBySufix genW testW =
+					let sgw = getSuffix genW in
+					let stw = lastNElements testW (List.length sgw) in
+						sgw = [] || sgw = stw
+				in
+
+				(* the word inst discarded only if it cant be discarded by neither its prefix nor its suffix *)
+				let toKeep w tw = (w = [] && tw = []) || (keepByPrefix w tw && keepBySufix w tw) in
+
+
+				let alph = representation.alphabet in
+				let vs = representation.variables in
+				let rs = representation.rules in
+				let l = List.length testWord in
+
+				let nextGeneration ws =
+					let subsWs = Set.flatMap (fun w -> subVar w vs rs) ws in
+					let rws = Set.filter (fun w -> not (exceedsMaxLen w l alph)) subsWs in
+					let rws = Set.map (fun w -> removeEpsi w) rws in
+						Set.filter (fun w -> toKeep w testWord ) rws
+
+				in
+
+				let start = Set.make [[representation.initial]] in
+
+				let res = Set.historicalFixedPoint nextGeneration start in
+					Set.exists (fun x -> x = testWord ) res
+
+
+
+
+			method acceptWithTracing (testWord:word) =
+
+
+
+				let vs = representation.variables in
+
+
+				(* for word wa, get subword to the left of its first variable *)
+				let rec getPrefix wa =
+					match wa with
+						| [] -> []
+						| x::xs -> if Set.belongs x vs then [] else x::(getPrefix xs)
+				in
+
+				(* for word wa, get subword to the rigth of its last variable *)
+				let getSuffix wa =
+					let rec getSuffixX wa sfx =
+						match wa with
+							| [] -> sfx
+							| x::xs -> let auxSfx = sfx@[x] in
+										if Set.belongs x vs then getSuffixX xs []
+											else getSuffixX xs auxSfx
+					in
+						getSuffixX wa []
+				in
+
+				let rec firstNElements w n =
+					match w with
+						| [] -> []
+						| x::xs -> if n > 0 then x::(firstNElements xs (n-1)) else []
+				in
+
+				let rec lastNElements w n =
+					match w with
+						| [] -> []
+						| x::xs -> if n < (List.length w) then lastNElements xs n else w
+				in
+
+				(* a word can be discarded if its prefix does not match the leftmostmost part of word w *)
+				let keepByPrefix genW testW =
+					let pgw = getPrefix genW in
+					let ptw = firstNElements testW (List.length pgw) in
+						pgw = [] || pgw = ptw
+				in
+
+
+				(* a word can be discarded if its suffix does not match the rightmost part of word w *)
+				let keepBySufix genW testW =
+					let sgw = getSuffix genW in
+					let stw = lastNElements testW (List.length sgw) in
+						sgw = [] || sgw = stw
+				in
+
+				(* the word inst discarded only if it cant be discarded by neither its prefix nor its suffix *)
+				let toKeep w tw = (w = [] && tw = []) || (keepByPrefix w tw && keepBySufix w tw) in
+
+
+				let alph = representation.alphabet in
+				let vs = representation.variables in
+				let rs = representation.rules in
+				let l = List.length testWord in
+
+				let nextGeneration ws =
+					let subsWs = Set.flatMap (fun w -> subVar w vs rs) ws in
+					let rws = Set.filter (fun w -> not (exceedsMaxLen w l alph)) subsWs in
+					let rws = Set.map (fun w -> removeEpsi w) rws in
+						Set.filter (fun w -> toKeep w testWord ) rws
+
+				in
+
+				let start = Set.make [[representation.initial]] in
+
+				let res = Set.historicalFixedPointTracing nextGeneration start in
+
+
+				let trimRes l =
+					match l with
+					| [] -> []
+					| x::xs -> if Set.belongs testWord x then xs
+								else l
+				in
+
+				let res2 = List.rev (trimRes (List.rev res)) in
+
+
+				let printWset ws =
+					Util.print ["["];
+					Set.iter (fun w -> Util.print [Util.word2str w; ";"]) ws;
+					Util.println ["]"];
+				in
+
+					List.iter (fun ws -> printWset ws) res2
+
+
+
+
+			(* This method generates all words up the the given lenght that belong to the grammars language
+			*
+			* @ param lenght -> the max lenght of generated words
+			*
+			* @returns words -> the set of generated words
+			*)
+			method generate (length:int) : words =
+
+				let alph = representation.alphabet in
+				let vs = representation.variables in
+				let rs = representation.rules in
+
+
+				let nextGeneration ws =
+					let subsWs = Set.flatMap (fun w -> subVar w vs rs) ws in
+						Set.filter (fun w -> not (exceedsMaxLen w length alph)) subsWs
+				in
+
+				let start = Set.make [[representation.initial]] in
+
+				let res = Set.historicalFixedPoint nextGeneration start in
+
+					cleanNonWords res vs
+
+			method checkProperty (prop: string) =
+				match prop with
+					| "regular" -> self#isRegular
+					| "context free grammar" -> true
+					| _ -> super#checkProperty prop
+
+		(* Learn-OCaml support *)
+			method moduleName =
+				"ContextFreeGrammar"
+
+			method xTypeName =
+				"contextFreeGrammar"
+
+			method xTypeDeclString : string = {|
+				type symbol = char
+				type variable = char
+				type rule = string
+				type contextFreeGrammar = {
+					alphabet : symbol list;
+					variables : variable list;
+					initial : variable;
+					rules : rule list
+				}
+				|}
+
+			method toDisplayString (name: string): string =
+				toDisplayString name self#xTypeName self#representationx
+
+			method example : JSon.t =
+				JSon.parse {| {
+					kind : "context free grammar",
+					description : "this is an example",
+					name : "cfg_simple",
+					alphabet : ["0", "1"],
+					variables : ["S", "X"],
+					initial : "S",
+					rules : [ "S -> 1S0 | X", "X -> 0X1 | ~" ]
+				} |}
+		end
+end
+
+module ContextFreeGrammarTests: sig end =
+struct
+	let active = false
+
+	let test0 () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
+		let j = m#toJSon in
+			JSon.show j
+
+	let test1 () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_balanced") in
+		let e = new Exercise.exercise (Arg.Predef "exer_balanced") in
+		let result = m#checkExercise e in
+			if result then Util.print ["it works"] else Util.print ["it does not work"]
+
+	let testRegular () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
+		let ws = m#isRegular in
+			if ws then Util.println ["is regular"] else Util.println ["is not regular"]
+
+
+	let testAcc () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
+		let ws = m#accept [] in
+			if ws then Util.println ["Word was accepted"]
+			else Util.println ["Word was not accepted"]
+
+
+	let testTrace () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
+			m#acceptWithTracing ['0';'1']
+
+	let testGen () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
+		let ws = m#generate 4 in
+			Util.printWords (Set.toList ws)
+
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "ContextFreeGrammarTests";
+			test1 ();
+		)
+end
+
+module RDParser =
+struct
+
+  (* given a head, returns the set of all its bodies according to the cfg's rules *)
+	let bodiesOfHead h rl =
+	  let open CFGSyntax in
+		let rls = Set.filter (fun r -> r.head = h) rl in
+			Set.map (fun r -> r.body) rls
+
+  let rec tabCreator tabLevel =
+    if tabLevel > 0 then "\t"^ tabCreator (tabLevel - 1) else ""
+
+  class virtual parser =
+    object(self)
+
+    val arrayVar = "word"
+    val currentCharVar = "currentChar"
+    val currentIndexVar = "wordIndex"
+      
+    val getCharFun = "getChar"
+    val parseErrorFun = "parseError"
+    val matchCharFun = "matchChar"
+
+    val virtual equality : string
+    val virtual orOp : string
+    val virtual functionArgsOpen : string
+    val virtual functionArgsClose : string
+    val virtual ifOpen : string 
+    val virtual ifClose : string
+    val virtual ifElseGuardOpen : string
+    val virtual ifElseGuardClose : string
+    val virtual expressionTermination : string
+    val virtual return : string
+
+    (**Method that will print includes/imports needed for the parser**)
+    method virtual setupIncludes : string
+    
+    
+    (**Method used to setup the variables for the parser.**)
+  	(**Use values arrayVar, currentCharVar and currentIndexVar**)
+  	(**to get correct variable names.**)
+    method virtual setupVariables : string
+    
+    
+    (**Method that prints the getCharFunction.**)
+    (**This function consumes a symbol while parsing.**)
+    method virtual getCharFunction : string
+    
+    
+    (**Method that prints the match function.**)
+    (**This function verifies if symbols match.**)
+    (**Consumes the symbol if there is a match.**)
+    (**Otherwise, calls error function.**)
+    method virtual matchFunction : string
+    
+    
+    (**Method that prints the error function.**)
+    (**This function exists the program when called symbols match.**)
+    method virtual errorFunction : string
+    
+
+    method printFunctions vars rep =
+      if vars = Set.empty then ""
+      else let (x,xs) = Set.cut vars in
+        self#symbolFunction x rep ^
+        (self#printFunctions xs rep)
+ 
+    (**Method that prints the programs main function.**)
+    method virtual mainFunction : string -> string
+    
+
+    method virtual createFun : string -> string -> string
+
+
+    (*TODO Move to lower level*)
+    method createFunCalls funs (rep:ContextFreeGrammar.t) =
+      match funs with
+      | [] -> []
+      | x::xs when Set.belongs x rep.alphabet -> [matchCharFun ^ functionArgsOpen ^ "\'" ^ String.make 1 x ^ "\'" ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
+      | x::xs when Set.belongs x rep.variables -> [String.make 1 x ^ functionArgsOpen ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
+      | x::xs -> []
+
+    (*TODO Move to lower level*)
+    method createIfConds conditions =
+      let p = String.make 1 '\'' in
+      match conditions with
+      | [] -> ""
+      | [x] -> currentCharVar ^ equality ^ p ^ (String.make 1 x) ^ p
+      | x::xs -> currentCharVar ^ equality ^ p ^ (String.make 1 x) ^ p ^ " " ^ orOp ^ " " ^ self#createIfConds xs
+      
+    (*TODO Move to lower level*)
+    method createIf ifList tabLevel = 
+      let rec createIf2 first ifList tabLevel =
+        let rec createExpr exprList tabLevel =
+          match exprList with 
+          | [] -> ""
+          | x::xs -> (tabCreator tabLevel) ^ x ^ "\n" ^ createExpr xs tabLevel
+        in
+        let tab = (tabCreator tabLevel) in
+        match ifList with
+        | [] -> ""
+        | [(c,e)] -> tab ^ "else" ^ ifElseGuardOpen ^ "\n" ^ (createExpr e (tabLevel+1)) ^ tab ^ ifElseGuardClose
+        | (c,e)::xs -> tab ^ (if first then "if" else "else if") ^ ifOpen ^ c ^ ifClose ^ ifElseGuardOpen ^ "\n" ^ 
+                       (createExpr e (tabLevel+1)) ^
+                       tab ^ (ifElseGuardClose) ^ "\n" ^ createIf2 false xs tabLevel
+      in
+      createIf2 true ifList tabLevel
+
+  
+    method symbolFunction s (rep:ContextFreeGrammar.t) =
+    
+      let rec getNextTerminals ruleBody = 
+        match ruleBody with
+        | [] -> Set.empty
+        | x::xs -> if Set.belongs x rep.alphabet
+                   then Set.make [x]
+                   else if Set.belongs x rep.variables 
+                        then Set.flatMap (fun rb -> getNextTerminals rb) (bodiesOfHead x rep.rules)
+                        else Set.empty
+      in
+
+      let rules = bodiesOfHead s rep.rules in
+      let emptyRules = Set.filter (fun r -> List.length r = 0) rules in
+      let nEmptyRules = Set.filter (fun r -> List.length r <> 0) rules in
+      let nEmptyRules2 = (List.map (fun r -> self#createFunCalls r rep) (Set.toList nEmptyRules)) in
+      let nEmptyTerminalSet = Set.map (getNextTerminals) nEmptyRules in
+(*      let equalityStrings = Set.toList (Set.map (fun t -> currentCharVar() ^ equality() ^ (String.make 1 t)) nEmptyTerminalSet) in*)
+      let mergedMap = List.map2 (fun a b -> (self#createIfConds (Set.toList a),b)) (Set.toList nEmptyTerminalSet) nEmptyRules2 in
+      Printf.printf "Current Var: %c\n" s;
+      List.iter (fun (a,b) -> Printf.printf "\t%s" a;
+                              Printf.printf "\n";
+                              List.iter (fun c -> Printf.printf "\t\t%s\n" c) b
+      ) mergedMap;
+      let mergedMap = mergedMap @ [("",[if Set.size emptyRules = 0 then (parseErrorFun ^ functionArgsOpen ^ functionArgsClose ^  expressionTermination) else (return ^ expressionTermination)])] in
+      self#createFun (String.make 1 s) (self#createIf mergedMap 1)
+
+
+    method virtual build : ContextFreeGrammar.t -> string
+
+  end
+end
+module RDParserWithDeclarations =
+struct
+
+  class virtual parser =
+    object(self) inherit RDParser.parser as super
+    
+  end
+
+end
+module RDParserWithoutDeclarations =
+struct
+
+  class virtual parser =
+    object(self) inherit RDParser.parser as super
+    
+      method build (rep:ContextFreeGrammar.t) =
+        self#setupIncludes ^
+        self#setupVariables ^
+        self#getCharFunction ^
+        self#errorFunction ^
+        self#matchFunction ^
+        (self#printFunctions rep.variables rep) ^
+        (self#mainFunction (String.make 1 rep.initial))
+    
+  end
+end
+module RDParserNeedFunDeclaration =
+struct
+
+  class virtual parser =
+    object(self) inherit RDParserWithDeclarations.parser as super
+    
+      (***Method that prints function declarations*)
+      method functionDeclarations vars =
+        let rec printDecl vars =
+          if vars = Set.empty then ""
+          else let (x,xs) = Set.cut vars in
+            Printf.sprintf {|void %c();|} x ^ "\n" ^ printDecl xs
+          in
+      printDecl vars ^ "\n"
+    
+      method build (rep:ContextFreeGrammar.t) =
+        Util.stripHead (self#setupIncludes ^
+        self#setupVariables ^
+        self#functionDeclarations rep.variables ^
+        self#getCharFunction ^
+        self#errorFunction ^
+        self#matchFunction ^
+        (self#printFunctions rep.variables rep) ^
+        (self#mainFunction (String.make 1 rep.initial)))
+    
+  end
+
+end
+module RDParserNeedRecursiveFunDeclaration =
+struct
+
+  class virtual parser =
+    object(self) inherit RDParserWithDeclarations.parser as super
+    
+      method printFunctions vars rep =
+        let first = true in
+        let rec printFunctionsX vars rep first =
+          if vars = Set.empty then ""
+          else let (x,xs) = Set.cut vars in
+            (if first then "let rec " else "and ") ^
+            self#symbolFunction x rep ^
+            (printFunctionsX xs rep false)
+        in
+        printFunctionsX vars rep first
+    
+      method build (rep:ContextFreeGrammar.t) =
+        Util.stripHead (self#setupIncludes ^
+        self#setupVariables ^
+        self#getCharFunction ^
+        self#errorFunction ^
+        self#matchFunction ^
+        (self#printFunctions rep.variables rep) ^
+        (self#mainFunction (String.make 1 rep.initial)))
+    
+  end
+
+end
+module RDParserC =
+struct
+
+include RDParser
+
+  class parser =
+    object(self) inherit RDParserNeedFunDeclaration.parser as super
+
+    val equality = "=="
+    val orOp = "||"
+    val functionArgsOpen = "("
+    val functionArgsClose = ")"
+    val ifOpen = "("
+    val ifClose = ")"
+    val ifElseGuardOpen = "{"
+    val ifElseGuardClose = "}"
+    val expressionTermination = ";"
+    val return = "return"
+
+
+    method setupIncludes =
+  	  Printf.sprintf {|
+		#include <stdio.h>
+		#include <stdlib.h>
+		#include <string.h>
+      |}
+    
+    
+    method setupVariables =
+      Printf.sprintf {|
+		char* %s;
+		char %s;
+		int %s;
+		|} arrayVar currentCharVar currentIndexVar
+    
+    
+    method getCharFunction =
+      Printf.sprintf {|
+		char %s(){
+			return %s[%s++];
+		}
+      |} (getCharFun) (arrayVar) (currentIndexVar)
+    
+    
+    method matchFunction =
+      Printf.sprintf {|
+		void %s(char t) {
+			if(%s == t) {
+				%s = %s();
+			}
+			else {
+				%s();
+			}
+		}
+      |} (matchCharFun) (currentCharVar) (currentCharVar) (getCharFun) (parseErrorFun)
+    
+    
+    method errorFunction = 
+      Printf.sprintf {|
+		void %s() {
+			printf("Error parsing! %s = %%c\n", %s);
+			exit(1);
+		}
+      |} (parseErrorFun) (currentCharVar) (currentCharVar)
+    
+      
+    method mainFunction initialVar = 
+      Printf.sprintf {|
+		int main(int argc, char* argv[]){
+		  char termChar = '$'; 
+		  char* tmp = strcat( argv[1], &termChar);
+			%s = tmp;
+			%s = %s();
+			%s();
+			if(%s == '$'){
+				printf("Parsing OK!\n");
+			} else {
+				%s();
+			}
+			return 0;
+		}
+    |} (arrayVar) (currentCharVar) (getCharFun) (initialVar) (currentCharVar) (parseErrorFun)
+    
+
+    method createFun name contents =
+      Printf.sprintf {|
+        void %s() {
+        %s
+        }
+      |} name contents
+
+  end
+end
+module RDParserOCaml =
+struct
+
+include RDParser
+
+  class parser =
+    object(self) inherit RDParserNeedRecursiveFunDeclaration.parser as super
+
+    val equality = "="
+    val orOp = "||"
+    val functionArgsOpen = "("
+    val functionArgsClose = ")"
+    val ifOpen = "("
+    val ifClose = ")"
+    val ifElseGuardOpen = "("
+    val ifElseGuardClose = ")"
+    val expressionTermination = ";"
+    val return = "()"
+    
+    method setupIncludes = ""
+
+
+    method setupVariables = 
+      Printf.sprintf {|
+        let %s = ref [||]
+        let %s = ref 'l'
+        let %s = ref 0
+      |} arrayVar currentCharVar currentIndexVar
+      
+    
+    method getCharFunction = 
+      Printf.sprintf {|
+        let %s() =
+          if ( !%s < (Array.length !%s) - 1 )
+          then %s := !%s + 1;
+          %s := !%s.(!%s)
+              |} (getCharFun)
+                (currentIndexVar) (arrayVar)
+                (currentIndexVar) (currentIndexVar)
+                currentCharVar (arrayVar) (currentIndexVar)
+        
+        
+    method createFunCalls funs (rep:ContextFreeGrammar.t) =
+      match funs with
+      | [] -> []
+      | x::xs when Set.belongs x rep.alphabet -> [matchCharFun ^ functionArgsOpen ^ "\'" ^ String.make 1 x ^ "\'" ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
+      | x::xs when Set.belongs x rep.variables -> [String.lowercase_ascii (String.make 1 x) ^ functionArgsOpen ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
+      | x::xs -> []
+
+
+    method matchFunction = 
+      Printf.sprintf {|
+		let %s t =
+			if (!%s = t)
+			then (%s())
+			else (%s())
+      |} matchCharFun currentCharVar getCharFun parseErrorFun
+
+      
+    method errorFunction = 
+      Printf.sprintf {|
+		let %s() =
+			Printf.printf "Error parsing! %s = %%c\n" !%s;
+			exit 1
+      |} parseErrorFun currentCharVar currentCharVar
+
+
+    method createIfConds conditions =
+      let p = String.make 1 '\'' in
+      match conditions with
+      | [] -> ""
+      | [x] -> "!" ^ currentCharVar ^ equality ^ p ^ (String.make 1 x) ^ p
+      | x::xs -> "!" ^ currentCharVar ^ equality ^ p ^ (String.make 1 x) ^ p ^ " " ^ orOp ^ " " ^ self#createIfConds xs
+      
+
+    method createIf ifList tabLevel = 
+      let rec createIf2 first ifList tabLevel =
+        let rec createExpr exprList tabLevel =
+          match exprList with 
+          | [] -> ""
+          | x::xs -> (tabCreator tabLevel) ^ x ^ "\n" ^ createExpr xs tabLevel
+        in
+        let tab = (tabCreator tabLevel) in
+        match ifList with
+        | [] -> ""
+        | [(c,e)] -> tab ^ "else" ^ ifElseGuardOpen ^ "\n" ^ (createExpr e (tabLevel+1)) ^ tab ^ ifElseGuardClose
+        | (c,e)::xs -> tab ^ (if first then "if" else "else if") ^ ifOpen ^ c ^ ifClose ^ " then " ^ ifElseGuardOpen ^ "\n" ^ 
+                       (createExpr e (tabLevel+1)) ^
+                       tab ^ (ifElseGuardClose) ^ "\n" ^ createIf2 false xs tabLevel
+      in
+      createIf2 true ifList tabLevel
+    
+    
+    method mainFunction i = 
+      Printf.sprintf {|
+		let explode s = List.init (String.length s) (String.get s)
+
+		let main () =
+			%s := Array.of_list (explode Sys.argv.(1));
+			%s := Array.append (!%s) ([|'$'|]);
+			%s := !%s.(0);
+			%s();
+			if !%s = '$'
+			then Printf.printf "Parsing OK!"
+			else %s();
+			exit 0
+
+		let _ = main()
+	  |} arrayVar arrayVar arrayVar
+                  currentCharVar arrayVar
+                  (String.lowercase_ascii i)
+                  currentCharVar
+                  parseErrorFun
+
+    method createFun name contents =
+      (*Does not need let, inherited class deals with it*)
+      Printf.sprintf {|
+		%s () =
+			%s
+      |} (String.lowercase_ascii name) contents
+
+  end
+end
+
+module RDParserJava =
+struct
+
+include RDParser
+
+  class parser =
+    object(self) inherit RDParserWithoutDeclarations.parser as super
+
+    val equality = "=="
+    val orOp = "||"
+    val functionArgsOpen = "("
+    val functionArgsClose = ")"
+    val ifOpen = "("
+    val ifClose = ")"
+    val ifElseGuardOpen = "{"
+    val ifElseGuardClose = "}"
+    val expressionTermination = ";"
+    val return = "return"
+
+    method setupIncludes = ""
+    
+    method setupVariables =
+  	  Printf.sprintf {|
+		static char[] %s;
+		static char %s;
+		static int %s;
+      |} arrayVar currentCharVar currentIndexVar
+ 
+
+    method getCharFunction =
+      Printf.sprintf {|
+		static char %s() {
+			return %s[%s++];
+		}
+      |} (getCharFun) (arrayVar) (currentIndexVar)
+    
+    method matchFunction =
+      Printf.sprintf {|
+		static void %s(char t) {
+			if(%s == t)
+				%s = %s();
+			else %s();
+		}
+      |} (matchCharFun) (currentCharVar) (currentCharVar) (getCharFun) (parseErrorFun)
+    
+    
+    method errorFunction = 
+      Printf.sprintf {|
+		static void %s() {
+			System.out.println("Error parsing! %s = " + %s);
+			System.exit(1);
+		}
+      |} (parseErrorFun) (currentCharVar) (currentCharVar)
+
+
+    method mainFunction initialVar = 
+      Printf.sprintf {|
+		public static void main(String[] args) {
+			%s = 0;
+			%s = (args[0].toString()+'$').toCharArray(); //Add terminal symbol
+			%s = %s();
+			%s();
+			if(%s == '$')
+				System.out.println("Parsing OK!");
+			else %s();
+		}
+    |} currentIndexVar arrayVar (currentCharVar) (getCharFun) (initialVar) (currentCharVar) (parseErrorFun)
+
+
+    method createFun name contents =
+      Printf.sprintf {|
+		static void %s () {
+			%s
+		}
+      |} name contents
+
+	method build (rep:ContextFreeGrammar.t) =
+		"public class Main {" ^
+			super#build rep ^
+		"}"
+
+  end
+end
+module type LL1GrammarSig =
+sig
+
+  open ContextFreeGrammar  
+  
+  type cfgTree = Leaf of char | Root of char * cfgTree list
+  type t = ContextFreeGrammar.t
+  type tx = ContextFreeGrammar.tx
+	
+  type syntaxTable = { term : symbol option; var : symbol option; rBody : word option }
+  type acceptTable = { input : string; stack: string; production: string }
+  type recognized = { recog : string; left : string }
+	type acceptStep = {
+    syntaxTable : syntaxTable;
+    acceptedString: string;
+    acceptTable : acceptTable;
+    recognized : recognized;
+    accepted: bool option;
+    nodes: cfgTree list
+  }
+  
+  val leftRecursionRemovalTransform : unit -> string
+  val leftFactoringTransform : unit -> string
+  val cleanProductiveTransform : unit -> string
+  val cleanAccessibleTransform : unit -> string
+  val unitRemovalTransform : unit -> string
+  val epsilonRemovalTransform : unit -> string
+  val ll1Transform : unit -> string
+  
+  type transformation = { tType : string; grammar : ContextFreeGrammar.model }
+	
+	class model :
+		(t,tx) Arg.alternatives ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method validate : unit
+				method toJSon: JSon.t
+				method representation: t
+				method representationx: tx
+
+				method tracing: unit
+				method isRegular: bool
+				method accept: word -> bool
+				method acceptWithTracing: word -> unit
+				method generate: int -> words
+				
+				method isSimplified : bool
+				method rdparserOpts : string list
+				method toggleSimplified : unit
+				
+				method first: word -> symbol Set.t
+			  method follow: symbol -> symbol Set.t
+			  method lookahead: CFGSyntax.rule -> symbol Set.t
+			  method isLL1: bool
+			  method isLeftRecursive: bool
+			  method createParsingTable: ((variable * symbol) * word) Set.t
+			  method hasParsingTableConflict : bool 
+			  method acceptZ: word -> acceptStep list
+ 			  method productiveSymbols: symbol Set.t
+ 			  method accessibleSymbols: symbol Set.t
+        method productiveRewrite: ContextFreeGrammar.model
+        method accessibleRewrite: ContextFreeGrammar.model
+        method clean: transformation list
+        method isFullyProductive: bool
+        method isFullyAccessible: bool
+        method isClean: bool
+        method removeLeftRecursion: transformation
+        method removeDirectLeftRecursion: ContextFreeGrammar.model
+        method leftFactoring: transformation
+        method isLeftFactoring: bool
+        method leftCorner: symbol -> symbol Set.t
+        method hasEmptyProductions: bool
+        method removeEmptyProductions: transformation
+        method hasUnitProductions: bool
+        method removeUnitProductions: transformation
+        method generateRecursiveDescendentParser: string -> string
+        method transformToLL1: transformation list
+
+				method checkProperty : string -> bool
+				method checkExercise: Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+				
+				(* Learn-OCaml support *)
+				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
+				method toDisplayString : string -> string
+				method example : JSon.t
+			end
+end
+
+module LL1Grammar : LL1GrammarSig =
+struct
+  
+  open ContextFreeGrammar  
+  open CFGSyntax
+  open RDParserC
+  open RDParserOCaml
+  open RDParserJava
+  
+	type cfgTree = Leaf of char | Root of char * cfgTree list
+
+  type t = ContextFreeGrammar.t
+  type tx = ContextFreeGrammar.tx
+  
+  type syntaxTable = { term : symbol option; var : symbol option; rBody : word option }
+  type acceptTable = { input : string; stack: string; production: string }
+  type recognized = { recog : string; left : string }
+	type acceptStep = {
+    syntaxTable : syntaxTable;
+    acceptedString: string;
+    acceptTable : acceptTable;
+    recognized : recognized;
+    accepted: bool option;
+    nodes: cfgTree list
+  }
+  
+  let leftRecursionRemovalTransform () = "Remove left recursion"
+  let leftFactoringTransform () = "Left factoring"
+  let cleanProductiveTransform () = "Clean unproductive symbols"
+  let cleanAccessibleTransform () = "Clean inaccessible symbols"
+  let unitRemovalTransform () = "Unit productions removal"
+  let epsilonRemovalTransform () = "Epsilon productions removal"
+  let ll1Transform () = "LL1 transformation"
+  
+  type transformation = { tType : string; grammar : ContextFreeGrammar.model }
+  
+  let newStep ?(term = None) ?(var = None) ?(rBody = None)
+              ?(acceptedString = "") 
+              ?(input = "") ?(stack = "") ?(production = "") 
+              ?(recog = "") ?(left = "") 
+              ?(accepted = None) ?(nodes = []) simple =
+    (* let dollar = String.make 1 dollar in
+    let input = if simple then input else input ^ dollar in
+    let stack = if simple then stack else stack ^ dollar in *)
+    {
+      syntaxTable = {term; var; rBody};
+      acceptedString = acceptedString;
+      acceptTable = {input; stack; production};
+      recognized = {recog; left};
+      accepted = accepted;
+      nodes = nodes
+    }
+    
+  
+  (*type rule = CFGSyntax.rule*)
+  
+
+  let rec doWordGenerateEmptyX w seen (rep:t) =
+    let rec doGenerateEmpty x =
+      if List.mem x seen
+      then false
+      else(
+		    let bodies = bodiesOfHead x rep.rules in
+		    Set.exists (fun b -> doWordGenerateEmptyX b (x::seen) rep) bodies 
+		  )
+		in      
+      List.for_all doGenerateEmpty w
+
+  let removeEpsilonFromWord w =
+    List.filter (fun c -> c <> epsilon) w
+
+  let removeDollarFromWord w =
+    List.filter (fun c -> c <> dollar) w
+
+  let doWordGenerateEmpty w (rep:t) =
+    doWordGenerateEmptyX (removeDollarFromWord w) [] rep
+    
+  let printRepresentation (rep:t) =
+    Printf.printf "Alphabet = "; Util.printAlphabet (Set.toList rep.alphabet);
+    Printf.printf "Variables = "; Util.printAlphabet (Set.toList rep.variables);
+    Printf.printf "Initial = %c\n" rep.initial;
+    Printf.printf "Rules {\n"; Set.iter (fun {head=h; body=b} -> Printf.printf "\t%c -> %s\n" h (Util.word2str b)) rep.rules;
+    Printf.printf "}\n\n"
+
+	let getFollowRules (testSymbol:symbol) (rep:t) =
+	  Set.filter (fun r -> Set.belongs testSymbol (Set.make r.body) ) rep.rules
+
+  let rec getFollowInfo2 testSymbol h b =
+    match b with
+      | [] -> []
+      | x::xs when x = testSymbol -> (h, xs) :: getFollowInfo2 testSymbol h xs
+      | x::xs -> getFollowInfo2 testSymbol h xs
+
+  (* given a variable X, returns the pairs (Y,w2) *)
+  let getFollowInfo testSymbol rep =
+    let rules = Set.toList (getFollowRules testSymbol rep) in
+    List.flatten (List.map (fun r -> getFollowInfo2 testSymbol r.head r.body) rules )
+
+  let rec print_tuples = (*TEST*)
+    function
+    | [] -> ()
+    | (a, b) :: rest ->
+      Printf.printf "%c -> " a;
+      Util.printAlphabet b;
+      print_tuples rest
+      
+  let rec print_list = (*TEST*)
+    function
+    | [] -> Printf.printf "";
+    | x::xs ->
+      Printf.printf "%c" x;
+      print_list xs
+
+  let rec firstX testWord seen simple (rep:t) =
+    match testWord with
+		  | [] -> Set.empty
+			| [x] when Set.belongs x rep.variables -> 
+					let bodies = bodiesOfHead x rep.rules in
+					if Set.belongs x seen 
+					  then Set.empty
+					  else let result = Set.flatMap ( fun b ->
+					          let result = firstX b (Set.add x seen) simple rep in
+                    let empty = if b = []
+                                then Set.make [epsilon]
+                                else Set.empty in
+					          Set.union empty result
+					        ) bodies
+					        in
+                  if Set.exists (fun b -> doWordGenerateEmpty b rep) bodies 
+                    then Set.union result (Set.make [epsilon])
+                    else Set.make (removeEpsilonFromWord (Set.toList result))
+			| x::xs when Set.belongs x rep.alphabet -> 
+					Set.make [x]
+			| x::xs -> Set.union 
+		  						(firstX [x] seen simple rep) 
+									(if doWordGenerateEmpty [x] rep then firstX xs seen simple rep else Set.empty)  
+
+  let first2 (testWord:word) simple (rep:t) =
+    firstX testWord Set.empty simple rep
+
+  let rec first (testWord:word) simple (rep:t) =
+    let first = first2 testWord simple rep in
+    if simple then Set.filter (fun c -> c <> epsilon) first else first
+
+    
+  let rec followX (testSymbol:symbol) seen simple (rep:t) =
+    let pairs = Set.make (getFollowInfo testSymbol rep) in
+    let dollar = if testSymbol = rep.initial
+                  then Set.make [dollar]
+                  else Set.empty
+    in
+    let set = Set.flatMap (fun (y,w) -> 
+          Set.union 
+            (Set.filter (fun s -> s <> epsilon) (first w simple rep))
+            (if (not (Set.belongs y seen) && doWordGenerateEmpty w rep) 
+              then followX y (Set.add testSymbol seen) simple rep
+              else Set.empty
+            )
+    ) pairs 
+    in
+    Set.union set dollar
+    
+  let follow2 testSymbol simple rep =
+    followX testSymbol (Set.make []) simple rep
+  
+  let follow testSymbol simple rep =
+    let follow = follow2 testSymbol simple rep in
+    if simple then Set.filter (fun c -> c <> dollar) follow else follow
+
+
+  let lookahead rule simple (rep:t) =
+    let x = rule.head in
+    let w = rule.body in
+      Set.filter (
+        fun c -> c <> epsilon 
+      ) (Set.union (first2 w simple rep) (if doWordGenerateEmpty w rep then follow2 x simple rep else Set.empty))
+        
+  
+  
+  
+  (*Given a variable, returns all rules with variable as head*)
+  let sameHeadRules (testSymbol:symbol) (rep:t) =
+	  Set.toList (Set.filter (fun r -> testSymbol = r.head) rep.rules)
+
+  let rec pairs l =
+    match l with
+      | [] -> []
+      | x::xs -> List.map (fun v -> (x,v)) xs :: pairs xs
+
+  (*Given a word and variable, returns the word behind the variable*)
+  let rec behindSymbol (word:word) (var:variable) = 
+    match word with
+    | [] -> []
+    | x::xs -> if x <> var then x::behindSymbol xs var else []
+
+
+  let rec leftRecursionTest initial (seen:variable Set.t) (rep:t) =
+    if Set.belongs initial rep.alphabet then false else (*rule starting with a terminal symbol can't be left recursive*)
+      let ruleBodies = Set.toList (bodiesOfHead initial rep.rules) in (* example: rulesBodies = [['B';'a']; ['b']*)
+(*        Printf.printf "initial = %c\n" initial;*)
+      let rec leftRecursionTest2 head body seen (rep:t) =
+        let wordBehind = behindSymbol body head in
+        let behindGenerateEmpty = doWordGenerateEmpty wordBehind rep in
+        let body = if behindGenerateEmpty 
+                     then List.filter (fun x -> not (List.mem x wordBehind)) body 
+                     else body
+        in
+        
+        match body with
+        | [] -> false
+        | x::xs when x = head || Set.belongs x seen -> true
+        | x::xs -> leftRecursionTest x (Set.add x seen) rep in
+        
+      List.exists (fun x -> x = true) (List.map (fun x -> leftRecursionTest2 initial x seen rep) ruleBodies)
+
+      
+  let isLeftRecursive (rep:t) = 
+    Set.exists (fun x -> x = true) (Set.map (fun v -> leftRecursionTest v Set.empty rep) rep.variables)
+
+  let isLL1Deterministic simple (rep:t) =
+    let variables = rep.variables in
+    let pairsSet = Set.map (fun v -> Set.make (List.flatten (pairs (sameHeadRules v rep)))) variables in
+    let lookaheadInterSet = Set.flatMap (fun v -> Set.map (fun (p1,p2) -> Set.inter (lookahead p1 simple rep) (lookahead p2 simple rep)) v) pairsSet in
+      Set.for_all (fun x -> Set.size x = 0) lookaheadInterSet
+
+  let isLL1 simple (rep:t) = 
+    isLL1Deterministic simple rep
+  
+  (*given a production X->a, does lookahead(X->a), b, and returns pair ((X,b),a)*)
+  let lookahead2Tuple rule simple (rep:t) =
+    let lookahead = lookahead rule simple rep in 
+      Set.map (fun l -> ((rule.head, l), rule.body)) lookahead
+  
+  let createParsingTable simple (rep:t) = 
+    let lookaheadSet = Set.flatMap (fun r -> lookahead2Tuple r simple rep) rep.rules in
+      lookaheadSet
+  
+  let hasParsingTableConflict simple (rep:t) =
+    let parsingTable = createParsingTable simple rep in
+    let repeatsTbl = Hashtbl.create (Set.size parsingTable) in
+    let getRepeatNum c repeatsTbl =
+      let repeat = Hashtbl.find_opt repeatsTbl c in
+      match repeat with
+      | None -> Hashtbl.add repeatsTbl c 1; false
+      | Some a -> true
+    in
+    let boolResults = Set.map (fun ( (v,t), _ ) -> getRepeatNum (v,t) repeatsTbl ) parsingTable in
+    Set.exists (fun r -> r) boolResults
+    
+  
+  (*accept*)
+  
+(*  let printParsingInfo entry stack sub isSub =*)
+(*    Printf.printf "\t"; print_list entry;*)
+(*    Printf.printf "\t"; print_list stack;*)
+(*    if isSub*)
+(*      then (Printf.printf "\t%c->" (List.nth stack 0); print_list sub;)*)
+(*      else Printf.printf "\t";*)
+(*    Printf.printf "\n"*)
+(*  *)
+(*  (*given the entry, stack and parsingTable, rewrites the leftmost*)*)
+(*  (*variable on the stack with its respective parsingTable rule*)*)
+(*  let ruleRewrite (entry:word) (stack:word) parsingTable =*)
+(*    let entryChar = List.nth entry 0 in*)
+(*    let stackChar = List.nth stack 0 in*)
+(*    let parsingTableList = Set.toList parsingTable in*)
+(*    let substitution = List.assoc (stackChar, entryChar) parsingTableList in*)
+(*      match stack with*)
+(*      | [] -> []*)
+(*      | x::xs ->*)
+(*                printParsingInfo entry stack substitution true;*)
+(*                substitution@xs*)
+(*  *)
+(*  let rec acceptX entry stack parsingTable (rep:t) =*)
+(*    match entry with*)
+(*    | [] -> if doWordGenerateEmpty stack rep then true else false*)
+(*    | x::xs -> match stack with*)
+(*                | [] -> false*)
+(*                | x2::xs2 -> if Set.belongs x2 rep.variables*)
+(*                             then*)
+(*                                let newStack = ruleRewrite entry stack parsingTable in*)
+(*                                acceptX entry newStack parsingTable rep*)
+(*                             else if x=x2 *)
+(*                                  then (printParsingInfo entry stack [] false;*)
+(*                                       acceptX xs xs2 parsingTable rep )*)
+(*                                  else false*)
+(*  *)
+(*  let acceptZ word rep = *)
+(*    Printf.printf "\t"; Printf.printf "Entry: ";*)
+(*    Printf.printf "\t"; Printf.printf "Stack: ";*)
+(*    Printf.printf "\t"; Printf.printf "Rule: \n";*)
+(*    let parsingTable = createParsingTable rep in*)
+(*      try (acceptX word [rep.initial] parsingTable rep) *)
+(*        with Not_found -> Printf.printf "\t\t\tApplicable rule not found!\n"; false*)
+
+  let word2tree w (rep:t) =
+    let rec word2tree2 w =
+    match w with
+    | [] -> []
+    | x::xs -> (if Set.belongs x rep.alphabet
+                then Leaf x
+                else Root(x,[]))
+                :: word2tree2 xs
+    in
+    
+    if List.length w = 0
+    then [Leaf epsilon]
+    else word2tree2 w
+
+  let rec acceptX entry stack parsingTable (currPerm:symbol list) simple (rep:t) =
+    match entry with
+    | [] -> [] (*Not supposed to happen*)
+    | x::xs when x = dollar ->
+(*        if doWordGenerateEmpty stack rep*)
+(*        then *)
+          (match stack with
+          | [] -> [] (*Not supposed to happen*)
+          | x::xs -> if doWordGenerateEmpty [x] rep
+                      then
+                        (
+                          if x = dollar
+                          then [newStep ~acceptedString:(Util.word2str currPerm)
+                               ~input:(Util.word2str entry)
+                               ~stack:(Util.word2str stack)
+                               ~recog:(Util.word2str (currPerm))
+                               ~accepted:(Some true)
+                                simple]
+                          else (newStep ~var:(Some (List.hd stack))
+                              ~term:(Some dollar)
+                              ~rBody:(Some [])
+                              ~acceptedString:(Util.word2str currPerm)
+                              ~input:(Util.word2str entry)
+                              ~stack:(Util.word2str stack) 
+                              ~production:(String.make 1 (List.hd stack) ^ " -> " ^ "") 
+                              ~recog:(Util.word2str currPerm)
+                              ~nodes:(word2tree [] rep)
+                              simple) :: acceptX entry xs parsingTable currPerm simple rep
+                        )
+                      else [newStep ~var:(Some (List.hd stack))
+                      ~term:(Some dollar)
+                      ~rBody:(Some [])
+                      ~acceptedString:(Util.word2str currPerm) 
+                      ~input:(Util.word2str entry)
+                      ~stack:(Util.word2str stack)
+                      ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                      ~accepted:(Some false)
+                      simple]
+             )
+(*          | x::xs when x = dollar ->*)
+(*                  [newStep ~acceptedString:(Util.word2str currPerm)*)
+(*                           ~input:(Util.word2str entry)*)
+(*                           ~stack:(Util.word2str stack)*)
+(*                           ~recog:(Util.word2str (currPerm))*)
+(*                           ~accepted:(Some true)*)
+(*                            simple]*)
+(*          | x::xs -> (newStep ~var:(Some (List.hd stack))*)
+(*                              ~term:(Some dollar)*)
+(*                              ~rBody:(Some [])*)
+(*                              ~acceptedString:(Util.word2str currPerm)*)
+(*                              ~input:(Util.word2str entry)*)
+(*                              ~stack:(Util.word2str stack) *)
+(*                              ~production:(String.make 1 (List.hd stack) ^ " -> " ^ "") *)
+(*                              ~recog:(Util.word2str currPerm)*)
+(*                              ~nodes:(word2tree [] rep)*)
+(*                              simple) :: acceptX entry xs parsingTable currPerm simple rep*)
+(*        else [newStep ~var:(Some (List.hd stack))*)
+(*                      ~term:(Some dollar)*)
+(*                      ~rBody:(Some [])*)
+(*                      ~acceptedString:(Util.word2str currPerm) *)
+(*                      ~input:(Util.word2str entry)*)
+(*                      ~stack:(Util.word2str stack)*)
+(*                      ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))*)
+(*                      ~accepted:(Some false)*)
+(*                      simple]*)
+    | x::xs -> match stack with
+                | [] -> [] (*Not supposed to happen*)
+                | [epsilon] -> [newStep ~acceptedString:(Util.word2str currPerm)
+                                ~input:(Util.word2str entry)
+                                ~stack:(Util.word2str stack)
+                                ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                                ~accepted:(Some false)
+                                simple]
+                | x2::xs2 -> if Set.belongs x2 rep.variables
+                             then
+                                let entryChar = List.nth entry 0 in
+                                let stackChar = List.nth stack 0 in
+                                let parsingTableList = Set.toList parsingTable in
+                                let substitution = List.assoc_opt (stackChar, entryChar) parsingTableList in
+                                match substitution with
+                                  | None -> [newStep ~term:(Some entryChar) ~var:(Some stackChar)
+                                                     ~acceptedString:(Util.word2str currPerm)
+                                                     ~input:(String.make 1 entryChar) ~stack:(Util.word2str stack)
+                                                     ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                                                     ~accepted:(Some false)
+                                                     simple]
+                                  | Some s -> let newStack = 
+                                                match stack with
+                                                | [] -> []
+                                                | x::xs -> s@xs 
+                                              in
+                                              (newStep ~term:(Some entryChar) ~var:(Some stackChar) ~rBody:(Some s)
+                                                       ~acceptedString:(Util.word2str currPerm)
+                                                       ~input:(Util.word2str entry) ~stack:(Util.word2str stack) ~production:(String.make 1 (List.nth stack 0) ^ " -> " ^ Util.word2str s)
+                                                       ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                                                       ~nodes:(word2tree s rep)
+                                                       simple) :: acceptX entry newStack parsingTable currPerm simple rep
+                              else if x=x2 
+                                  then
+                                    let newCurrPerm = currPerm @ [x] in
+                                    (newStep ~acceptedString:(Util.word2str newCurrPerm)
+                                             ~input:(Util.word2str entry) ~stack:(Util.word2str stack)
+                                             ~recog:(Util.word2str newCurrPerm) ~left:(Util.word2str (List.tl (removeDollarFromWord stack)))
+                                             simple) :: acceptX xs xs2 parsingTable newCurrPerm simple rep 
+                                  else [newStep ~acceptedString:(Util.word2str currPerm)
+                                                ~input:(Util.word2str entry) ~stack:(Util.word2str stack) 
+                                                ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                                                ~accepted:(Some false)
+                                                simple]
+  
+  let acceptZ word simple (rep:t) = 
+    let word = word @ [dollar] in
+    let initial = [rep.initial] @ [dollar] in
+    let parsingTable = createParsingTable simple rep in
+      (newStep ~input:(Util.word2str word) ~stack:(Util.word2str initial) ~nodes:[Root(rep.initial,[])] simple)
+      ::acceptX word initial parsingTable [] simple rep
+
+  let rec acumFixedPoint (f: 'a Set.t -> 'a Set.t) (x: 'a Set.t): 'a Set.t =
+    let next = Set.union x (f x) in
+      if x = next then x
+      else acumFixedPoint f next
+  
+  (*productive symbols*)
+  
+  (*given a rule and a set of productive variables, verifies if given*)
+  (*rule is productive*)
+  let isRuleProductive r prodVars (rep:t) =
+(*    Printf.printf "\t\t\tisRuleProductive - Prod = %s   prodVars = %s\n" (Util.word2str r) (Util.word2str (Set.toList prodVars));*)
+    List.for_all (fun c -> (*Printf.printf "\t\t\t\tc = %c %b\n" c (Set.belongs c rep.alphabet || Set.belongs c prodVars);*) Set.belongs c rep.alphabet || Set.belongs c prodVars) r
+      
+  (*given a variable and a set of productive variables, verifies if given *)
+  (*variable is productive*)
+  let isSymbolProductive h prodVars (rep:t) =
+    let rules = bodiesOfHead h rep.rules in
+      Set.exists (fun r -> 
+(*                          Printf.printf "\t\tProduction = %c -> %s\n" h (Util.word2str r);*)
+                          isRuleProductive r prodVars rep
+                  ) rules
+      
+        
+  let rec productiveSymbolsFP (rep:t) varP =
+    Set.filter (fun v -> (*Printf.printf "\tVar %c\n" v;*) isSymbolProductive v varP rep) (Set.diff rep.variables varP)
+  
+  (*show the productive symbols of the current grammar*)
+  let productiveSymbols (rep:t) =
+    acumFixedPoint (productiveSymbolsFP rep) Set.empty
+  
+  (*show the simplified grammar with only productive symbols*)
+  (*TODO Confirm correct new model*)
+  let productiveGrammarRewrite (rep:t) =
+    let prodSyms = productiveSymbols rep in
+(*    Printf.printf "Productive Symbols:\n";*)
+(*    Set.iter (fun s -> Printf.printf "\t%c\n" s) prodSyms;*)
+(*    Printf.printf "\n";*)
+    let unprodSyms = Set.diff rep.variables prodSyms in
+(*    Printf.printf "Unproductive Symbols:\n";*)
+(*    Set.iter (fun s -> Printf.printf "\t%c\n" s) unprodSyms;*)
+(*    Printf.printf "\n";*)
+    let newRules = Set.filter (fun r -> Set.belongs r.head prodSyms && List.for_all (fun c -> not (Set.belongs c unprodSyms)) r.body) rep.rules in
+(*    Printf.printf "New productions:\n";*)
+(*    Set.iter (fun {head=h;body=b} -> Printf.printf "\t%c -> %s\n" h (Util.word2str b)) newRules;*)
+      new ContextFreeGrammar.model (Arg.Representation {
+								alphabet = rep.alphabet; (*TODO Get productive alphabet*)
+								variables = prodSyms;
+								initial = rep.initial;
+								rules = newRules
+						} )
+
+  
+  (*accessible symbols*)
+  
+  (*given a rule and a set of accessible symbols, adds all symbols from the*)
+  (*rule to the set*)
+  let ruleAccessibleSymbols r aSymbols =
+    Set.flatten (Set.make (List.map (fun s -> Set.add s aSymbols) r))
+
+  let rulesAccessibleSymbols h aSymbols (rep:t) =
+    let rules = bodiesOfHead h rep.rules in
+      Set.flatMap (fun r -> ruleAccessibleSymbols r aSymbols) rules
+  
+  let rec accessibleSymbolsX (rep:t) aSymbols =
+    let vars = Set.filter (fun v -> Set.belongs v rep.variables) aSymbols in (*Remove terminals*)
+      Set.flatMap (fun v -> rulesAccessibleSymbols v aSymbols rep) vars
+  
+  (*show the accessible symbols of the current grammar*)
+  let accessibleSymbols (rep:t) = 
+    Util.fixedPoint (accessibleSymbolsX rep) (Set.make [rep.initial])
+  
+  (*TODO Confirm correct new model*)
+  let accessibleGrammarRewrite (rep:t) =
+    let accessSymbs = accessibleSymbols rep in
+    let accessTerms = Set.filter (fun s -> Set.belongs s rep.alphabet) accessSymbs in
+    let accessVars = Set.filter (fun s -> Set.belongs s rep.variables) accessSymbs in
+    let rules = Set.filter (fun r -> Set.belongs r.head accessVars) rep.rules in
+      new ContextFreeGrammar.model (Arg.Representation {
+								alphabet = accessTerms;
+								variables = accessVars;
+								initial = rep.initial;
+								rules = rules
+						} )
+
+  let clean (rep:t) =
+    let prodRewrite = {tType = cleanProductiveTransform(); grammar = productiveGrammarRewrite rep} in
+    let accessRewrite = {tType = cleanAccessibleTransform(); grammar = accessibleGrammarRewrite prodRewrite.grammar#representation} in
+    [prodRewrite; accessRewrite]
+(*    accessibleGrammarRewrite (productiveGrammarRewrite rep)#representation*)
+
+  let isCFGFullyProductive (rep:t) =
+    productiveSymbols rep = rep.variables
+
+  let isCFGFullyAccessible (rep:t) =
+    accessibleSymbols rep = Set.union rep.variables rep.alphabet
+    
+  let isClean (rep:t) =
+    isCFGFullyProductive rep && isCFGFullyAccessible rep
+  
+  let getNewVar vs =
+    let chars = Set.make ['A'; 'B'; 'C'; 'D'; 'E'; 'F'; 'G'; 'H'; 'I'; 'J'; 'K'; 'L'; 'M'; 'N'; 'O'; 'P'; 'Q'; 'R'; 'S'; 'T'; 'U'; 'V'; 'W'; 'X'; 'Y'; 'Z'] in
+    let acceptableVars = Set.diff chars vs in
+      Set.nth acceptableVars 0
+
+
+  let rec leftCorner2 symbol seen (rep:ContextFreeGrammar.t) =
+    match symbol with
+    | [] -> Set.empty
+    | x::xs ->
+      if Set.belongs x seen 
+      then Set.make [x]
+      else 
+        if Set.belongs x rep.alphabet
+        then Set.make [x]
+        else Set.union 
+              (Set.make [x])
+              (Set.flatMap (fun b -> (leftCorner2 b (Set.add x seen) rep)) (bodiesOfHead x rep.rules))
+
+  let leftCorner symbol rep =
+    leftCorner2 [symbol] Set.empty rep
+
+    
+  (*left recursion removal*)
+
+  let sortLeftCorner l =
+    let sortFun e1 e2 =
+      let (_, e1) = e1 in
+      let (_, e2) = e2 in
+      if List.length e1 > List.length e2 then -1
+      else (if List.length e1 < List.length e2 then 1 else 0)
+    in
+    List.sort sortFun l
+
+  let addToMap map varL =
+    let rec addToMap2 map varL value =
+      match varL with
+      | [] -> ()
+      | x::xs -> (*Printf.printf "Adding var %c with value %d\n" x value;*)
+                  Hashtbl.add map x value; addToMap2 map xs (value+1)
+    in
+    addToMap2 map varL 0
+
+(* TODO Util.printWord does not exist anymore *)
+(*  let rec print_rules r =*)
+(*    match r with*)
+(*    | [] -> Printf.printf "\n"*)
+(*    | x::xs -> Printf.printf " - %c ->" x.head; Util.printWord x.body; print_rules xs*)
+
+
+  let removeDirectLeftRecursion (rep:t) = 
+    let hasRuleDirectLeftRecursion r =
+      match r.body with
+      | [] -> false
+      | x::xs when x = r.head -> true
+      | x::xs -> false
+    in
+    
+    let recursiveRuleRewrite r nV =
+      let body =
+        match r.body with
+        | [] -> [epsilon] (*Not reacheable*)
+        | x::xs -> xs@[nV]
+      in
+      { head = nV; body = body }
+    in
+      
+    let nRecursiveRuleRewrite r nV =
+      let body = r.body@[nV] in
+        { head = r.head; body = body }
+    in
+    
+    let rec removeDLRFromVar v drs ndrs nV =
+      if v = Set.empty then Set.empty
+      else let (x,xs) = Set.cut v in
+(*        Printf.printf "\tRemoving direct left recursion from variable %c\n" x;*)
+        let recursiveRs = Set.filter (fun r -> r.head = x) drs in
+        let nRecursiveRs = Set.filter (fun r -> r.head = x) ndrs in
+        let newVar = getNewVar nV in
+(*        Printf.printf "\tNew variable is %c\n" newVar;*)
+        let recRulesRewriteTmp = Set.map (fun r -> recursiveRuleRewrite r newVar) recursiveRs in
+        let recRulesRewrite = Set.add ( {head = newVar; body = []} ) recRulesRewriteTmp in
+        let nRecRulesRewrite = Set.map (fun r -> nRecursiveRuleRewrite r newVar) nRecursiveRs in
+        let newRules = Set.union recRulesRewrite nRecRulesRewrite in
+(*        print_rules (Set.toList newRules);*)
+          Set.union newRules (removeDLRFromVar xs drs ndrs (Set.add newVar nV))
+    in
+    
+    let leftRecursiveRules = Set.filter (fun r -> hasRuleDirectLeftRecursion r) rep.rules in
+(*        print_rules (Set.toList leftRecursiveRules);*)
+    let leftRecursiveVars = Set.map (fun r -> r.head) leftRecursiveRules in
+    let nonLeftRecursiveRules = Set.diff rep.rules leftRecursiveRules in
+(*        print_rules (Set.toList nonLeftRecursiveRules);*)
+    let nonLeftRecursiveRulesClean = Set.filter (fun {head = h; body = _} -> not (Set.belongs h leftRecursiveVars)) nonLeftRecursiveRules in
+    let newRules = Set.union nonLeftRecursiveRulesClean (removeDLRFromVar leftRecursiveVars leftRecursiveRules nonLeftRecursiveRules rep.variables) in
+(*      print_rules (Set.toList newRules);*)
+    let newVars = Set.union rep.variables (Set.map (fun r -> r.head) newRules) in
+      new ContextFreeGrammar.model (Arg.Representation {
+		    alphabet = rep.alphabet;
+		    variables = newVars;
+			  initial = rep.initial;
+			  rules = newRules
+		  } )
+
+
+  let rec removeIndirectLeftRecursion map varL (rep:t) = 
+    match varL with
+    | [] -> new ContextFreeGrammar.model (Arg.Representation {
+		          alphabet = rep.alphabet;
+		          variables = rep.variables;
+			        initial = rep.initial;
+			        rules = rep.rules
+		        } )
+    | var::xs -> 
+      let perVarIndirectRemoval map var (rep:t) =
+        let perVarProdIndirectRemoval prodHead iVal prodBody rhsValues (rep:t) =
+          let results = Set.flatMap (
+            fun (jVal, rhsBody) ->
+              match jVal with
+              | None -> Set.make [{head = prodHead; body = rhsBody}]
+              | Some jVal -> 
+                if iVal > jVal
+                then (
+                  let rhsVar = (List.hd rhsBody) in
+                  let rhsVarBodies = bodiesOfHead rhsVar rep.rules in
+                  let replaceRules = Set.flatMap (fun rhsBody ->
+                    if List.length prodBody >= 1
+                    then (
+                      if List.hd prodBody = rhsVar
+                      then Set.make [{head = prodHead; body = rhsBody@(if List.length prodBody >= 1 then List.tl prodBody else prodBody)}]
+                      else Set.make []
+                    )
+                    else Set.make [] 
+                  ) rhsVarBodies 
+                  in
+                  replaceRules
+                )
+                else  Set.make [{head = prodHead; body = rhsBody}]
+          ) rhsValues in
+          results
+        in
+        let iVal = Hashtbl.find_opt map var in
+        match iVal with
+        | None -> Set.filter (fun {head=h;body=_} -> h=var) rep.rules
+        | Some iVal -> (
+          let varRules = bodiesOfHead var rep.rules in
+          let rhsValues = Set.map (
+            fun b -> 
+              if List.length b >= 1 
+              then (Hashtbl.find_opt map (List.hd b), b)
+              else (None, b)
+          ) varRules
+          in
+          Set.flatMap (fun b ->
+            let r = perVarProdIndirectRemoval var iVal b rhsValues rep in
+            r
+          ) varRules)
+      in
+      let newProds = Set.flatMap (fun v -> perVarIndirectRemoval map v rep) rep.variables in
+      let newGrammar = new ContextFreeGrammar.model (Arg.Representation {
+         alphabet = rep.alphabet;
+         variables = rep.variables;
+         initial = rep.initial;
+         rules = newProds
+       } ) in
+      let newGrammar = removeDirectLeftRecursion newGrammar#representation in
+      removeIndirectLeftRecursion map xs newGrammar#representation
+
+
+  let removeLeftRecursion (rep:t) =
+    let map = Hashtbl.create (Set.size rep.variables) in
+    let leftCornerTest = List.map (fun v -> (v, (Set.toList (leftCorner v rep))) ) (Set.toList rep.variables) in
+    let sortedLeftCornerTest = sortLeftCorner leftCornerTest in
+    addToMap map (List.map (fun (v,_) -> v) sortedLeftCornerTest);
+    let sortedVars = List.map (fun (s,_) -> s) sortedLeftCornerTest in
+    let result = removeIndirectLeftRecursion map sortedVars rep in
+      {tType = leftRecursionRemovalTransform(); grammar = result}
+      
+  (*left factoring*)
+  
+  let rec lcp l1 l2 =
+    match l1 with
+    | [] -> []
+    | x1::xs1 -> match l2 with
+                | [] -> []
+                | x2::xs2 -> if x1=x2 then [x1]@(lcp xs1 xs2) else []
+  
+  let perVarLCP v rs =
+    let rules = Set.filter (fun r -> r.head = v) rs in
+    let combos = List.flatten (pairs (Set.toList rules)) in
+    let lcpList = List.map ( fun (r1,r2) -> lcp r1.body r2.body) combos in
+    let lcpList = List.filter (fun l -> l <> []) lcpList in
+      Set.toList (Set.make lcpList) (*Remove repeats*)
+  
+  let rec sameRuleFactoring nV p rb =
+    match p with
+    | [] -> [nV]
+    | x::xs -> match rb with
+              | [] -> []
+              | x2::xs2 -> [x2]@sameRuleFactoring nV xs xs2
+      
+  let rec newRuleFactoring rb p =
+    match rb with
+    | [] -> []
+    | x::xs -> match p with
+              | [] -> [x]@newRuleFactoring xs p
+              | x2::xs2 -> []@newRuleFactoring xs xs2
+      
+  let rec ruleHasPrefix r p rb =
+    match p with
+    | [] ->true
+    | x::xs -> match rb with
+              |[] -> false
+              |x2::xs2 -> if x = x2 then ruleHasPrefix r xs xs2 else false
+     
+  let rec getSmallestLCP l currSmallest =
+    match l with
+    | [] -> currSmallest
+    | x::xs -> if (x <> [] && List.length x < List.length currSmallest)
+               then getSmallestLCP xs x
+               else getSmallestLCP xs currSmallest
+      
+  let rec getBiggestList ll currBiggest =
+    match ll with
+    | [] -> currBiggest
+    | x::xs -> let length = List.length x in
+                if length > currBiggest
+                then getBiggestList xs length
+                else getBiggestList xs currBiggest
+      
+  let rec createLargeList size =
+    match size with
+    | 0 -> []
+    | _ -> ['a'] @ createLargeList (size-1)
+      
+  let rec perVarFactoring pair allVars (rep:t) = (* pair = ('A', ['a']) *)
+    if pair = Set.empty then Set.empty
+    else let (x,xs) = Set.cut pair in
+      let var = fst x in
+      let prefix = snd x in
+(*     Printf.printf "prefix = "; print_list prefix; Printf.printf "\n";*)
+      let varRules = Set.filter (fun r -> r.head = var) rep.rules in
+      let prefixedRules = Set.filter (fun r -> ruleHasPrefix r prefix r.body) varRules in
+(*     Printf.printf "prefixedRules = "; Util.println (CFGSyntax.toStringList prefixedRules);*)
+      let nonPrefixedRules = Set.filter (fun r -> not (ruleHasPrefix r prefix r.body)) varRules in
+(*     Printf.printf "nonPrefixedRules = "; Util.println (CFGSyntax.toStringList nonPrefixedRules);*)
+      let newVar = getNewVar allVars in
+(*     Printf.printf "newVar = %c\n" newVar;*)
+      let newSameHeadRulesSet = Set.map (fun r -> { head = var; body = sameRuleFactoring newVar prefix r.body } ) prefixedRules in
+      let newHeadRulesSet = Set.map (fun r -> { head = newVar; body = newRuleFactoring r.body prefix } ) prefixedRules in
+      let rules = Set.union nonPrefixedRules (Set.union newSameHeadRulesSet newHeadRulesSet) in
+(*     print_rules (Set.toList rules);*)
+        Set.union rules (perVarFactoring xs (Set.add newVar allVars) rep)
+  
+  let getPerVarLCPResult (rep:t) = 
+    let perVarLCPResult = Set.map (fun v -> (v, perVarLCP v rep.rules)) rep.variables in
+    let perVarLCPResult = Set.filter (fun (_,l) -> l <> []) perVarLCPResult in
+      Set.map ( fun (v,l) -> (v, getSmallestLCP l (createLargeList ((getBiggestList l 0)+1))) ) perVarLCPResult
+
+  let isLeftFactoring (rep:t) =
+    Set.map (fun (v,l) -> v) (getPerVarLCPResult rep) <> Set.empty
+
+  let rec leftFactoring (rep:t) =
+    let perVarLCPResult = getPerVarLCPResult rep in
+(*    Printf.printf "perVarLCPResult = "; Set.iter (fun (v,l) -> Printf.printf "%c, " v; print_list l) perVarLCPResult; Printf.printf "\n";*)
+    let variablesToFactorize = Set.map (fun (v,l) -> v) perVarLCPResult in
+(*    Printf.printf "Variables to factorize = "; print_list (Set.toList variablesToFactorize); Printf.printf "\n";*)
+    let unchangedVariables = Set.diff rep.variables variablesToFactorize in
+(*    Printf.printf "Unchanged variables = "; print_list (Set.toList unchangedVariables); Printf.printf "\n";*)
+    let unchangedRules = Set.filter (fun {head = h; body = _} -> Set.belongs h unchangedVariables) rep.rules in
+    let newRules = perVarFactoring perVarLCPResult rep.variables rep in
+    let newVars = Set.map (fun ({head=v;body=_}) -> v ) newRules in
+    let newGrammar = new ContextFreeGrammar.model (Arg.Representation {
+	      alphabet = rep.alphabet;
+	      variables = Set.union rep.variables newVars;
+	      initial = rep.initial;
+	      rules = Set.union newRules unchangedRules
+	    } ) in
+    if isLeftFactoring newGrammar#representation 
+    then leftFactoring newGrammar#representation 
+    else {tType = leftFactoringTransform(); grammar = newGrammar}
+
+  let hasEmptyProductions (rep:t) =
+    let nullableVars = Set.filter (fun v -> doWordGenerateEmpty [v] rep) rep.variables in
+    Set.size nullableVars <> 0
+
+  let removeEmptyProductions2 (rep:t) = 
+    let rec combi vars body =
+      match body with
+      | [] -> Set.make [[]]
+      | x::xs -> let res = combi vars xs in
+                  (*Printf.printf "Current body symbol is %c\n" x;
+                  Printf.printf "res = \n";
+                  Set.iter (fun l -> Printf.printf "\t%s\n" (Util.word2str l)) res;*)
+                  Set.flatMap (fun v ->
+                                (*(if x = v
+                                then (
+                                  Printf.printf "\tx = v (%c = %c)\n" x v;
+                                  Set.iter (fun p -> Printf.printf "\t\t{%s}\n" (Util.word2str p)) (Set.union res (Set.map (fun l -> v::l) res))
+                                )
+                                else (
+                                  Printf.printf "\tx =/= v (%c =/= %c)\n" x v;
+                                  Set.iter (fun p -> Printf.printf "\t\t{%s}\n" (Util.word2str p)) (Set.map (fun l -> x::l) res)
+                                ));*)
+                                if x = v
+                                then Set.union res (Set.map (fun l -> v::l) res)
+                                else Set.map (fun l -> x::l) res
+                  ) vars
+    in
+    let changeProds vars prod = 
+      let {head=h; body=b} = prod in
+      if List.length b = 0 then Set.empty
+      else (
+        let prodBodiesSet = Set.filter (fun p -> List.length p <> 0) (combi vars b) in
+        Set.map (fun b -> {head = h; body = b} ) prodBodiesSet
+      )
+    in
+    let nullableVars = Set.filter (fun v -> doWordGenerateEmpty [v] rep) rep.variables in
+    if Set.size nullableVars = 0 
+    then (
+      new ContextFreeGrammar.model (Arg.Representation {
+	        alphabet = rep.alphabet;
+	        variables = rep.variables;
+	        initial = rep.initial;
+	        rules = rep.rules
+	      })
+    )
+    else (
+      let toChangeProds = Set.filter (fun {head=h;body=b} -> 
+                                        Set.exists (
+                                          fun v -> List.length b >= 1 && List.mem v b
+                                        ) nullableVars
+                           ) rep.rules 
+      in
+      let unchangedProds = Set.filter (
+                            fun p -> List.length p.body >= 1
+                           ) (Set.diff rep.rules toChangeProds) in
+      let newProds = Set.flatMap (changeProds nullableVars) toChangeProds in
+(*      Set.iter (fun p -> Printf.printf "{%c;%s}\n" p.head (Util.word2str p.body) ) newProds;*)
+(*      if Set.belongs rep.initial nullableVars
+      then (
+        let newInitial = getNewVar rep.variables in
+        let newInitialProds = Set.make [ { head = newInitial; body = []}; { head = newInitial; body = [rep.initial]} ] in
+        let newProds = Set.union newInitialProds newProds in
+        new ContextFreeGrammar.model (Arg.Representation {
+	        alphabet = rep.alphabet;
+	        variables = Set.add newInitial rep.variables;
+	        initial = newInitial;
+	        rules = Set.union newProds unchangedProds
+	      } )
+      ) else ( *)
+        new ContextFreeGrammar.model (Arg.Representation {
+	        alphabet = rep.alphabet;
+	        variables = rep.variables;
+	        initial = rep.initial;
+	        rules = Set.union newProds unchangedProds
+	      } (* ) *)
+      )
+    )
+    
+  
+  let removeEmptyProductions (rep:t) =
+    { tType = epsilonRemovalTransform(); grammar = removeEmptyProductions2 rep }
+  
+
+  let isUnitProd body (rep:t) =
+    let rec isUnitProd2 cS cB p =
+      match cB with
+      | [] -> false
+      | x::xs -> if doWordGenerateEmpty cB rep && doWordGenerateEmpty p rep
+                  then true
+                  else isUnitProd2 x xs (p@[cS])
+    in
+    let isUnitProdAux r (rep:t) =
+      match r with
+      | [] -> false
+      | x::xs -> isUnitProd2 x xs []
+    in
+    if (List.length body = 1 && Set.belongs (List.hd body) rep.variables) 
+    then true 
+    else (
+      if List.length body > 1 && List.for_all ( fun c -> Set.belongs c rep.variables ) body
+        then isUnitProdAux body rep 
+        else false
+      )
+
+  let hasUnitProductions (rep:t) =
+    Set.size (Set.filter (fun {head = _; body = b} -> isUnitProd b rep ) rep.rules) <> 0
+
+
+  let rec findUnitPair2 cS cB p (rep:t) =
+    match cB with
+    | [] -> []
+    | x::xs -> if doWordGenerateEmpty cB rep && doWordGenerateEmpty p rep
+                then [cS]
+                else findUnitPair2 x xs (p@[cS]) rep
+
+  let findUnitPairAux r (rep:t) =
+    match r with
+    | [] -> []
+    | x::xs -> findUnitPair2 x xs [] rep
+             
+  let rec findUnitPairX origVar var seen (rep:t) =
+    if Set.belongs var seen then [] else (
+      let rules = bodiesOfHead var rep.rules in
+      let results = List.flatten (
+                      List.map (fun r -> 
+                          if List.length r = 1 && Set.belongs (List.hd r) rep.variables
+                          then (
+                            if Set.belongs (List.hd r) seen
+                            then []@findUnitPairX origVar (List.hd r) (Set.add var seen) rep
+                            else r@findUnitPairX origVar (List.hd r) (Set.add var seen) rep
+                          )
+                          else  findUnitPairAux r rep 
+                      ) (Set.toList rules)
+                    ) 
+      in
+      results
+    )
+    
+  let findUnitPair var (rep:t) =
+    let results = List.map (fun r -> (var, r)) (findUnitPairX var var Set.empty rep) in
+    [(var, var)] @ results
+(*    (var,(findUnitPairX var Set.empty rep))*)
+
+  (*Used to sort unit pair lists by biggest length to lowest length*)
+  let compareUnitPairList l1 l2 =
+    if List.length l1 > List.length l2 then -1
+    else (if List.length l1 < List.length l2 then 1
+    else 0)  
+   
+  let getNonUnitProductions var (rep:t) = 
+    let prods = bodiesOfHead var rep.rules in
+(*    Printf.printf "var = %c\n" var;*)
+(*    Set.iter (fun p -> Printf.printf "\tIs %c -> %s unit? %b\n" var (Util.word2str p) (isUnitProd p rep)) prods;*)
+(*    Printf.printf "\n";*)
+    Set.filter (fun p -> not (isUnitProd p rep)) prods
+
+  let removeUnitProductions (rep:t) = 
+    let perVarPair pair (rep:t) =
+      let (h,b) = pair in
+      let nUnitProds = getNonUnitProductions b rep in
+(*      Set.iter (fun p -> Printf.printf "%c -> %s\n" h (Util.word2str p)) nUnitProds;*)
+      Set.toList (Set.map (fun p -> {head = h; body = p}) nUnitProds)
+    in
+    let perVar pairs (rep:t) =
+      List.flatten (List.map (fun p -> perVarPair p rep) pairs)
+    in
+    let unitPairs = List.map (fun v -> findUnitPair v rep) (Set.toList rep.variables) in
+    (*let unitPairs = List.sort compareUnitPairList unitPairs in*)
+    let newProds = List.flatten (
+                    List.map (fun l ->
+                      perVar l rep
+                     ) unitPairs 
+                   ) in
+    let result = new ContextFreeGrammar.model (Arg.Representation {
+	      alphabet = rep.alphabet;
+	      variables = rep.variables;
+	      initial = rep.initial;
+	      rules = Set.make newProds
+	    } )
+	  in
+	    {tType = unitRemovalTransform(); grammar = result}
+
+    
+    
+  let generateRecursiveDescendentParser lang (rep:t) =
+    match String.lowercase_ascii lang with
+      | "c" -> let parser = new RDParserC.parser in parser#build rep
+      | "ocaml" -> let parser = new RDParserOCaml.parser in parser#build rep
+      | "java" -> let parser = new RDParserJava.parser in parser#build rep
+      | _ -> "Language " ^ lang ^ " is not supported.\n"
+
+
+  let transformToLL1 (rep:t) =
+    let transform1 = {tType = epsilonRemovalTransform(); grammar = (removeEmptyProductions rep).grammar} in
+    let transform2 = {tType = unitRemovalTransform(); grammar = (removeUnitProductions transform1.grammar#representation).grammar} in
+    let cleanResult = clean transform2.grammar#representation in
+    let transform3 = {tType = cleanProductiveTransform(); grammar = (List.nth cleanResult 0).grammar} in
+    let transform4 = {tType = cleanAccessibleTransform(); grammar = (List.nth cleanResult 1).grammar} in
+    let transform5 = {tType = leftRecursionRemovalTransform(); grammar = (removeLeftRecursion transform4.grammar#representation).grammar} in
+    let transform6 = {tType = leftFactoringTransform(); grammar = (leftFactoring transform5.grammar#representation).grammar} in
+    [transform1; transform2; transform3; transform4; transform5; transform6]
+  
+
+  class model (arg: (t,tx) Arg.alternatives) =
+    object(self) inherit ContextFreeGrammar.model arg as super
+    
+    val mutable simplified = false
+    
+    method isSimplified = simplified
+    method rdparserOpts = [ "OCaml"; "C"; "Java"; "Rust" ]
+    method toggleSimplified = Printf.printf "simplified is %b toggling to %b\n" simplified (not simplified);
+                              simplified <- not simplified
+    
+    method first testWord = first testWord simplified self#representation
+    method follow testSymbol = follow testSymbol simplified self#representation
+    method lookahead rule = lookahead rule simplified self#representation
+    method isLL1 = isLL1 simplified self#representation
+    method isLeftRecursive = isLeftRecursive self#representation
+    method createParsingTable = createParsingTable simplified self#representation
+    method hasParsingTableConflict = hasParsingTableConflict simplified self#representation
+    method acceptZ w = acceptZ w simplified self#representation
+    method productiveSymbols = productiveSymbols self#representation
+    method accessibleSymbols = accessibleSymbols self#representation
+    method productiveRewrite = productiveGrammarRewrite self#representation
+    method accessibleRewrite = accessibleGrammarRewrite self#representation
+    method clean = clean self#representation
+    method isFullyProductive = isCFGFullyProductive self#representation
+    method isFullyAccessible = isCFGFullyAccessible self#representation
+    method isClean = isClean self#representation
+    method removeLeftRecursion = removeLeftRecursion self#representation
+    method removeDirectLeftRecursion = removeDirectLeftRecursion self#representation
+    method leftFactoring = leftFactoring self#representation
+    method isLeftFactoring = isLeftFactoring self#representation
+    method leftCorner s = leftCorner s self#representation
+    method hasEmptyProductions = hasEmptyProductions self#representation
+    method removeEmptyProductions = removeEmptyProductions self#representation
+    method hasUnitProductions = hasUnitProductions self#representation
+    method removeUnitProductions = removeUnitProductions self#representation
+    method generateRecursiveDescendentParser pLang = generateRecursiveDescendentParser pLang self#representation
+    method transformToLL1 = transformToLL1 self#representation
+  end
+end
+
+module LL1GrammarTests: sig end =
+struct
+
+  open CFGSyntax
+
+	let active = true
+
+  let example1 = {| {
+	  kind : "context free grammar", 
+	  description : "Exemple 1",
+	  name : "G1",
+	  alphabet : ["a", "b", "c", "d", "e"],
+	  variables : ["S", "A", "B", "C", "D", "E"],
+	  initial : "S",
+    rules : ["S -> ABCDE", "A -> a | ", "B -> b | ", "C -> c", "D -> d | ", "E -> e | "]
+  } |}
+
+  let example2 = {| {
+	  kind : "context free grammar", 
+	  description : "Exemple 2",
+	  name : "G2",
+	  alphabet : ["a", "b", "c", "d"],
+	  variables : ["S", "B", "C"],
+	  initial : "S",
+    rules : ["S -> Bb | Cd", "B -> aB | ", "C -> cC | "]
+  } |}
+  
+  let example3 = {| {
+	  kind : "context free grammar", 
+	  description : "Exemple 3",
+	  name : "G3",
+	  alphabet : ["+", "*", "(", ")", "i"],
+	  variables : ["E", "D", "T", "U", "F"],
+	  initial : "E",
+    rules : ["E -> TD", "D -> +TD | ", "T -> FU", "U -> *FU | ", "F -> i | (E)"]
+  } |}
+  
+  let example4 = {| {
+	  kind : "context free grammar", 
+	  description : "Exemple 4",
+	  name : "G4",
+	  alphabet : ["a", "b", "c", "f", "g", "h"],
+	  variables : ["S", "B", "C", "D", "E", "F"],
+	  initial : "S",
+    rules : ["S -> aBDh", "B -> cC", "C -> bC | ", "D -> EF", "E -> g | ", "F -> f | "]
+  } |}
+
+  let example5 = {| {
+	  kind : "context free grammar", 
+	  description : "Exemple 5",
+	  name : "G5",
+	  alphabet : ["n", "+", "*"],
+	  variables : ["E", "A", "B"],
+	  initial : "E",
+    rules : ["E -> nA", "A -> EB | ", "B -> +A | *A"]
+  } |}
+  
+  let example6 = {| {
+	  kind : "context free grammar", 
+	  description : "Exemple 6",
+	  name : "G6",
+	  alphabet : ["a", "b"],
+	  variables : ["N", "A", "B", "C"],
+	  initial : "N",
+    rules : ["N -> AB | BA", "A -> a | CAC", "B -> b | CBC", "C -> a | b"]
+  } |}
+  
+  let cfg_dissertation = {| {
+	  kind : "context free grammar", 
+	  description : "dissertation example",
+	  name : "G2",
+	  alphabet : ["a", "b", "c"],
+	  variables : ["S", "A", "B", "C", "D", "E"],
+	  initial : "S",
+    rules : ["S -> ABC", "A -> aD", "B -> CE", "C -> c", "D -> AB | ", "E -> bE | "]
+  } |}
+
+  let non_deterministic_grammar = {| {
+	  kind : "context free grammar", 
+	  description : "Non deterministic grammar",
+	  name : "N",
+	  alphabet : ["a", "b", "d", "g", "h"],
+	  variables : ["S", "A", "B", "C"],
+	  initial : "S",
+    rules : ["S -> ACB | CbB | Ba", "A -> da | BC", "B -> g | ", "C -> h | "]
+  } |}
+
+  let accessible_symbols1 = {| {
+	  kind : "context free grammar", 
+	  description : "Accessible symbols example",
+	  name : "AS1",
+	  alphabet : ["a", "b"],
+	  variables : ["A", "B", "C", "D", "E"],
+	  initial : "A",
+    rules : ["A -> aBb | bBa", "B -> Cb | bC", "C -> a | aC", "D -> E | Db", "E -> aE | Da"]
+  } |}
+  
+  let accessible_symbols2 = {| {
+	  kind : "context free grammar", 
+	  description : "Accessible symbols example",
+	  name : "AS2",
+	  alphabet : ["a", "b"],
+	  variables : ["S", "B"],
+	  initial : "S",
+    rules : ["S -> a", "B -> b"]
+  } |}
+  
+  let productive_symbols1 = {| {
+	  kind : "context free grammar", 
+	  description : "Productive symbols example",
+	  name : "PS1",
+	  alphabet : ["a", "b"],
+	  variables : ["A", "B", "C", "D", "E"],
+	  initial : "A",
+    rules : ["A -> aBb | bBa", "B -> CD | aC | Ab", "C -> a | aC", "D -> E | DA", "E -> aE | Da"]
+  } |}
+
+  let productive_symbols2 = {| {
+	  kind : "context free grammar", 
+	  description : "Productive symbols example",
+	  name : "PS2",
+	  alphabet : ["a", "b"],
+	  variables : ["S", "A", "B"],
+	  initial : "S",
+    rules : ["S -> a | A", "A -> AB", "B -> b"]
+  } |}
+  
+  let clean_grammar1 = {| {
+	  kind : "context free grammar", 
+	  description : "Clean example from https://www.cs.scranton.edu/~mccloske/courses/cmps260/cfg_remove_useless.html",
+	  name : "Clean1",
+	  alphabet : ["a", "b", "c", "d"],
+	  variables : ["S", "A", "B", "C", "D"],
+	  initial : "S",
+    rules : ["S -> aSa | bB | bAA", "A -> a | SbA | aB", "B -> AB | CaB", "C -> cC | Sa | bD", "D -> dD | "]
+  } |}
+
+  let direct_left_recursion_grammar1 = {| {
+	  kind : "context free grammar", 
+	  description : "Direct Left-recursion example 1",
+	  name : "DR1",
+	  alphabet : ["a", "b"],
+	  variables : ["A"],
+	  initial : "A",
+    rules : ["A -> Aa | b"]
+  }  |}
+  
+  let direct_left_recursion_grammar2 = {| {
+	  kind : "context free grammar", 
+	  description : "Direct Left-recursion example 2",
+	  name : "DR2",
+	  alphabet : ["a", "b"],
+	  variables : ["B"],
+	  initial : "B",
+    rules : ["B -> a | Bb"]
+  } |}
+  
+  let indirect_left_recursion_grammar1 = {| {
+	  kind : "context free grammar", 
+	  description : "Indirect Left-recursion example 1",
+	  name : "IR1",
+	  alphabet : ["a"],
+	  variables : ["S", "A"],
+	  initial : "S",
+    rules : ["S -> A | a", "A -> S"]
+  }  |}
+
+  let indirect_left_recursion_grammar2 = {| {
+	  kind : "context free grammar", 
+	  description : "Indirect Left-recursion example 2",
+	  name : "IR2",
+	  alphabet : ["a"],
+	  variables : ["S", "A", "B"],
+	  initial : "S",
+    rules : ["S -> A | B", "A -> a", "B -> S"]
+  }  |}
+  
+  let indirect_left_recursion_grammar3 = {| {
+	  kind : "context free grammar", 
+	  description : "Indirect Left-recursion example 2",
+	  name : "IR3",
+	  alphabet : ["a", "b", "c"],
+	  variables : ["S", "A", "B", "C"],
+	  initial : "S",
+    rules : ["S -> ABCS", "A -> a | ", "B -> b | ", "C -> c | "]
+  }  |} 
+  
+  let indirect_left_recursion_grammar4 = {| {
+	  kind : "context free grammar", 
+	  description : "Indirect Left-recursion example",
+	  name : "IR4",
+	  alphabet : ["a", "b", "d", "e", "f", "g"],
+	  variables : ["A", "B", "C", "D"],
+	  initial : "A",
+    rules : ["A -> Ba | b", "B -> Cd | e", "C-> Df | g", "D -> Df | Aa | Cg"]
+  }  |}
+
+  let indirect_left_recursion_grammar5 = {| {
+	  kind : "context free grammar", 
+	  description : "Indirect Left-recursion example 2",
+	  name : "IR3",
+	  alphabet : ["a"],
+	  variables : ["S", "A"],
+	  initial : "S",
+    rules : ["S -> AS", "A -> a | "]
+  }  |}
+
+  let left_factoring_example = {| {
+	  kind : "context free grammar", 
+	  description : "Left Factoring example",
+	  name : "LF1",
+	  alphabet : ["a", "b", "e", "i", "t"],
+	  variables : ["S", "E"],
+	  initial : "S",
+    rules : ["S -> iEtS | iEtSeS | a", "E -> b"]
+  } |}
+
+  let left_factoring_example2 = {| {
+	  kind : "context free grammar", 
+	  description : "Left Factoring example",
+	  name : "LF2",
+	  alphabet : ["a", "c"],
+	  variables : ["A", "B"],
+	  initial : "A",
+    rules : ["A -> aAB | aBc | aAc", "B ->"]
+  } |}
+
+  let left_factoring_example3 = {| {
+	  kind : "context free grammar", 
+	  description : "Left Factoring example",
+	  name : "LF3",
+	  alphabet : ["a", "b"],
+	  variables : ["S"],
+	  initial : "S",
+    rules : ["S -> bSSaaS | bSSaSb | bSb | a"]
+  } |}
+
+  let left_factoring_example4 = {| {
+	  kind : "context free grammar", 
+	  description : "Left Factoring example",
+	  name : "LF4",
+	  alphabet : ["a", "b"],
+	  variables : ["S"],
+	  initial : "S",
+    rules : ["S -> aSSbS | aSaSb | abb | b"]
+  } |}
+  
+  let left_factoring_example5 = {| {
+	  kind : "context free grammar", 
+	  description : "Left Factoring example",
+	  name : "LF5",
+	  alphabet : ["a", "b", "c", "d"],
+	  variables : ["S"],
+	  initial : "S",
+    rules : ["S -> a | ab | abc | abcd"]
+  } |}
+  
+  let left_factoring_example6 = {| {
+	  kind : "context free grammar", 
+	  description : "Left Factoring example",
+	  name : "LF6",
+	  alphabet : ["a", "b", "c", "d"],
+	  variables : ["S", "A", "B"],
+	  initial : "S",
+    rules : ["S -> aAd | aB", "A -> a | ab", "B -> ccd | ddc"]
+  } |}
+  
+  let unit_removal_example1 = {| {
+	  kind : "context free grammar", 
+	  description : "unit removal example",
+	  name : "UR1",
+	  alphabet : ["a", "b"],
+	  variables : ["E", "T", "F", "I"],
+	  initial : "E",
+    rules : ["E -> T", "T -> F", "F -> I", "I -> a | b | Ia | Ib"]
+  } |}
+
+  let unit_removal_example2 = {| {
+	  kind : "context free grammar", 
+	  description : "unit removal example 2",
+	  name : "UR2",
+	  alphabet : ["a", "b", "c"],
+	  variables : ["A", "B", "C"],
+	  initial : "A",
+    rules : ["A -> B | a", "B -> C | b", "C -> A | c"]
+  } |}
+  
+  let unit_removal_example3 = {| {
+	  kind : "context free grammar", 
+	  description : "unit removal example 3",
+	  name : "UR3",
+	  alphabet : ["a", "b", "c"],
+	  variables : ["S", "A", "B"],
+	  initial : "S",
+    rules : ["S -> Aa | B | c", "A -> a | bc | B", "B -> A | bb"]
+  } |}
+  
+  let unit_removal_example4 = {| {
+	  kind : "context free grammar", 
+	  description : "unit removal example 4",
+	  name : "UR4",
+	  alphabet : ["a", "b", "d"],
+	  variables : ["S", "A", "B", "C", "D", "E"],
+	  initial : "S",
+    rules : ["S -> AC", "A -> a", "B -> D", "C -> B | d", "D -> E", "E -> b"]
+  } |}
+  
+  let unit_removal_example5 = {| {
+	  kind : "context free grammar", 
+	  description : "unit removal example 5",
+	  name : "UR5",
+	  alphabet : ["a", "b", "0", "1", "(", ")", "+", "*"],
+	  variables : ["I", "F", "T", "E"],
+	  initial : "E",
+    rules : ["E -> T | E+T", "T -> F | T*F", "F -> I | (E)", "I -> a | b | Ia | Ib | I0 | I1"]
+  } |}
+
+  let epsilon_removal_example1 = {| {
+	  kind : "context free grammar", 
+	  description : "epsilon removal example",
+	  name : "ER1",
+	  alphabet : ["a", "b", "d"],
+	  variables : ["S", "A", "B", "C", "D"],
+	  initial : "S",
+    rules : ["S -> ABaC", "A -> BC", "B -> b | ", "C -> D | ", "D -> d"]
+  } |}
+  
+  let epsilon_removal_example2 = {| {
+	  kind : "context free grammar", 
+	  description : "epsilon removal example 2",
+	  name : "ER2",
+	  alphabet : ["a", "b"],
+	  variables : ["S", "A", "B"],
+	  initial : "S",
+    rules : ["S -> AB", "A -> AaA | ", "B -> BbB | "]
+  } |}
+  
+  let epsilon_removal_example3 = {| {
+	  kind : "context free grammar", 
+	  description : "epsilon removal example 3",
+	  name : "ER3",
+	  alphabet : ["a", "b"],
+	  variables : ["S", "A", "B"],
+	  initial : "S",
+    rules : ["S -> AB", "A -> aAA | ", "B -> bBB | "]
+  } |}
+
+  let firstPairConversion l = Set.make (List.map (fun (a,b) -> (a, Set.make b)) l)
+  let followPairConversion l = Set.make (List.map (fun (a,b) -> (a, Set.make b)) l)
+  let lookaheadPairConversion l = Set.make (List.map (fun (a,b) -> ((Set.nth (CFGSyntax.parse (Set.make[a])) 0), Set.make b)) l)
+
+  let rec testFunction2 f l c =
+    if l = Set.empty then ()
+    else let ((t,r),xs) = Set.cut l in
+      if (f t = r) then () else Printf.printf "\t\tTest %i fails!\n" c;
+      testFunction2 f xs (c+1)
+
+  let failPrint str =
+    Printf.printf "%s" ("\027[31m" ^ str ^ "\027[0m")
+    
+  let okPrint str =
+    Printf.printf "%s" ("\027[32m" ^ str ^ "\027[0m")
+
+  let printResult r =
+    if r
+    then okPrint "O"
+    else failPrint "X"
+  
+  let printFirstTest t =
+    Set.iter (fun (v,s) -> 
+      Printf.printf "(%s, [" v;
+      Set.iter (fun v -> Printf.printf "%c " v) s;
+      Printf.printf "%s" "]) "
+    ) t
+  
+  let testFirst g r =
+    let allResults = Set.map (fun v -> (String.make 1 v, g#first [v])) (g#representation : LL1Grammar.t).variables in
+    r = allResults
+
+  let testFollow g r =
+    let allResults = Set.map (fun v -> (v, g#follow v)) (g#representation : LL1Grammar.t).variables in
+    r = allResults
+    
+  let testLookahead g r =
+    let rep = (g#representation : LL1Grammar.t) in
+    let allResults = 
+      Set.flatMap (fun v -> 
+        let rules = Set.filter (fun {head=h; _} -> h = v ) rep.rules in
+        Set.map (fun r -> 
+          (r, g#lookahead r)
+        ) rules
+      ) rep.variables 
+    in
+    r = allResults
+
+  let testFunction1 f r =
+    f = r
+
+
+(*	let test0 () =*)
+(*		let m = new LL1Grammar.model (Arg.Text cfg_simple) in*)
+(*		let j = m#toJSon in*)
+(*			JSon.show j*)
+
+  let testExample1 () =
+    Printf.printf "Example1 test: [";
+    let first = [ ("S", ['a'; 'b'; 'c']); ("A", ['a'; epsilon]); ("B", ['b'; epsilon]); ("C", ['c']); ("D", ['d'; epsilon]); ("E", ['e'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['b'; 'c']); ('B', ['c']); ('C', ['d'; 'e'; dollar]); ('D', ['e'; dollar]); ('E', [dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->ABCDE", ['a'; 'b'; 'c']); 
+                      ("A->a", ['a']); ("A->", ['b'; 'c']);
+                      ("B->b", ['b']); ("B->", ['c']); 
+                      ("C->c", ['c']); 
+                      ("D->d", ['d']); ("D->", ['e'; dollar]); 
+                      ("E->e", ['e']); ("E->", [dollar]) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text example1) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLL1 true);
+      printResult (testFunction1 m#isLeftRecursive false);
+    Printf.printf "]\n"
+    
+  let testExample2 () =
+    Printf.printf "Example2 test: [";
+    let first = [ ("S", ['a'; 'b'; 'c'; 'd']); ("B", ['a'; epsilon]); ("C", ['c'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('B', ['b']); ('C', ['d']) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->Bb", ['a'; 'b']); ("S->Cd", ['c'; 'd']);
+                      ("B->aB", ['a']); ("B->", ['b']);
+                      ("C->cC", ['c']); ("C->", ['d']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text example2) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLL1 true);
+      printResult (testFunction1 m#isLeftRecursive false);
+    Printf.printf "]\n"
+    
+  let testExample3 () =
+    Printf.printf "Example3 test: [";
+    let first = [ ("U", ['*'; epsilon]); ("D", ['+'; epsilon]); ("E", ['('; 'i']); ("F", ['('; 'i']); ("T", ['('; 'i']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('U', [')'; '+'; dollar]); ('D', [')'; dollar]); ('E', [')'; dollar]); ('F', [')'; '*'; '+'; dollar]); ('T', [')'; '+'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("U->*FU", ['*']); ("U->", [')'; '+'; dollar]); 
+                      ("D->+TD", ['+']); ("D->", [')'; dollar]); 
+                      ("E->TD", ['('; 'i']); 
+                      ("F->i", ['i']); ("F->(E)", ['(']);
+                      ("T->FU", ['('; 'i']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text example3) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLL1 true);
+      printResult (testFunction1 m#isLeftRecursive false);
+    Printf.printf "]\n"
+    
+  let testExample4 () =
+    Printf.printf "Example4 test: [";
+    let first = [ ("S", ['a']); ("B", ['c']); ("C", ['b'; epsilon]); ("D", ['f'; 'g'; epsilon]); ("E", ['g'; epsilon]); ("F", ['f'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('B', ['f'; 'g'; 'h']); ('C', ['f'; 'g'; 'h']); ('D', ['h']); ('E', ['f'; 'h']); ('F', ['h']) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->aBDh", ['a']);
+                      ("B->cC", ['c']);
+                      ("C->bC", ['b']); ("C->", ['f'; 'g'; 'h']); 
+                      ("D->EF", ['f'; 'g'; 'h']);
+                      ("E->g", ['g']); ("E->", ['f'; 'h']);
+                      ("F->f", ['f']); ("F->", ['h']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text example4) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLL1 true);
+      printResult (testFunction1 m#isLeftRecursive false);
+    Printf.printf "]\n"
+    
+  let testExample5 () =
+    Printf.printf "Example5 test: [";
+    let first = [ ("E", ['n']); ("A", ['n'; epsilon]); ("B", ['*'; '+']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('E', ['*'; '+'; dollar]); ('A', ['*'; '+'; dollar]); ('B', ['*'; '+'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("E->nA", ['n']);
+                      ("A->EB", ['n']); ("A->", ['*'; '+'; dollar]);
+                      ("B->+A", ['+']); ("B->*A", ['*']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text example5) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLL1 true);
+      printResult (testFunction1 m#isLeftRecursive false);
+    Printf.printf "]\n"
+    
+  let testExample6 () =
+    Printf.printf "Example6 test: [";
+    let first = [ ("N", ['a'; 'b']); ("A", ['a'; 'b']); ("B", ['a'; 'b']); ("C", ['a'; 'b']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('N', [dollar]); ('A', ['a'; 'b'; dollar]); ('B', ['a'; 'b'; dollar]); ('C', ['a'; 'b'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("N->AB", ['a'; 'b']); ("N->BA", ['a'; 'b']);
+                      ("A->a", ['a']); ("A->CAC", ['a'; 'b']);
+                      ("B->b", ['b']); ("B->CBC", ['a'; 'b']); 
+                      ("C->a", ['a']); ("C->b", ['b']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text example6) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 m#isLeftRecursive false);
+    Printf.printf "]\n"
+
+  let testDissertation () =
+    Printf.printf "%s" (Printf.sprintf "Dissertation test: [");
+    let first = [ ("S", ['a']); ("A", ['a']); ("B", ['c']); ("C", ['c']); ("D", ['a'; epsilon]); ("E", ['b'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['c']); ('B', ['c']); ('C', ['b'; 'c'; dollar]); ('D', ['c']); ('E', ['c']) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->ABC", ['a']); 
+                      ("A->aD", ['a']); 
+                      ("B->CE", ['c']);
+                      ("C->c", ['c']); 
+                      ("D->AB", ['a']); ("D->", ['c']);
+                      ("E->bE", ['b']); ("E->", ['c']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text cfg_dissertation) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLL1 true);
+      printResult (testFunction1 m#isLeftRecursive false);
+    Printf.printf "]\n"
+    
+  let testNFGrammar () =
+    Printf.printf "Non deterministic grammar test: [";
+    let first = [ ("S", ['a'; 'b'; 'd'; 'g'; 'h'; epsilon]); ("A", ['d'; 'g'; 'h'; epsilon]); ("B", ['g'; epsilon]); ("C", ['h'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['g'; 'h'; dollar]); ('B', ['a'; 'g'; 'h'; dollar]); ('C', ['b'; 'g'; 'h'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->ACB", ['d'; 'g'; 'h'; dollar]); ("S->CbB", ['b'; 'h']); ("S->Ba", ['a'; 'g']);
+                      ("A->da", ['d']); ("A->BC", ['g'; 'h'; dollar]); 
+                      ("B->g", ['g']); ("B->", ['a'; 'g'; 'h'; dollar]); 
+                      ("C->h", ['h']); ("C->", ['b'; 'g'; 'h'; dollar]); ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text non_deterministic_grammar) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 m#isLeftRecursive false);
+    Printf.printf "]\n"
+
+  let testAccessible1 () =
+    Printf.printf "%s" (Printf.sprintf "Remove inaccessible symbols test 1: [");
+    let first = [ ("A", ['a'; 'b']); ("B", ['a'; 'b']); ("C", ['a']); ("D", ['a']); ("E", ['a']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('A', [dollar]); ('B', ['a'; 'b']); ('C', ['a'; 'b']); ('D', ['a'; 'b']); ('E', ['a'; 'b']) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("A->aBb", ['a']); ("A->bBa", ['b']); 
+                      ("B->Cb", ['a']); ("B->bC", ['b']);
+                      ("C->a", ['a']); ("C->aC", ['a']); 
+                      ("D->E", ['a']); ("D->Db", ['a']);
+                      ("E->aE", ['a']); ("E->Da", ['a']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text accessible_symbols1) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 m#isFullyAccessible false);
+    let transformed = new LL1Grammar.model (Arg.Representation m#accessibleRewrite#representation) in
+      printResult (testFunction1 transformed#isFullyAccessible true);
+    Printf.printf "]\n"
+    
+  let testAccessible2 () =
+    Printf.printf "%s" (Printf.sprintf "Remove inaccessible symbols test 2: [");
+    let first = [ ("S", ['a']); ("B", ['b']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('B', []) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->a", ['a']); 
+                      ("B->b", ['b']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text accessible_symbols2) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive false);
+      printResult (testFunction1 m#isLeftFactoring false);
+      printResult (testFunction1 m#isLL1 true);
+      printResult (testFunction1 m#isFullyAccessible false);
+      printResult (testFunction1 m#isFullyProductive true);
+    let transformed = new LL1Grammar.model (Arg.Representation m#accessibleRewrite#representation) in
+      printResult (testFunction1 transformed#isFullyAccessible true);
+      printResult (testFunction1 transformed#isFullyProductive true);
+    Printf.printf "]\n"
+
+  let testProductive1 () =
+    Printf.printf "%s" (Printf.sprintf "Remove unproductive symbols test 1: [");
+    let first = [ ("A", ['a'; 'b']); ("B", ['a'; 'b']); ("C", ['a']); ("D", ['a']); ("E", ['a']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('A', ['a'; 'b'; dollar]); ('B', ['a'; 'b']); ('C', ['a'; 'b']); ('D', ['a'; 'b']); ('E', ['a'; 'b']) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("A->aBb", ['a']); ("A->bBa", ['b']); 
+                      ("B->CD", ['a']); ("B->aC", ['a']); ("B->Ab", ['a'; 'b']);
+                      ("C->a", ['a']); ("C->aC", ['a']); 
+                      ("D->E", ['a']); ("D->DA", ['a']);
+                      ("E->aE", ['a']); ("E->Da", ['a']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text productive_symbols1) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLeftFactoring true);
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 m#isFullyProductive false);
+    let transformed = new LL1Grammar.model (Arg.Representation m#productiveRewrite#representation) in
+      printResult (testFunction1 transformed#isFullyProductive true);
+    Printf.printf "]\n"
+
+  let testProductive2 () =
+    Printf.printf "%s" (Printf.sprintf "Remove unproductive symbols test 2: [");
+    let first = [ ("S", ['a']); ("A", []); ("B", ['b']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['b'; dollar]); ('B', ['b'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->a", ['a']); ("S->A", []); 
+                      ("A->AB", []);
+                      ("B->b", ['b']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text productive_symbols2) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLeftFactoring false);
+      printResult (testFunction1 m#isLL1 true);
+      printResult (testFunction1 m#isFullyAccessible true);
+      printResult (testFunction1 m#isFullyProductive false);
+    let transformed = new LL1Grammar.model (Arg.Representation m#productiveRewrite#representation) in
+      printResult (testFunction1 transformed#isFullyAccessible false);
+      printResult (testFunction1 transformed#isFullyProductive true);
+    let fullyTransformed =  new LL1Grammar.model (Arg.Representation (List.nth m#clean 1).grammar#representation) in
+      printResult (testFunction1 fullyTransformed#isFullyAccessible true);
+      printResult (testFunction1 fullyTransformed#isFullyProductive true);
+    Printf.printf "]\n"
+
+  let cleanGrammar1 () = 
+    Printf.printf "%s" (Printf.sprintf "Clean grammar test 1: [");
+    let first = [ ("S", ['a'; 'b']); ("A", ['a'; 'b']); ("B", ['a'; 'b'; 'c']); ("C", ['a'; 'b'; 'c']); ("D", ['d'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', ['a'; 'b'; dollar]); ('A', ['a'; 'b'; 'c'; dollar]); ('B', ['a'; 'b'; 'c'; dollar]); ('C', ['a']); ('D', ['a']) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->aSa", ['a']); ("S->bB", ['b']); ("S->bAA", ['b']);
+                      ("A->a", ['a']); ("A->SbA", ['a'; 'b']); ("A->aB", ['a']);
+                      ("B->AB", ['a'; 'b']); ("B->CaB", ['a'; 'b'; 'c']);
+                      ("C->cC", ['c']); ("C->Sa", ['a'; 'b']); ("C->bD", ['b']);
+                      ("D->dD", ['d']); ("D->", ['a']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text clean_grammar1) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive false);
+      printResult (testFunction1 m#isLeftFactoring true);
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 m#isFullyAccessible true);
+      printResult (testFunction1 m#isFullyProductive false);
+    let fullyTransformed =  new LL1Grammar.model (Arg.Representation (List.nth m#clean 1).grammar#representation) in
+      printResult (testFunction1 fullyTransformed#isFullyAccessible true);
+      printResult (testFunction1 fullyTransformed#isFullyProductive true);
+    Printf.printf "]\n"
+    
+  let testDirectRecursion1 () =
+    Printf.printf "Direct recursion test 1: [";
+    let first = [ ("A", ['b']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('A', ['a'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("A->Aa", ['b']); ("A->b", ['b']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text direct_left_recursion_grammar1) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLeftFactoring false);
+      printResult (testFunction1 m#isLL1 false);
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeLeftRecursion.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 true);
+    Printf.printf "]\n"
+
+  let testDirectRecursion2 () =
+    Printf.printf "Direct recursion test 2: [";
+    let first = [ ("B", ['a']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('B', ['b'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("B->a", ['a']); ("B->Bb", ['a']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text direct_left_recursion_grammar2) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLeftFactoring false);
+      printResult (testFunction1 m#isLL1 false);
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeLeftRecursion.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 true);
+    Printf.printf "]\n"
+
+  let testIndirectRecursion1 () =
+    Printf.printf "Indirect recursion test 1: [";
+    let first = [ ("A", ['a']); ("S", ['a']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('A', [dollar]); ('S', [dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->A", ['a']); ("S->a", ['a']); ("A->S", ['a']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text indirect_left_recursion_grammar1) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLeftFactoring false);
+      printResult (testFunction1 m#isLL1 false);
+    (*Left recursion cannot be solved with #removeLeftRecursion. There are unit productions that need to be removed first.*)
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeUnitProductions.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 true);
+      printResult (testFunction1 transformed#isClean false);
+    (*Grammar can be cleaned yet.*)
+    let transformed = new LL1Grammar.model (Arg.Representation (List.nth transformed#clean 1).grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 true);
+      printResult (testFunction1 transformed#isClean true);
+    Printf.printf "]\n"
+    
+  let testIndirectRecursion2 () = (*FIXME Trying to clean grammar right away fails*)
+    Printf.printf "Indirect recursion test 2: [";
+    let first = [ ("S", ['a']); ("A", ['a']); ("B", ['a']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', [dollar]); ('B', [dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->A", ['a']); ("S->B", ['a']);
+                      ("A->a", ['a']);
+                      ("B->S", ['a']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text indirect_left_recursion_grammar2) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLeftFactoring false);
+      printResult (testFunction1 m#isLL1 false);
+    (*Left recursion cannot be solved with #removeLeftRecursion. There are epsilon productions that need to be removed first.*)
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeEmptyProductions.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive true);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 false);
+    (*Left recursion cannot be solved with #removeLeftRecursion. There are unit productions that need to be removed first.*)
+    let transformed = new LL1Grammar.model (Arg.Representation transformed#removeUnitProductions.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 true);
+    (*Grammar can be cleaned yet.*)
+      printResult (testFunction1 transformed#isClean false);
+    let transformed = new LL1Grammar.model (Arg.Representation (List.nth transformed#clean 1).grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 true);
+      printResult (testFunction1 transformed#isClean true);
+    Printf.printf "]\n"
+
+  let testIndirectRecursion3 () =
+    Printf.printf "Indirect recursion test 3: [";
+    let first = [ ("S", ['a'; 'b'; 'c']); ("A", ['a'; epsilon]); ("B", ['b'; epsilon]); ("C", ['c'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['a'; 'b'; 'c']); ('B', ['a'; 'b'; 'c']); ('C', ['a'; 'b'; 'c']) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->ABCS", ['a'; 'b'; 'c']);
+                      ("A->a", ['a']); ("A->", ['a'; 'b'; 'c']); 
+                      ("B->b", ['b']); ("B->", ['a'; 'b'; 'c']); 
+                      ("C->c", ['c']); ("C->", ['a'; 'b'; 'c']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text indirect_left_recursion_grammar3) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLeftFactoring false);
+      printResult (testFunction1 m#isLL1 false);
+    (*Left recursion cannot be solved with #removeLeftRecursion. There are epsilon productions that need to be removed first.*)
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeEmptyProductions.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive true);
+      printResult (testFunction1 transformed#isLeftFactoring true);
+      printResult (testFunction1 transformed#isLL1 false);
+    (*Left recursion cannot be solved with #removeLeftRecursion. There are unit productions that need to be removed first.*)
+    let transformed = new LL1Grammar.model (Arg.Representation transformed#removeUnitProductions.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring true);
+      printResult (testFunction1 transformed#isLL1 false);
+    let transformed = new LL1Grammar.model (Arg.Representation transformed#leftFactoring.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 false); (*This grammar is not LL(1)*)
+    Printf.printf "]\n"
+    
+  let testIndirectRecursion4 () =
+    Printf.printf "Indirect recursion test 4: [";
+    let first = [ ("A", ['b'; 'e'; 'g']); ("B", ['b'; 'e'; 'g']); ("C", ['b'; 'e'; 'g']); ("D", ['b'; 'e'; 'g']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('A', ['a'; dollar]); ('B', ['a']); ('C', ['d'; 'g']); ('D', ['f']) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("A->Ba", ['b'; 'e'; 'g']); ("A->b", ['b']);
+                      ("B->Cd", ['b'; 'e'; 'g']); ("B->e", ['e']);
+                      ("C->Df", ['b'; 'e'; 'g']); ("C->g", ['g']);
+                      ("D->Df", ['b'; 'e'; 'g']); ("D->Aa", ['b'; 'e'; 'g']); ("D->Cg", ['b'; 'e'; 'g']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text indirect_left_recursion_grammar4) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLeftFactoring false);
+      printResult (testFunction1 m#isLL1 false);
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeLeftRecursion.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring true);
+      printResult (testFunction1 transformed#isLL1 false);
+    let transformed = new LL1Grammar.model (Arg.Representation transformed#leftFactoring.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 false);
+    Printf.printf "]\n"
+
+  let testIndirectRecursion5 () =
+    Printf.printf "Indirect recursion test 5: [";
+    let first = [ ("S", ['a']); ("A", ['a'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['a']) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->AS", ['a']);
+                      ("A->a", ['a']); ("A->", ['a']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text indirect_left_recursion_grammar5) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#isLeftRecursive true);
+      printResult (testFunction1 m#isLeftFactoring false);
+      printResult (testFunction1 m#isLL1 false);
+    (*Left recursion cannot be solved with #removeLeftRecursion. There are epsilon productions that need to be removed first.*)
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeEmptyProductions.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive true);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 false);
+    (*Left recursion cannot be solved with #removeLeftRecursion. There are unit productions that need to be removed first.*)
+    let transformed = new LL1Grammar.model (Arg.Representation transformed#removeUnitProductions.grammar#representation) in
+      printResult (testFunction1 transformed#isLeftRecursive false);
+      printResult (testFunction1 transformed#isLeftFactoring false);
+      printResult (testFunction1 transformed#isLL1 true);
+    Printf.printf "]\n"
+
+  let testLeftFactoring1 () =
+    Printf.printf "Left factoring test 1: [";
+    let m = new LL1Grammar.model (Arg.Text left_factoring_example) in
+    let transformedM = new LL1Grammar.model (Arg.Representation m#leftFactoring.grammar#representation) in
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 transformedM#isLeftFactoring false);
+      printResult (testFunction1 transformedM#isLL1 false);
+    Printf.printf "]\n"
+    
+  let testLeftFactoring2 () =
+    Printf.printf "Left factoring test 2: [";
+    let m = new LL1Grammar.model (Arg.Text left_factoring_example2) in
+    let transformedM = new LL1Grammar.model (Arg.Representation m#leftFactoring.grammar#representation) in
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 transformedM#isLeftFactoring false);
+      printResult (testFunction1 transformedM#isLL1 false);
+    Printf.printf "]\n"
+    
+  let testLeftFactoring3 () =
+    Printf.printf "Left factoring test 3: [";
+    let m = new LL1Grammar.model (Arg.Text left_factoring_example3) in
+    let transformedM = new LL1Grammar.model (Arg.Representation m#leftFactoring.grammar#representation) in
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 transformedM#isLeftFactoring false);
+      printResult (testFunction1 transformedM#isLL1 false);
+    Printf.printf "]\n"
+    
+  let testLeftFactoring4 () =
+    Printf.printf "Left factoring test 4: [";
+    let m = new LL1Grammar.model (Arg.Text left_factoring_example4) in
+    let transformedM = new LL1Grammar.model (Arg.Representation m#leftFactoring.grammar#representation) in
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 transformedM#isLeftFactoring false);
+      printResult (testFunction1 transformedM#isLL1 false);
+    Printf.printf "]\n"
+    
+  let testLeftFactoring5 () =
+    Printf.printf "Left factoring test 5: [";
+    let m = new LL1Grammar.model (Arg.Text left_factoring_example5) in
+    let transformedM = new LL1Grammar.model (Arg.Representation m#leftFactoring.grammar#representation) in
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 transformedM#isLeftFactoring false);
+      printResult (testFunction1 transformedM#isLL1 true);
+    Printf.printf "]\n"
+    
+  let testLeftFactoring6 () =
+    Printf.printf "Left factoring test 6: [";
+    let m = new LL1Grammar.model (Arg.Text left_factoring_example6) in
+    let transformedM = new LL1Grammar.model (Arg.Representation m#leftFactoring.grammar#representation) in
+      printResult (testFunction1 m#isLL1 false);
+      printResult (testFunction1 transformedM#isLeftFactoring false);
+      printResult (testFunction1 transformedM#isLL1 true);
+    Printf.printf "]\n"
+
+  let testUnitRemoval1 () =
+    Printf.printf "Unit production removal test 1: [";
+    let first = [ ("E", ['a'; 'b']); ("T", ['a'; 'b']); ("F", ['a'; 'b']); ("I", ['a'; 'b']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('E', [dollar]); ('T', [dollar]); ('F', [dollar]); ('I', ['a'; 'b'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("E->T", ['a'; 'b']);
+                      ("T->F", ['a'; 'b']); 
+                      ("F->I", ['a'; 'b']);
+                      ("I->a", ['a']); ("I->b", ['b']); ("I->Ia", ['a'; 'b']); ("I->Ib", ['a'; 'b'])] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text unit_removal_example1) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#hasUnitProductions true);
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeUnitProductions.grammar#representation) in
+      printResult (testFunction1 transformed#hasUnitProductions false);
+    Printf.printf "]\n"
+
+  let testUnitRemoval2 () =
+    Printf.printf "Unit production removal test 2: [";
+    let first = [ ("A", ['a'; 'b'; 'c']); ("B", ['a'; 'b'; 'c']); ("C", ['a'; 'b'; 'c']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('A', [dollar]); ('B', [dollar]); ('C', [dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("A->B", ['a'; 'b'; 'c']); ("A->a", ['a']);
+                      ("B->C", ['a'; 'b'; 'c']); ("B->b", ['b']);
+                      ("C->A", ['a'; 'b'; 'c']); ("C->c", ['c'])] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text unit_removal_example2) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#hasUnitProductions true);
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeUnitProductions.grammar#representation) in
+      printResult (testFunction1 transformed#hasUnitProductions false);
+    Printf.printf "]\n"
+
+  let testUnitRemoval3 () =
+    Printf.printf "Unit production removal test 3: [";
+    let first = [ ("S", ['a'; 'b'; 'c']); ("A", ['a'; 'b']); ("B", ['a'; 'b']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['a'; dollar]); ('B', ['a'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->Aa", ['a'; 'b']); ("S->B", ['a'; 'b']); ("S->c", ['c']);
+                      ("A->a", ['a']); ("A->bc", ['b']); ("A->B", ['a'; 'b']); 
+                      ("B->A", ['a'; 'b';]); ("B->bb", ['b']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text unit_removal_example3) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#hasUnitProductions true);
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeUnitProductions.grammar#representation) in
+      printResult (testFunction1 transformed#hasUnitProductions false);
+    Printf.printf "]\n"
+
+  let testUnitRemoval4 () =
+    Printf.printf "Unit production removal test 4: [";
+    let first = [ ("S", ['a']); ("A", ['a']); ("B", ['b']); ("C", ['b'; 'd']); ("D", ['b']); ("E", ['b']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['b'; 'd']); ('B', [dollar]); ('C', [dollar]); ('D', [dollar]); ('E', [dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->AC", ['a']);
+                      ("A->a", ['a']); 
+                      ("B->D", ['b']);
+                      ("C->B", ['b']); ("C->d", ['d']);
+                      ("D->E", ['b']);
+                      ("E->b", ['b'])] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text unit_removal_example4) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#hasUnitProductions true);
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeUnitProductions.grammar#representation) in
+      printResult (testFunction1 transformed#hasUnitProductions false);
+    Printf.printf "]\n"
+    
+  let testUnitRemoval5 () =
+    Printf.printf "Unit production removal test 5: [";
+    let first = [ ("E", ['a'; 'b'; '(']); ("T", ['a'; 'b'; '(']); ("F", ['a'; 'b'; '(']); ("I", ['a'; 'b']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('E', [')'; '+'; dollar]); ('T', [')'; '*'; '+'; dollar]); ('F', [')'; '*'; '+'; dollar]); ('I', ['0'; 'a'; '1'; 'b'; ')'; '*'; '+'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("E->T", ['a'; 'b'; '(']); ("E->E+T", ['a'; 'b'; '(']);
+                      ("T->F", ['a'; 'b'; '(']); ("T->T*F", ['a'; 'b'; '(']); 
+                      ("F->I", ['a'; 'b']); ("F->(E)", ['(']);
+                      ("I->a", ['a']); ("I->b", ['b']); ("I->Ia", ['a'; 'b']); ("I->Ib", ['a'; 'b']); ("I->I0", ['a'; 'b']); ("I->I1", ['a'; 'b']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text unit_removal_example5) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#hasUnitProductions true);
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeUnitProductions.grammar#representation) in
+      printResult (testFunction1 transformed#hasUnitProductions false);
+    Printf.printf "]\n"
+
+  let testEmptyRemoval1 () =
+    Printf.printf "Empty production removal test 1: [";
+    let first = [ ("S", ['a'; 'b'; 'd']); ("A", ['b'; 'd'; epsilon]); ("B", ['b'; epsilon]); ("C", ['d'; epsilon]); ("D", ['d']) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['a'; 'b']); ('B', ['a'; 'b'; 'd']); ('C', ['a'; 'b'; dollar]); ('D', ['a'; 'b'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->ABaC", ['a'; 'b'; 'd']);
+                      ("A->BC", ['a'; 'b'; 'd']); 
+                      ("B->b", ['b']); ("B->", ['a'; 'b'; 'd']);
+                      ("C->D", ['d']); ("C->", ['a'; 'b'; dollar]); 
+                      ("D->d", ['d']) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text epsilon_removal_example1) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#hasEmptyProductions true); 
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeEmptyProductions.grammar#representation) in
+      printResult (testFunction1 transformed#hasEmptyProductions false); 
+    Printf.printf "]\n"
+    
+  let testEmptyRemoval2 () =
+    Printf.printf "Empty production removal test 2: [";
+    let first = [ ("S", ['a'; 'b'; epsilon]); ("A", ['a'; epsilon]); ("B", ['b'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['a'; 'b'; dollar]); ('B', ['b'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->AB", ['a'; 'b'; dollar]);
+                      ("A->AaA", ['a']); ("A->", ['a'; 'b'; dollar]); 
+                      ("B->BbB", ['b']); ("B->", ['b'; dollar]) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text epsilon_removal_example2) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#hasEmptyProductions true); 
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeEmptyProductions.grammar#representation) in
+      printResult (testFunction1 transformed#hasEmptyProductions false); 
+    Printf.printf "]\n"
+    
+  let testEmptyRemoval3 () =
+    Printf.printf "Empty production removal test 3: [";
+    let first = [ ("S", ['a'; 'b'; epsilon]); ("A", ['a'; epsilon]); ("B", ['b'; epsilon]) ] in
+    let first2 = firstPairConversion first in
+    let follow = [ ('S', [dollar]); ('A', ['a'; 'b'; dollar]); ('B', ['b'; dollar]) ] in
+    let follow2 = followPairConversion follow in
+    let lookahead = [ ("S->AB", ['a'; 'b'; dollar]);
+                      ("A->aAA", ['a']); ("A->", ['a'; 'b'; dollar]); 
+                      ("B->bBB", ['b']); ("B->", ['b'; dollar]) ] in
+    let lookahead2 = lookaheadPairConversion lookahead in
+    let m = new LL1Grammar.model (Arg.Text epsilon_removal_example3) in
+      printResult (testFirst m first2);
+      printResult (testFollow m follow2);
+      printResult (testLookahead m lookahead2);
+      printResult (testFunction1 m#hasEmptyProductions true); 
+    let transformed = new LL1Grammar.model (Arg.Representation m#removeEmptyProductions.grammar#representation) in
+      printResult (testFunction1 transformed#hasEmptyProductions false);
+    Printf.printf "]\n"
+    
+    
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "LL1GrammarTests";
+      testExample1 ();
+      testExample2 ();
+      testExample3 ();
+      testExample4 ();
+      testExample5 ();
+      testExample6 ();
+      testDissertation ();
+      testNFGrammar ();
+      testAccessible1 ();
+      testAccessible2 ();
+      testProductive1 ();
+      testProductive2 ();
+      cleanGrammar1 ();
+      testDirectRecursion1 ();
+      testDirectRecursion2 ();
+      testIndirectRecursion1 ();
+      testIndirectRecursion2 ();
+      testIndirectRecursion3 ();
+      testIndirectRecursion4 ();
+      testIndirectRecursion5 ();
+      testLeftFactoring1 ();
+      testLeftFactoring2 ();
+      testLeftFactoring3 ();
+      testLeftFactoring4 ();
+      testLeftFactoring5 ();
+      testLeftFactoring6 ();
+      testUnitRemoval1 ();
+      testUnitRemoval2 ();
+      testUnitRemoval3 ();
+      testUnitRemoval4 ();
+      testUnitRemoval5 ();
+      testEmptyRemoval1 ();
+      testEmptyRemoval2 ();
+      testEmptyRemoval3 ()
+		)
+end
+(*
+ * FiniteEnumeration.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by João Gonçalves (jg)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
+ * may/2021 (amd) - Added support for an extern representation.
+ * mar/2021 (amd) - New module
+ *)
+
+(*
+ * Description: Finite language, directly defined as a set of words.
+ *)
+
+
+module FiniteEnumeration =
+struct
+
+	type tx = string list
+
+	type t = words
+
+	let modelDesignation = "finite enumeration"
+
+	let internalize (fe: tx): t =
+		Set.make (Util.strings2words fe)
+
+	let externalize (fe: t): tx =
+		Util.words2strings (Set.toList fe)
+
+	let fromJSon j =
+		if j = JSon.JNull || not (JSon.hasField j "kind") then
+			Set.empty
+		else
+			let strings = JSon.fieldStringSet j "words" in
+			let words = Set.map Util.str2word strings in
+				words
+	
+	let toJSon (rep: t): JSon.t =
+		let open JSon in
+		let strings = Util.words2strings (Set.toList rep) in
+		JAssoc [
+			("words", JList (List.map (fun s -> JString s) strings))
+		]
+
+	let displayHeader (name: string) (xTypeName: string) =
+		if name = "" then
+			""
+		else
+			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
+
+	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
+		Printf.sprintf {zzz|
+		%s	%s
+		|zzz}
+			(displayHeader name xTypeName)
+			(Util.stringList2DisplayString repx)
+
+	class model (arg: (t,tx) Arg.alternatives) =
+		object(self) inherit Model.model arg modelDesignation as super
+		
+			val representation: t =
+				match arg with
+					| Arg.Representation r -> r
+					| Arg.RepresentationX r -> internalize r
+					| _ -> fromJSon (Arg.fromAlternatives arg)
+
+			initializer self#handleErrors	(* placement is crucial - after representation *)
+
+			method representation: t =
+				representation
+
+			method representationx: tx =
+				externalize representation
+
+			method toJSon: JSon.t =
+				JSon.append (super#toJSon) (toJSon representation)
+
+			method validate: unit = ()
+
+			method tracing : unit = ()
+
+			method accept (w: word): bool =
+				Set.belongs w representation
+
+			method generate (length: int): words =
+				Set.filter (fun w -> List.length w == length) representation
+
+			method checkProperty (prop: string) =
+				match prop with
+					| "finite enumeration" -> true
+					| _ -> super#checkProperty prop
+
+		(* Learn-OCaml support *)
+			method moduleName =
+				"FiniteEnumeration"
+
+			method xTypeName =
+				"finiteEnumeration"
+
+			method xTypeDeclString : string = {| {
+				type symbol = char
+				type state = string
+				type transition = state * symbol * state
+
+				type finiteAutomaton = {
+					alphabet : symbol list;
+					states : state list;
+					initialState : state;
+					transitions : transition list;
+					acceptStates : state list
+				} |}
+
+			method toDisplayString (name: string): string =
+				toDisplayString name self#xTypeName self#representationx
+
+			method example : JSon.t =
+				JSon.parse {| {
+					kind : "finite enumeration",
+					description : "this is an example",
+					name : "example",
+					words : ["Red", "Yellow", "Blue"]
+				} |}
+
+		end
+end
+
+module FiniteEnumerationTests : sig end =
+struct
+	let active = false
+	
+	let fe_colors = {| {
+		kind : "finite enumeration",
+		description : "this is an example",
+		name : "colors",
+		words : ["Red", "Yellow", "Blue"]
+	} |}
+	
+	let exer_colors = {| {
+		kind : "exercise",
+		description : "this is an example",
+		name : "exer_colors",
+		problem : "Colors of length 3",
+		inside : ["Red"],
+		outside : ["","Yellow","Blue"],
+		properties : ["true"]
+	} |}
+
+	let test0 () =
+		let fe = new FiniteEnumeration.model (Arg.Text fe_colors) in
+		let e = new Exercise.exercise (Arg.Text exer_colors) in
+		let (ins,outs,props) = fe#checkExerciseFailures e in	
+			Util.printWords (Set.toList ins);
+			Util.printWords (Set.toList outs);
+			Util.printStrings (Set.toList props)
+		
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "FiniteEnumerationTests";
+			test0 ();
+
+		)
+end
+
+(*
+ * PolyModel.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by João Gonçalves (jg)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * apr/2021 (amd) - Several new build functions.
+ * jan/2021 (amd) - Created this module, collecting all the operation.
+                    involving two or more kinds of models.
+                    This allows to got rid of the mutual recursion between
+                    modules, allowing storing each module in a different file.
+ * dec/2019 (jg) - Initial code, across several modules in file "OCamlFlat.ml".
+ *)
+
+(*
+ * Description: Poly-model operations.
+ *
+ * TODO: Cleanup.
+ *)
+
+module type PolyModelSig =
+sig
+	val json2model : JSon.t -> Model.model
+	val text2model : string -> Model.model
+	val file2model : string -> Model.model
+	val example2model : string -> Model.model
+	val re2fa : RegularExpression.model -> FiniteAutomaton.model
+	val fa2re : FiniteAutomaton.model -> RegularExpression.model
+	val re2cfg : RegularExpression.model -> ContextFreeGrammar.model
+	val fa2cfg : FiniteAutomaton.model -> ContextFreeGrammar.model
+	val cfg2fa : ContextFreeGrammar.model -> FiniteAutomaton.model
+	val cfg2re : ContextFreeGrammar.model -> RegularExpression.model
+end
+
+module PolyModel : PolyModelSig =
+struct
+	let json2model (j: JSon.t): Model.model =	(* will build any model *)
+		let kind = JSon.fieldString j "kind" in
+			if FiniteAutomaton.modelDesignation = kind then
+				(new FiniteAutomaton.model (Arg.JSon j) :> Model.model)
+			else if RegularExpression.modelDesignation = kind then
+				(new RegularExpression.model (Arg.JSon j) :> Model.model)
+			else if ContextFreeGrammar.modelDesignation = kind then
+				(new ContextFreeGrammar.model (Arg.JSon j) :> Model.model)
+			else if FiniteEnumeration.modelDesignation = kind then
+				(new FiniteEnumeration.model (Arg.JSon j) :> Model.model)
+			else
+				(new FiniteAutomaton.model (Arg.JSon j) :> Model.model)
+
+	let text2model (text: string): Model.model =	(* will build any model *)
+		json2model (JSon.parse text)
+
+	let file2model (filename: string): Model.model =	(* will load any model *)
+		json2model (JSon.fromFile filename)
+
+	let example2model (name: string): Model.model =	(* will load any model *)
+		text2model (Examples.example name)
+
+(**
+	* This method converts the automaton into a regular expression that accepts its language, by
+	* using the transitive closure algorithm
+	*
+	* @returns RegularExpression.model -> the resulting regular expression
+	*
+	* Desc: The resulting expression is not minimal
+	*)
+
+		(* This method converts the regular expression to its equivalent finite automaton
+	*
+	* @returns FiniteAutomaton.model -> the resulting finite automaton
+	*)
+	let re2fa re =
+		let open FiniteAutomaton in
+		let open RegExpSyntax in
+
+		(*auxiliary var for genName function*)
+		let k = ref 0 in
+
+		(*for each new state, generates a name that will distinguish it from all the other generated states *)
+		let genName () =
+			let n = !k in
+			let () = k:= n + 1 in
+				(*easy way of having all single digit state names have a zero before their actual number*)
+				if n > 9 then "new_St" ^ (string_of_int n)
+							else "new_St0" ^ (string_of_int n) in
+
+
+		let rec compile (rep: RegExpSyntax.t) : FiniteAutomaton.t =
+			match rep with
+				| Plus(l, r) ->
+						let fa1 = compile l in
+						let fa2 = compile r in
+						let newStart = genName () in
+						let newSts = Set.add newStart (Set.union fa1.states fa2.states) in
+						let newAccSts = Set.union fa1.acceptStates fa2.acceptStates in
+						let newTran1 = (newStart, epsilon, fa1.initialState) in
+						let newTran2 = (newStart, epsilon, fa2.initialState) in
+						let newTrans = Set.add newTran1 (Set.add newTran2
+							(Set.union fa1.transitions fa2.transitions)) in
+						let newAlf = Set.union fa1.alphabet fa2.alphabet in
+
+							{alphabet = newAlf; states = newSts; initialState = newStart;
+								transitions = newTrans; acceptStates = newAccSts}
+
+				| Seq(l, r) ->
+						let fa1 = compile l in
+						let fa2 = compile r in
+						let ist = fa1.initialState in
+						let sts = Set.union fa1.states fa2.states in
+						let asts = fa2.acceptStates in
+						let newTrns = Set.map (fun x -> (x, epsilon, fa2.initialState) ) fa1.acceptStates in
+						let trns = Set.union newTrns (Set.union fa1.transitions fa2.transitions) in
+						let alf = Set.union fa1.alphabet fa2.alphabet in
+
+							{alphabet = alf; states = sts; initialState = ist;
+								transitions = trns; acceptStates = asts}
+
+				| Star(r) ->
+						let fa = compile r in
+						let newStart = genName () in
+						let newSts = Set.add newStart fa.states in
+						let newTrns = Set.map (fun st -> (st, epsilon, newStart)) fa.acceptStates in
+						let allNewTrns = Set.add (newStart, epsilon, fa.initialState) (Set.union newTrns fa.transitions) in
+
+							{alphabet = fa.alphabet; states = newSts; initialState = newStart;
+								transitions = allNewTrns; acceptStates = Set.make [newStart]}
+
+				| Symb(c) ->
+						let newStart = genName () in
+						let newAcc = genName () in
+						let newSts = Set.make [newStart; newAcc] in
+						let newTrn = Set.make [(newStart, c, newAcc)] in
+
+							{alphabet = Set.make [c]; states = newSts; initialState = newStart;
+								transitions = newTrn; acceptStates = Set.make [newAcc]}
+
+				| Empty ->
+						let newStart = genName () in
+
+								{alphabet = Set.empty; states = Set.make [newStart]; initialState = newStart;
+									transitions = Set.empty; acceptStates = Set.make [newStart]}
+
+				| Zero ->
+						let newStart = genName () in
+
+							{alphabet = Set.empty; states = Set.make [newStart]; initialState = newStart;
+									transitions = Set.empty; acceptStates = Set.empty}
+		in
+
+			new FiniteAutomaton.model (Arg.Representation (compile re#representation))
+
+	let fa2reMake fa =
+		let open FiniteAutomaton in
+		let open RegExpSyntax in
+		(* Since the algorithm only works for deterministic automaton, we first convert it
+			to its deterministic equivalent *)
+		let fa = fa#toDeterministic in
+
+		let rep = fa#representation in
+
+		let sts = rep.states in
+		let trns = rep.transitions in
+
+		(* transforms the set of expressions into the regex: plus of all expressions of the set *)
+		let rec plusSet reSet =
+			let rec pls l =
+				match l with
+					[] -> Zero
+					| x::xs -> if xs = [] then x else Plus (x, pls xs)
+			in
+				pls (Set.toList reSet)
+		in
+
+		(* For the given i and j, returns the value of R when k is zero.
+			Note that k will always be 0 when called inside this method *)
+		let calczerok k i j =
+			let ts = Set.filter (fun (a,_,b) -> i = a && j = b) trns in
+			if ts <> Set.empty then
+				if i <> j then
+					let res = Set.map (fun (_,c,_) -> Symb c) ts in
+						(k,i,j,plusSet res)
+				else
+					let res = Set.map (fun (_,c,_) -> Symb c) ts in
+					let re = Plus(Empty, (plusSet res)) in
+						(k,i,j,re)
+
+			else (k,i,j,Zero)
+		in
+
+
+		(* For the given i and j, returns the value of R when k is not zero. *)
+		let calck k i j prvK =
+			let getRij i j =
+				let r = Set.nth (Set.filter (fun (_,x,y,_) -> x = i && y = j) prvK) 0 in
+					(fun (_,_,_,re) -> re) r
+			in
+			let assembleRe st i j =
+				let rik = getRij i st in
+				let rkk = Star (getRij st st) in
+				let rkj = getRij st j in
+					Seq(rik, Seq(rkk,rkj))
+			in
+
+			let rij = getRij i j in
+			let rikjs = Set.map (fun st -> assembleRe st i j) sts in
+			let rikj = plusSet rikjs in
+				(k,i,j,Plus(rij,rikj))
+
+		in
+
+		(* Main function that applies previous 2 functions to all possible i and j pairs *)
+		let rec rkij k =
+			if k < 1 then
+				Set.map (fun (i,j) -> calczerok k i j) (Set.combinations sts sts)
+			else
+				let prvK = rkij (k-1) in
+					Set.map (fun(i,j) -> calck k i j prvK) (Set.combinations sts sts)
+		in
+
+		let allRks = rkij (Set.size sts) in
+		let result = Set.filter (fun (_,i,j,_) -> i = rep.initialState && Set.belongs j rep.acceptStates ) allRks in
+		let res = Set.map (fun (_,_,_,re) -> re) result in
+		let newRe = plusSet res in
+			newRe
+
+	let fa2re fa =
+		let re = fa2reMake fa in
+			new RegularExpression.model (Arg.Representation re)
+
+
+
+
+
+		(* This function converts a regular expression to its equivalent regular grammar
+		*
+		* @returns FiniteAutomaton.model -> the resulting regular grammar
+		*)
+
+
+	let re2cfg re =
+		let open ContextFreeGrammar in
+		let open CFGSyntax in
+
+		(*auxiliary var for genVar function*)
+		let k = ref 0 in
+
+		(* generates new unused variable name for the cfg *)
+		let genVar () =
+			let n = !k in
+			let () = k:= n + 1 in
+			let ascii = 65 + n in
+			if ascii < 65 || ascii > 90 then 'A'
+				else Char.chr ascii
+		in
+
+		(*
+		let convertPlsRules rl i1 i2 newInit =
+			(* swaps the initial variables of both old cfgs for the new initial var *)
+			let swapInits c = if c = i1 || c = i2 then newInit else c in
+
+			let newBody b = List.map (fun c -> swapInits c) b in
+			let newRule r = {head = swapInits r.head; body = newBody r.body} in
+
+				Set.map (fun r -> newRule r) rl
+
+		in
+		*)
+
+		(* create gcf rules for plus expression *)
+		let convertPlsRules rl i1 i2 newInit =
+
+			let newRule1 = {head = newInit; body = [i1]} in
+			let newRule2 = {head = newInit; body = [i2]} in
+
+				Set.add newRule1 (Set.add newRule2 rl)
+
+		in
+
+		(* create gcf rules for seq expression *)
+		let convertSeqRules lcfg rcfg =
+			let rl1 = lcfg.rules in
+			let rl2 = rcfg.rules in
+			let alp1 = lcfg.alphabet in
+			let rl = Set.union rl1 rl2 in
+
+			let newBody r =
+				let b = r.body in
+					match b with
+						| [c] when Set.belongs r rl1 && not (Set.belongs c alp1) && c <> epsilon -> b
+						| [c] when Set.belongs r rl1 && Set.belongs c alp1 -> [c; rcfg.initial]
+						| [epsilon] when Set.belongs r rl1 -> [epsilon; rcfg.initial]
+						| b when Set.belongs r rl2 -> b
+						| _ -> b
+			in
+			let newRule r = {head = r.head; body = newBody r} in
+				Set.map (fun r -> newRule r) rl
+		in
+
+		(* create gcf rules for star expression *)
+		let convertStrRules cfg =
+
+			let newBody b =
+				match b with
+					| [c] when Set.belongs c cfg.alphabet -> [c; cfg.initial]
+					| _ -> b
+			in
+			let r0 = {head = cfg.initial; body = [epsilon]} in
+
+			let newRule r = {head = r.head; body = newBody r.body} in
+			let newRules = Set.map (fun r -> newRule r) cfg.rules in
+				Set.add r0 newRules
+		in
+
+
+
+		let rec compile rep =
+			let open RegExpSyntax in
+			match rep with
+
+				| Plus(l, r) ->
+						let cl = compile l in
+						let cr = compile r in
+						let alp = Set.union cl.alphabet cr.alphabet in
+						let init = genVar () in
+						let vs = Set.add init (Set.union cl.variables cr.variables) in
+						let rl = Set.union cl.rules cr.rules in
+						let rl = convertPlsRules rl cl.initial cr.initial init in
+
+							{alphabet = alp; variables = vs;
+								initial = init; rules = rl}
+
+				| Seq(l, r) ->
+						let cl = compile l in
+						let cr = compile r in
+						let alp = Set.union cl.alphabet cr.alphabet in
+						let init = cl.initial in
+						let vs = Set.union cl.variables cr.variables in
+						let rl = convertSeqRules cl cr in
+
+							{alphabet = alp; variables = vs;
+								initial = init; rules = rl}
+
+				| Star(re) ->
+						let cre = compile re in
+						let alp = cre.alphabet in
+						let init = cre.initial in
+						let vs = cre.variables in
+						let rl = convertStrRules cre in
+
+							{alphabet = alp; variables = vs;
+								initial = init; rules = rl}
+
+				| Symb(c) ->
+						let alp = Set.make [c] in
+						let init = genVar () in
+						let vars = Set.make [init] in
+						let rules = Set.make [{head = init; body = [c]}] in
+
+							{alphabet = alp; variables = vars;
+								initial = init; rules = rules}
+
+				| Empty ->
+						let alp = Set.empty in
+						let init = genVar () in
+						let vars = Set.make [init] in
+						let rules = Set.make [{head = init; body = [epsilon]}] in
+							{alphabet = alp; variables = vars;
+								initial = init; rules = rules}
+
+				| Zero ->
+						let alp = Set.empty in
+						let init = genVar () in
+						let var2 = genVar () in
+						let vars = Set.make [init; var2] in
+						let r1 = {head = init; body = [var2]} in
+						let r2 = {head = var2; body = [init]} in
+						let rules = Set.make [r1; r2] in
+
+							{alphabet = alp; variables = vars;
+								initial = init; rules = rules}
+		in
+
+
+		let cfg = compile re#representation in
+
+			new ContextFreeGrammar.model (Arg.Representation (cfg))
+
+
+	(**
+		* This method converts the automaton into its equivalent regular grammar
+		*
+		* @returns ContextFreeGrammar.model -> the resulting regular grammar
+		*)
+
+	let fa2cfg fa =
+			let re = fa2re fa in
+				re2cfg re
+
+
+
+
+
+	(* This method converts the right-linear grammar to its automaton equivalent
+	*
+	* @pre - the grammar needs to be regular
+	*
+	* @returns FiniteAutomaton.model -> the equivalent finite automaton
+	*)
+	let cfg2fa cfg =
+		let open ContextFreeGrammar in
+		let open CFGSyntax in
+
+		let rep = cfg#representation in
+
+		let alp = rep.alphabet in
+		let vrs = rep.variables in
+		let toStr = Util.ch2str in
+
+		(* This name will always be unique in the generated automaton *)
+		let accSt = "AccSt" in
+
+		let alphabet = alp in
+		let states = Set.map (fun v -> toStr v) rep.variables in
+		let states = Set.add accSt states in
+		let initialState = toStr rep.initial in
+		let acceptStates = Set.make [accSt] in
+
+
+
+		let ruleToTrans rh rb =
+			match rb with
+				| [s;v] when Set.belongs s alp && Set.belongs v vrs	-> Set.make [(toStr rh, s, toStr v)]
+
+				| [v] when Set.belongs v vrs -> Set.make [(toStr rh, epsilon, toStr v)]
+
+				| [s] when Set.belongs s alp -> Set.make [(toStr rh, s, accSt)]
+
+				| [e] when e = epsilon -> Set.make [(toStr rh, epsilon, accSt)]
+
+				| _ -> Set.empty
+		in
+
+		let transitions = Set.flatMap (fun r -> ruleToTrans r.head r.body) rep.rules in
+
+		let open FiniteAutomaton in
+		let fa = {alphabet = alphabet; states = states; initialState = initialState;
+					transitions = transitions; acceptStates = acceptStates} in
+
+			new FiniteAutomaton.model (Arg.Representation (fa))
+
+
+	(* This method converts the right-linear grammar to its equivalent regular expression
+	*
+	* @pre - the grammar needs to be regular
+	*
+	* @returns FiniteAutomaton.model -> the equivalent regular expression
+	*)
+
+	let cfg2re cfg =
+		let fa = cfg2fa cfg in
+			fa2re fa
+end
+
+module PolyModelTests: sig end =
+struct
+	open PolyModel
+
+	let active = false
+
+	let testToFA () =
+		let re = new RegularExpression.model (Arg.Predef "re_abc") in
+		let fa = re2fa re in
+			JSon.show fa#toJSon
+
+	let testToFA2 () =
+		let re = new RegularExpression.model (Arg.Predef "re_simple") in
+		let fa = re2fa re in
+			JSon.show fa#toJSon
+
+	let testToFA3 () =
+		let re = new RegularExpression.model (Arg.Predef "re_complex") in
+		let fa = re2fa re in
+			JSon.show fa#toJSon
+
+	let testToFA4 () =
+		let re = new RegularExpression.model (Arg.Predef "re_convoluted") in
+		let fa = re2fa re in
+			JSon.show fa#toJSon
+
+	let fa_toRe = {| {
+		kind : "finite automaton",
+		description : "this is an example",
+		name : "fa_toRe",
+		alphabet : ["a","b"],
+		states : ["1", "2"],
+		initialState : "1",
+		transitions : [
+				["1","a","2"],["2","b","2"]
+			],
+		acceptStates : ["2"]
+	} |}
+
+	let testSimplify () =
+		let fa = new FiniteAutomaton.model (Arg.Text fa_toRe) in
+		let r = fa2re fa in
+		JSon.show r#toJSon;
+		let rs = r#simplify in
+		let j = rs#toJSon in
+			JSon.show j
+
+	let testToRe () =
+		let fa = new FiniteAutomaton.model (Arg.Text fa_toRe) in
+		let r = fa2re fa in
+		let j = r#toJSon in
+			JSon.show j
+
+	let testToGrammar () =
+		let re = new RegularExpression.model (Arg.Predef "re_simple") in
+		let res = re2cfg re in
+			JSon.show res#toJSon
+
+	let testToAutomaton () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_abc") in
+		let res = cfg2fa m in
+			JSon.show res#toJSon
+
+	let testToRe () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_abc") in
+		let res = cfg2re m in
+			JSon.show res#toJSon
+
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "PolyModelTests";
+			testSimplify ()
+		)
+end
+(*
+ * TopLevel.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by João Gonçalves (jg)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * feb/2021 (amd) - Added some missing functions.
+ * feb/2020 (jg) - Initial version.
+ *)
+
+(*
+ * Description: Set of functions with simple signatures to the used in the
+ * ocaml toplevel system. In a sense, this provides a command-line interface
+ * to most of the functionalities of the OCamlFlat library.
+ *
+ * TODO: Improve.
+ *)
+
+module TopLevel =
+struct
+	open Exercise
+	open FiniteAutomaton
+	open RegularExpression
+	open ContextFreeGrammar
+  open LL1Grammar
+	open PolyModel
+
+(* Toplevel types *)
+
+	type finiteAutomaton = {
+			alphabet: char list;
+			states: state list;
+			initialState: state;
+			transitions: FiniteAutomaton.transition list;
+			acceptStates: state list
+		}
+
+	type regularExpression = string
+
+	type contextFreeGrammar = {
+			alphabet: char list;
+			variables: char list;
+			initial: char;
+			rules: string list
+		}
+
+	type exercise = {
+			inside: string list;
+			outside: string list;
+			properties : string list
+		}
+
+
+	(* Toplevel convertions *)
+
+	let fa_convertTo (fa: FiniteAutomaton.t ) =
+		{
+			alphabet = Set.toList fa.alphabet;
+			states = Set.toList fa.states;
+			initialState = fa.initialState;
+			transitions = Set.toList fa.transitions;
+			acceptStates = Set.toList fa.acceptStates
+		}
+
+	let fa_convertFrom (fa: finiteAutomaton) : FiniteAutomaton.t =
+		{
+			alphabet = Set.make fa.alphabet;
+			states = Set.make fa.states;
+			initialState = fa.initialState;
+			transitions = Set.make fa.transitions;
+			acceptStates = Set.make fa.acceptStates
+		}
+
+	let re_convertTo re : regularExpression = RegExpSyntax.toString re
+
+	let re_convertFrom re = RegExpSyntax.parse re
+
+	let cfg_convertTo (cfg: ContextFreeGrammar.t ) =
+		let alpha = Set.toList cfg.alphabet in
+		let variables = Set.toList cfg.variables in
+		let initial = cfg.initial in
+		let rules = CFGSyntax.toStringList cfg.rules in
+			{
+				alphabet = alpha;
+				variables = variables;
+				initial = initial;
+				rules = rules
+			}
+
+	let cfg_convertFrom (cfg: contextFreeGrammar) : ContextFreeGrammar.t =
+			{
+				alphabet = Set.make cfg.alphabet;
+				variables = Set.make cfg.variables;
+				initial = cfg.initial;
+				rules = CFGSyntax.parse (Set.make cfg.rules)
+			}
+
+	let exer_convertTo (exer: Exercise.t): exercise =
+		let inws = Set.map (fun w -> Util.word2str w) exer.inside in
+		let outws = Set.map (fun w -> Util.word2str w) exer.outside in
+			{
+				inside = Set.toList inws;
+				outside = Set.toList outws;
+				properties = Set.toList exer.properties
+			}
+
+	let exer_convertFrom (exer: exercise) : Exercise.t =
+		let inws = List.map (fun s -> Util.str2word s) exer.inside in
+		let outws = List.map (fun s -> Util.str2word s) exer.outside in
+			{
+				problem = "";
+				inside = Set.make inws;
+				outside = Set.make outws;
+				properties = Set.make exer.properties
+			}
+
+	let exer_convertFailures ins outs props =
+		let ins = Set.map (fun w -> Util.word2str w) ins in
+		let outs = Set.map (fun w -> Util.word2str w) outs in
+			(Set.toList ins, Set.toList outs, Set.toList props)
+
+
+	(* Automaton functions *)
+
+	let fa_load file =
+		let a = new FiniteAutomaton.model (Arg.File file) in
+			fa_convertTo a#representation
+
+	let fa_build text =
+		let a = new FiniteAutomaton.model (Arg.Text text) in
+			fa_convertTo a#representation
+
+	let fa_json json =
+		let a = new FiniteAutomaton.model (Arg.JSon json) in
+			fa_convertTo a#representation
+
+	let fa_predef name =
+		fa_build (Examples.example name)
+
+	let fa_accept fa w =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let w = Util.str2word w in
+			a#accept w
+
+	let fa_traceAccept fa w =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let w = Util.str2word w in
+			a#acceptWithTracing w
+
+	let fa_generate fa l =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let b = Set.map (fun w -> Util.word2str w) (a#generate l) in
+			Set.toList b
+
+	let fa_reachable fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let start = fa.initialState in
+			Set.toList (a#reachable start)
+
+	let fa_productive fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+			Set.toList (a#productive)
+
+	let fa_clean fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let b = a#cleanUselessStates in
+			fa_convertTo b#representation
+
+
+	let fa_toDeter fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let b = a#toDeterministic in
+			fa_convertTo b#representation
+
+
+	let fa_isDeter fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+			a#isDeterministic
+
+	let fa_minimize fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let b = a#minimize in
+			fa_convertTo b#representation
+
+	let fa_isMin fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+			a#isMinimized
+
+	let fa_toRegex fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let b = fa2re a in
+			re_convertTo b#representation
+
+	(* Regex functions *)
+
+	let re_load file =
+		let a = new RegularExpression.model (Arg.File file) in
+			re_convertTo a#representation
+
+	let re_build text =
+		let a = new RegularExpression.model (Arg.Text text) in
+			re_convertTo a#representation
+
+	let re_json json =
+		let a = new RegularExpression.model (Arg.JSon json) in
+			re_convertTo a#representation
+
+	let re_predef name =
+		re_build (Examples.example name)
+
+	let re_alphabet re =
+		let re = re_convertFrom re in
+		let a = new RegularExpression.model (Arg.Representation re) in
+			Set.toList a#alphabet
+
+	let re_accept re w =
+		let re = re_convertFrom re in
+		let a = new RegularExpression.model (Arg.Representation re) in
+		let w = Util.str2word w in
+			a#accept w
+
+	let re_trace re w =
+		let re = re_convertFrom re in
+		let a = new RegularExpression.model (Arg.Representation re) in
+		let w = Util.str2word w in
+			a#allTrees w
+
+	let re_generate re l =
+		let re = re_convertFrom re in
+		let a = new RegularExpression.model (Arg.Representation re) in
+		let b = Set.map (fun w -> Util.word2str w) (a#generate l) in
+			Set.toList b
+
+	let re_simplify re =
+		let re = re_convertFrom re in
+		let a = new RegularExpression.model (Arg.Representation re) in
+		let b =	a#simplify in
+			re_convertTo b#representation
+
+	let re_toFA re =
+		let re = re_convertFrom re in
+		let a = new RegularExpression.model (Arg.Representation re) in
+		let b =	re2fa a in
+			fa_convertTo b#representation
+
+
+
+	(* CFG functions *)
+
+	let cfg_load file =
+		let a = new ContextFreeGrammar.model (Arg.File file) in
+			cfg_convertTo a#representation
+
+	let cfg_build text =
+		let a = new ContextFreeGrammar.model (Arg.Text text) in
+			cfg_convertTo a#representation
+
+	let cfg_json json =
+		let a = new ContextFreeGrammar.model (Arg.JSon json) in
+			cfg_convertTo a#representation
+
+	let cfg_predef name =
+		cfg_build (Examples.example name)
+
+	let cfg_accept cfg w =
+		let cfg = cfg_convertFrom cfg in
+		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
+		let w = Util.str2word w in
+			a#accept w
+
+	let cfg_trace cfg w =
+		let cfg = cfg_convertFrom cfg in
+		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
+		let w = Util.str2word w in
+			a#acceptWithTracing w
+
+	let cfg_generate cfg l =
+		let cfg = cfg_convertFrom cfg in
+		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
+		let b = Set.map (fun w -> Util.word2str w) (a#generate l) in
+			Set.toList b
+
+	let cfg_toFA cfg =
+		let cfg = cfg_convertFrom cfg in
+		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
+		let b =	cfg2fa a in
+			fa_convertTo b#representation
+
+	let cfg_toRe cfg =
+		let cfg = cfg_convertFrom cfg in
+		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
+		let b =	cfg2re a in
+			re_convertTo b#representation
+
+  (* LL1 functions *)
+
+  let ll1_toggleSimplified cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      a#toggleSimplified
+
+  let ll1_first cfg w =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+    let w = Util.str2word w in
+		  Set.toList (a#first w)
+
+  let ll1_follow cfg w =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+		  Set.toList (a#follow w)
+
+  let ll1_lookahead cfg rl =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+		  Set.toList (a#lookahead rl)
+		  
+  let ll1_isLL1 cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+		  a#isLL1
+
+  let ll1_isLeftRecursive cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+		  a#isLeftRecursive
+
+  let ll1_createParsingTable cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      Set.toList a#createParsingTable
+
+  let ll1_hasParsingTableConflict cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      a#hasParsingTableConflict
+
+  let ll1_accept w cfg =
+    let cfg = cfg_convertFrom cfg in
+    let w = Util.str2word w in
+    let a = new LL1Grammar.model (Representation cfg) in
+      a#acceptZ w
+
+	let ll1_productiveSymbols cfg = 
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      Set.toList a#productiveSymbols
+
+	let ll1_accessibleSymbols cfg = 
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      Set.toList a#accessibleSymbols
+
+  let ll1_productiveRewrite cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      cfg_convertTo (a#productiveRewrite)#representation
+      
+  let ll1_accessibleRewrite cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      cfg_convertTo (a#accessibleRewrite)#representation
+      
+  let ll1_clean cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      List.map (fun {tType = t; grammar = g} -> (t, cfg_convertTo g#representation)) a#clean
+
+  let ll1_isFullyProductive cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      a#isFullyProductive
+      
+  let ll1_isFullyAccessible cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      a#isFullyAccessible
+      
+  let ll1_isClean cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      a#isClean
+
+  let ll1_removeLeftRecursion cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      cfg_convertTo (a#removeLeftRecursion).grammar#representation
+
+  let ll1_removeDirectLeftRecursion cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      cfg_convertTo (a#removeDirectLeftRecursion)#representation
+
+  let ll1_leftFactoring cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      cfg_convertTo (a#leftFactoring).grammar#representation
+
+  let ll1_isLeftFactoring cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      a#isLeftFactoring
+      
+  let ll1_leftCorner s cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      Set.toList (a#leftCorner s)
+  
+  let ll1_removeEmptyProductions cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      cfg_convertTo (a#removeEmptyProductions).grammar#representation
+
+  let ll1_removeUnitProductions cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      cfg_convertTo (a#removeUnitProductions).grammar#representation
+  
+  let ll1_generateRecursiveDescendentParser lang cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      Printf.printf "%s" (a#generateRecursiveDescendentParser lang)
+
+  let ll1_transformToLL1 cfg =
+    let cfg = cfg_convertFrom cfg in
+    let a = new LL1Grammar.model (Representation cfg) in
+      List.map ( fun {tType = t; grammar = g} -> 
+        (t, cfg_convertTo g#representation)
+               )a#transformToLL1
+
+
+	(* Exercise functions *)
+
+	let exer_load file =
+		let e = new Exercise.exercise (Arg.File file) in
+			exer_convertTo e#representation
+
+	let exer_build text =
+		let e = new Exercise.exercise (Arg.Text text) in
+			exer_convertTo e#representation
+
+	let exer_json json =
+		let e = new Exercise.exercise (Arg.JSon json) in
+			exer_convertTo e#representation
+
+	let exer_predef name =
+		exer_build (Examples.example name)
+
+	let exer_testFA exer fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let exer = exer_convertFrom exer in
+		let e = new Exercise.exercise (Arg.Representation exer) in
+			a#checkExercise e
+
+	let exer_testFAFailures exer fa =
+		let fa = fa_convertFrom fa in
+		let a = new FiniteAutomaton.model (Arg.Representation fa) in
+		let exer = exer_convertFrom exer in
+		let e = new Exercise.exercise (Arg.Representation exer) in
+		let (ins,outs,props) = a#checkExerciseFailures e in
+			exer_convertFailures ins outs props
+
+	let exer_testRe exer re =
+		let re = re_convertFrom re in
+		let a = new RegularExpression.model (Arg.Representation re) in
+		let exer = exer_convertFrom exer in
+		let e = new Exercise.exercise (Arg.Representation exer) in
+			a#checkExercise e
+
+	let exer_testReFailures exer re =
+		let re = re_convertFrom re in
+		let a = new RegularExpression.model (Arg.Representation re) in
+		let exer = exer_convertFrom exer in
+		let e = new Exercise.exercise (Arg.Representation exer) in
+		let (ins,outs,props) = a#checkExerciseFailures e in
+			exer_convertFailures ins outs props
+
+	let exer_testCfg exer cfg =
+		let cfg = cfg_convertFrom cfg in
+		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
+		let exer = exer_convertFrom exer in
+		let e = new Exercise.exercise (Arg.Representation exer) in
+			a#checkExercise e
+
+	let exer_testCfgFailures exer cfg =
+		let cfg = cfg_convertFrom cfg in
+		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
+		let exer = exer_convertFrom exer in
+		let e = new Exercise.exercise (Arg.Representation exer) in
+		let (ins,outs,props) = a#checkExerciseFailures e in
+			exer_convertFailures ins outs props
+end
+(*
+ * LearnOCaml.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias, Rita Macedo (amd, rm)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Added semantic validation of the student's solution.
+ * jun/2021 (amd) - Added support for typed student answers in the file
+ *                  "template.ml". Managed to get rid of all the technical
+ *                  in the file "template.ml". Many improvements in the
+ *                  implementation.
+ * mar/2021 (amd, rm) - Initial version
+ *)
+
+(*
+ * Description: This module helps in the use of the OCamlFLAT library
+ * inside Learn-OCaml (the platform for learning the OCaml language). The goal
+ * is to support FLAT related exercises inside Learn-OCaml. 
+ *  
+ * As for FLAT exercises developed for current text-based interaction of
+ * Learn-OCaml, our current approach is to avoid changing Learn-OCaml
+ * itself.
+ * 
+ * The current solution comprehends:
+ *
+ * - A technique that allows the OCamlFlat library to be available inside the
+ *   exercise environment of Learn-OCaml (via the file "prepare.ml").
+ *   
+ * - The idea of reducing FLAT model analysis to OCaml function analysis. This
+ *   allows us to represent FLAT exercises using what is available in
+ *   Learn-OCaml, without changing anything in Learn-OCaml.
+ *   
+ * - This module, which supplies some functions that helps in
+ *   the creation by hand of FLAT exercises following the conventions
+ *   of Learn-OCaml.
+ *   
+ * - A translator from the OCamlFLAT exercise format to the Learn-OCaml
+ *   exercise format. The translator generates a directory containing all
+ *   the usual files: "template.ml", "solution.ml", "meta.json", etc.
+ *)
+
+module type LearnOCamlSig =
+sig
+	val setOCamlFlatDir : string -> unit
+	val setLearnOCamlDir : string -> unit
+	val setLearnOCamlTarget : string -> unit
+	val processAnswer : Model.model
+					-> Exercise.exercise -> (string * int) list
+	val decl2json : string -> JSon.t
+	val generateExerciseDir : JSon.t -> JSon.t -> bool -> unit
+end
+
+module LearnOCaml : LearnOCamlSig =
+struct
+	(* ----- Dir/File management ----- *)
+	let oCamlFlatDir = ref ""
+	let learnOCamlDir = ref ""
+	let learnOCamlTarget = ref ""		
+
+	let setOCamlFlatDir dirname =
+		oCamlFlatDir := Util.handleHomeDir dirname
+
+	let setLearnOCamlDir dirname =
+		learnOCamlDir := Util.handleHomeDir dirname
+
+	let setLearnOCamlTarget filename =
+		learnOCamlTarget := filename
+
+	let initialize () =
+		if !oCamlFlatDir = "" then
+			begin
+				setOCamlFlatDir
+					"~/work/OCamlFlat";
+				setLearnOCamlDir
+					"~/work/learn-test/my-learn-ocaml-repository/exercises";
+				setLearnOCamlTarget
+					"default"
+			end
+
+	let libFile () =
+		!oCamlFlatDir ^ "/lib/OCamlFlat.ml"
+
+	let targetDir () =
+		!learnOCamlDir ^ "/" ^ !learnOCamlTarget
+	
+	let targetFile fileName =
+		targetDir () ^ "/" ^ fileName
+	
+	let adjust txt =
+		Util.stripHead txt
+ 
+	let createTargetDir () =
+		ignore (Sys.command ("mkdir -p " ^ targetDir ()) )
+
+	let createTargetFile fileName text =
+		let co = open_out (targetFile fileName) in
+		let text = adjust text in
+		begin
+			output_string co text;
+			close_out co
+		end
+	
+	(* ----- Utility functions ----- *)
+	let processUnitTest m expected w =
+			(Util.word2str w, expected, m#accept w = expected)
+
+	let semanticValidation (m: Model.model) =
+		m#errors
+
+	let convertSemanticValidationResult mesg =
+			(mesg, 0)
+
+	let processUnitTests (m: Model.model) (e: Exercise.exercise) =
+		let open Exercise in
+		let rep = e#representation in
+			List.map (processUnitTest m true) (Set.toList rep.inside)
+			@
+			List.map (processUnitTest m false) (Set.toList rep.outside)
+			
+	let convertUnitTestResult (word, acceptance, passed) =
+		let ar = if acceptance then "Acceptance" else "Rejection" in
+		let pf = if passed then "passed" else "failed" in
+		let points = if passed then 1 else 0 in
+			(ar ^ " of word \"" ^ word ^ "\" " ^ pf, points)
+
+	let processProperty m p =
+		(p, m#checkProperty p)
+	
+	let processProperties (m: Model.model) (e: Exercise.exercise) =
+		let open Exercise in
+		let rep = e#representation in
+		let props = Set.toList rep.properties in
+			List.map (processProperty m) props	
+		
+	let convertPropertyResult (property, passed) =
+		let pf = if passed then "passed" else "failed" in
+		let points = if passed then 3 else 0 in
+			("Property \"" ^ property ^ "\" " ^ pf, points)
+
+	let finalResult0 res =
+		[("###  Checking for static semantic errors...", -999)]
+		@ res
+		@ [("### Errors found", -999)]
+
+	let finalResult1 res1 res2 =
+		[]
+		@ [("###  Checking for static semantic errors...", -999)]
+		@ [("### Checking unit tests...", -999)]
+		@ res1
+		@ [("### Checking properties...", -999)]
+		@ res2
+		@ [("### Done", -999)]
+
+	let processAnswer (m: Model.model) (e: Exercise.exercise) =
+		let semanticValidationResults = semanticValidation m in
+		let res0 = List.map convertSemanticValidationResult semanticValidationResults in
+		if res0 <> [] then
+			finalResult0 res0
+		else
+			let unitTestsResults = processUnitTests m e in
+			let res1 = List.map convertUnitTestResult unitTestsResults in
+			let propertyResults = processProperties m e in
+			let res2 = List.map convertPropertyResult propertyResults in
+				finalResult1 res1 res2
+
+	let kind2designation kind =
+		match kind with
+		| "finiteAutomaton" | "FiniteAutomaton.tx" ->
+			FiniteAutomaton.modelDesignation
+		| "regularExpression" | "RegularExpression.tx" ->
+			RegularExpression.modelDesignation
+		| "contextFreeGrammar" | "ContextFreeGrammar.tx" ->
+			ContextFreeGrammar.modelDesignation
+		| "finiteEnumeration" | "FiniteEnumeration.tx" ->
+			FiniteEnumeration.modelDesignation
+		| _ ->
+			"*** invalid ***"
+
+	let completeJSon kind j  =
+		match kind with
+		| "regularExpression" | "RegularExpression.tx" ->
+			JSon.JAssoc [("re", j)]
+		| "finiteEnumeration" | "FiniteEnumeration.tx" ->
+			JSon.JAssoc [("words", j)]
+		| _ ->
+			j
+
+	let decl2json s =
+		try
+			let a = String.index_from s 0 ':' in
+			let b = String.index_from s a '=' in
+			let kind = String.trim (String.sub s (a+1) (b-a-1)) in
+			let ocamlExp = String.sub s (b+1) (String.length s -b-1) in
+			let jExp = JSon.parseOon ocamlExp in
+			let mainJSon = completeJSon kind jExp in
+			let jHead = Entity.toJSon (Entity.dummyId (kind2designation kind)) in
+				JSon.append jHead mainJSon
+		with _ ->
+			JSon.JNull
+	
+	(* ----- FILE descr.html ----- *)
+	let fileName =
+		"descr.html"
+	
+	let contents (exercise: JSon.t) =
+		Printf.sprintf
+	{ooo_descr_html_ooo|
+		<h3> %s </h3>
+		<p> %s </p>
+	|ooo_descr_html_ooo}
+		(JSon.fieldString exercise "description")
+		(JSon.fieldString exercise "problem")
+	
+	let generateFile_Descr (exercise: JSon.t) =
+		let text = contents exercise in
+			createTargetFile fileName text
+
+	(* ----- FILE meta.json ----- *)
+	let fileName =
+		"meta.json"
+		
+	let contents (exercise: JSon.t) =
+		Printf.sprintf
+	{ooo_meta_json_ooo|
+		{ "learnocaml_version" : "1",
+		  "kind"               : "exercise",
+		  "stars"              : 0,
+		  "title"              : "%s"
+		}
+	|ooo_meta_json_ooo}
+		(JSon.fieldString exercise "description")
+	
+	let generateFile_Meta (exercise: JSon.t) =
+		let text = contents exercise in
+			createTargetFile fileName text
+
+	(* ----- FILE prelude.ml ----- *)
+	let fileName =
+		"prelude.ml"
+
+	let contents_old =
+	{ooo_prelude_ml_ooo|
+		(* Some code is loaded in the toplevel before your code. *)
+		let greetings = "Hello world!"
+	|ooo_prelude_ml_ooo}
+
+	let generateFile_Prelude_old () =
+		let text = contents_old in
+			createTargetFile fileName text
+
+	let generateFile_Prelude (solution: Model.model) =
+		let text = solution#xTypeDeclString in
+			createTargetFile fileName text
+	
+	(* ----- FILE prepare.ml ----- *)
+	let fileName =
+		"prepare.ml"
+
+	let generateFile_Prepare () =
+		let cmd = "cp -a " ^ libFile () ^ " " ^ targetFile fileName in
+			ignore (Sys.command cmd)
+
+	(* ----- FILE solution.ml ----- *)
+	let fileName =
+		"solution.ml"
+
+	let contentsJSon (solution: Model.model) =
+		Printf.sprintf
+	{ooo_solution_ml_ooo|
+		let solution = {| %s |}
+	|ooo_solution_ml_ooo}
+		(JSon.toStringN 2 solution#toJSon)
+
+	let contents (solution: Model.model) =
+		solution#toDisplayString "solution"
+	
+	let generateFile_Solution (solution: Model.model) useJSon =
+		let text =
+			if useJSon then contentsJSon solution
+			else contents solution
+		in
+			createTargetFile fileName text
+
+	(* ----- FILE template.ml ----- *)
+	let fileName =
+		"template.ml"
+
+	let contentsJSon (solution: Model.model) =
+		Printf.sprintf
+	{ooo_template_ml_json_ooo|
+		(* Write your solution below, by using the provided example as a template *)
+
+		let solution = {| %s |}
+	|ooo_template_ml_json_ooo}
+		(JSon.toStringN 2 solution#example)
+
+	let contents (solution: Model.model) =
+		Printf.sprintf
+	{ooo_template_ml_ooo|
+		(* Write your solution below, by using the provided example as a template *)
+		%s|ooo_template_ml_ooo}	(* please, do not change this *)
+		((PolyModel.json2model solution#example)#toDisplayString "solution")
+
+	let generateFile_Template (solution: Model.model) useJSon =
+		let text =
+			if useJSon then contentsJSon solution
+						else contents solution
+		in
+			createTargetFile fileName text
+
+	
+	(* ----- FILE test.ml ----- *)
+	let fileName =
+		"test.ml"
+	
+	let exercisePart (exercise: JSon.t) =
+		Printf.sprintf
+	{ooo_exercice_ooo|
+		let exercise = {| %s |}
+	|ooo_exercice_ooo}
+		(JSon.toStringN 2 exercise)
+
+	let handleAnswerPartJSon =
+		Printf.sprintf
+	{ooo_handle_answer_json_ooo|
+		let handleAnswer (): Learnocaml_report.t =
+			test_variable_property
+				[%%ty: string]
+				"solution"
+				(fun solution ->
+					checkAnswer
+						(PolyModel.text2model solution)
+						(new Exercise.exercise (Arg.Text exercise))
+				)
+	|ooo_handle_answer_json_ooo}
+	
+	let handleAnswerPart (solution: Model.model) =
+		Printf.sprintf
+	{ooo_handle_answer_ooo|
+		let handleAnswer (): Learnocaml_report.t =
+			test_variable_property
+				[%%ty: %s]
+				"solution"
+				(fun solution ->
+					checkAnswer
+						((new %s.model (Arg.RepresentationX solution)):
+										%s.model :> Model.model)
+						(new Exercise.exercise (Arg.Text exercise))
+				)
+	|ooo_handle_answer_ooo}
+	solution#xTypeName
+	solution#moduleName
+	solution#moduleName
+		
+	let contents exerciseText handleAnswerText =
+		Printf.sprintf
+	{ooo_test_ml_ooo|
+		open Test_lib
+		open Report
+		%s
+		let convertResult (diagnostic, points) =
+			match points with
+			| _ when points > 0 ->
+				Message ([Text diagnostic], Success points)
+			| -999 ->
+				Message ([Break; Text diagnostic], Informative)
+			| _ ->
+				Message ([Text diagnostic], Failure)
+		
+		let checkAnswer (m: Model.model) (e: Exercise.exercise) =
+			let res = LearnOCaml.processAnswer m e in
+				List.map convertResult res
+		%s
+		let () =
+			set_result @@
+			ast_sanity_check code_ast @@
+			handleAnswer
+	|ooo_test_ml_ooo}
+		exerciseText
+		handleAnswerText
+
+	let generateFile_Test (exercise: JSon.t) (solution: Model.model) useJSon =
+		let ex = exercisePart exercise in
+		let hs =
+			if useJSon then handleAnswerPartJSon
+			else handleAnswerPart solution
+		in
+		let text = contents ex hs
+		in
+			createTargetFile fileName text	
+
+	(* ----- generateExerciseDir ----- *)
+	
+	let generateExerciseDir exercise solution useJSon =
+		let solution: Model.model = PolyModel.json2model solution in
+			initialize ();
+			createTargetDir ();
+			generateFile_Descr exercise;
+			generateFile_Meta exercise;
+			generateFile_Prelude solution;
+			generateFile_Prepare ();
+			generateFile_Solution solution useJSon;
+			generateFile_Template solution useJSon;
+			generateFile_Test exercise solution useJSon
+end
+
+
+module LearnOCamlTests =
+struct
+	let active = true
+
+	let prepare () =
+		LearnOCaml.setOCamlFlatDir "~/work/OCamlFlat";
+		LearnOCaml.setLearnOCamlDir "~/work/OCamlFlat/lo";
+		LearnOCaml.setLearnOCamlTarget "default"
+
+	let prepare0 () =
+		LearnOCaml.setOCamlFlatDir "~/work/OCamlFlat";
+		LearnOCaml.setLearnOCamlDir "~/work/learn/my-learn-ocaml-repository/exercises";
+		LearnOCaml.setLearnOCamlTarget "default"
+	
+	let test0 () =
+		prepare();
+		let exercise = Examples.jsonExample "exer_astar" in
+		let solution = Examples.jsonExample "dfa_astar" in
+			LearnOCaml.generateExerciseDir exercise solution false
+			
+	let test1 () =
+		prepare();
+		let exercise = Examples.jsonExample "exer_astar" in
+		let solution = Examples.jsonExample "re_astar" in
+			LearnOCaml.generateExerciseDir exercise solution false
+	
+	let fe_colors = {| {
+		kind : "finite enumeration",
+		description : "this is an example",
+		name : "colors",
+		words : ["Red", "Yellow", "Blue"]
+	} |}
+
+	let test2 () =
+		prepare();
+		let exercise = Examples.jsonExample "exer_balanced" in
+		let solution = Examples.jsonExample "cfg_balanced" in
+			LearnOCaml.generateExerciseDir exercise solution false
+			
+	let test3 () =
+		prepare();
+		let exercise = Examples.jsonExample "exer_astar" in
+		let solution = JSon.parse fe_colors in
+			LearnOCaml.generateExerciseDir exercise solution false
+
+	let decl = {|
+		let solution: finiteAutomaton =
+		{
+			alphabet = ['a'];
+			states = ["START"];
+			initialState = "START";
+			transitions = [("START", 'a', "START")];
+			acceptStates = ["START"]
+		} |}
+		
+	let decl2 = {|
+		let solution: RegularExpression.tx =
+			"z*"
+	|}
+		
+	let decl3 = {|
+		let solution: ContextFreeGrammar.tx =
+		{
+			alphabet = ['0'; '1'];
+			variables = ['S'; 'P'];
+			initial = 'S';
+			rules = [	"S -> 1S0 | P";
+						"P -> 0P1 | ~" ]
+		}
+	|}
+		
+	let decl4 = {|
+		let solution: FiniteEnumeration.tx =
+			["A"; "B"; "C"; "D"; "E"]
+	|}
+
+	let test4 () =
+		let j = LearnOCaml.decl2json decl4 in
+			JSon.show j
+ 
+	let runAll =
+		if Util.testing(active) then (
+			Util.header "LearnOCamlTests";
+			test0 ()
+		)
+end
+
+(*
+Learnocaml_report.t:
+
+	type report = item list
+
+	and item =
+	  | Section of text * report
+	  (** A titled block that groups subreports *)
+	  | Message of text * status
+	  (** Basic report block *)
+
+	and status =
+	  | Success of int (** With given points *)
+	  | Failure (** With missed points *)
+	  | Warning (** A student error without influence on the grade *)
+	  | Informative (** A message for the student *)
+	  | Important (** An important message *)
+
+	and text = inline list
+
+	and inline =
+	  | Text of string (** A word *)
+	  | Break (** Line separator *)
+	  | Code of string (** For expressions *)
+	  | Output of string (** For output *)
+*)
+(*
+ * Tests.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jan/2021 (amd) - Initial version.
+ *)
+
+(*
+ * Description: Set of unit tests for checking the library from time to time.
+ *
+ * TODO: This is only a starting point. There are already many (disabled) unit
+ * tests in several modules and this stuff needs to be reviewed.
+ *)
+
+module Tests : sig end =
+struct
+	open TopLevel
+	open Examples
+
+	let active = true
+
+	let test1 () =
+		let a = fa_predef "dfa_1" in
+			Util.println [if fa_accept a "ab" then "OK" else "ERROR"]
+
+	let runAll =
+		if Util.testing(active) then
+			test1 ()
+end
+open FiniteAutomaton
+open ContextFreeGrammar
+open TopLevel
+open Examples
+open Tests
+
+type finiteAutomaton = FiniteAutomaton.tx
+type regularExpression = RegularExpression.tx
+type contextFreeGrammar = ContextFreeGrammar.tx
+type finiteEnumeration = FiniteEnumeration.tx
