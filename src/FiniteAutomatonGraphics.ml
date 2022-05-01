@@ -491,9 +491,8 @@ struct
       method eliminateTransition (a, b, c) = 
         let rep: t = self#representation in 
         let transitions = Set.remove (a, b, c) rep.transitions in
-        let alphabet = if Set.exists (fun (_, b2, _) -> b = b2) transitions then rep.alphabet else Set.remove b rep.alphabet in
         new FiniteAutomatonGraphics.model (Representation{
-          alphabet = alphabet;
+          alphabet = rep.alphabet;
           states = rep.states;
           initialState = rep.initialState;
           transitions = transitions;
