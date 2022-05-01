@@ -490,12 +490,13 @@ struct
 
       method eliminateTransition (a, b, c) = 
         let rep: t = self#representation in 
+        let transitions = Set.remove (a, b, c) rep.transitions in
         new FiniteAutomatonGraphics.model (Representation{
-            alphabet = Set.remove b rep.alphabet;
-	          states = rep.states;
-            initialState = rep.initialState;
-            transitions = Set.remove (a, b , c) rep.transitions;
-            acceptStates = rep.acceptStates
+          alphabet = rep.alphabet;
+          states = rep.states;
+          initialState = rep.initialState;
+          transitions = transitions;
+          acceptStates = rep.acceptStates
       })
 
       method getColors:int =
