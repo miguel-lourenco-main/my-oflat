@@ -29,6 +29,7 @@ open Listeners
 open RegularExpressionGraphics
 open JS
 open FiniteAutomatonGraphics
+open ContextFreeGrammarGraphics
 open Lang
 
 let explode s =
@@ -37,6 +38,15 @@ let explode s =
     else if s.[i] == ',' || s.[i] == ' ' then (exp (i - 1) (l))
     else (exp (i - 1) (s.[i] :: l)) in
   exp (String.length s - 1) []   
+
+let stepSentence () =
+  (if !ctrlL#model#id.kind = ContextFreeGrammarGraphics.modelDesignation()
+  then ()
+  else (
+    let element = Dom_html.getElementById "regExp" in
+    let sentence = !ctrlL#getNewSentence in 
+    element##.innerHTML := sentence
+  ))
 
 module JSCallingOCaml =
       struct
@@ -73,31 +83,22 @@ module JSCallingOCaml =
                 match Js.Opt.to_option text with
                 | None -> Lwt.return_false
                 | Some v -> !ctrlL#accept (Js.to_string v)
-              
+                
               method stepbystep =
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
-(*                let element = Dom_html.getElementById "regExp" in*)
-(*                let sentence = !ctrlL#getNewSentence in *)
-(*                element##.innerHTML := sentence *)
+                stepSentence();
                 match Js.Opt.to_option text with
                 | None -> ()
                 | Some v -> !ctrlL#startStep (Js.to_string v);
-                              (*TODO Uncommenting this makes CFG step by step fail. However, it makes it so the word does not appear on FA step by step. Need fix*)
-(*                            let element = Dom_html.getElementById "regExp" in*)
-(*                            let sentence = !ctrlL#getNewSentence in *)
-(*                            element##.innerHTML := sentence *)
+                            stepSentence()
 
               method backwards =
                 !ctrlL#backStep;
-(*                let element = Dom_html.getElementById "regExp" in*)
-(*                  let sentence = !ctrlL#getNewSentence in *)
-(*                  element##.innerHTML := sentence*)
+                stepSentence()
               
               method forward =
                 !ctrlL#nextStep;
-(*                let element = Dom_html.getElementById "regExp" in*)
-(*                  let sentence = !ctrlL#getNewSentence in *)
-(*                  element##.innerHTML := sentence*)
+                stepSentence()
 
               method cleanAuto =
                 let element = Dom_html.getElementById "regExp" in
