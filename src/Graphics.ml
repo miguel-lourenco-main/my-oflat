@@ -23,12 +23,12 @@ module Graphics
 struct
 
   (** Function to paint the states of the automaton in the cy div **)
-  let paintNode node color = 
-      JS.exec ("paintNode('" ^ node ^ "', '"^ color ^"')")
+(*  let paintNode node color = *)
+(*      JS.exec ("paintNode('" ^ node ^ "', '"^ color ^"')")*)
 
   (** Function to paint the states of the automaton in the cy2 div **)
-  let paintNode1 node color = 
-      JS.exec ("paintNode1('" ^ node ^ "', '"^ color ^"')")
+(*  let paintNode1 node color = *)
+(*      JS.exec ("paintNode1('" ^ node ^ "', '"^ color ^"')")*)
 
   (** Function to create edge on the div cy **)
   let createEdge (f, s, t) = 

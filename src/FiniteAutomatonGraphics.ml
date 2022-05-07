@@ -83,7 +83,7 @@ module rec FiniteAutomatonGraphics : sig
       method inputEdges: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method inputNodes : Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
       method next: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
-      method paint: state -> int -> bool -> bool -> unit
+      method paint: Cytoscape.cytoscape Js_of_ocaml.Js.t -> state -> int -> bool -> bool -> unit
       method paintStates: Cytoscape.cytoscape Js_of_ocaml.Js.t -> int -> state OCamlFlat.Set.t -> bool -> unit
       method accept3: Cytoscape.cytoscape Js_of_ocaml.Js.t -> word -> bool Lwt.t
       method startAccept: Cytoscape.cytoscape Js_of_ocaml.Js.t -> unit
@@ -251,23 +251,23 @@ struct
 
       method inputEdges cy = Set.iter (fun el -> (Cytoscape.addEdge cy el) ) self#representation.transitions
 
-      method paint state length final alphExists = 
+      method paint cy state length final alphExists = 
           if alphExists then
             (if (length != 0) then 
-              Graphics.paintNode state stepState
+              Cytoscape.paintNode cy state stepState
             else 
                 (if (final) then
-                  Graphics.paintNode state acceptState
+                  Cytoscape.paintNode cy state acceptState
                 else 
-                 Graphics.paintNode state wrongFinalState))
+                 Cytoscape.paintNode cy state wrongFinalState))
           else 
-            (Graphics.paintNode state wrongFinalState;
+            (Cytoscape.paintNode cy state wrongFinalState;
             JS.alertStr (Lang.i18nAlertNoTransitions ()))
             
 
       method paintStates cy length states alphExists = 
               Cytoscape.resetStyle cy Cytoscape.faStyle;
-              Set.iter (fun el -> self#paint el length (Set.belongs el self#representation.acceptStates) alphExists) states
+              Set.iter (fun el -> self#paint cy el length (Set.belongs el self#representation.acceptStates) alphExists) states
 
       method accept3 (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) (w: word) =
       let transition sts sy t = 
