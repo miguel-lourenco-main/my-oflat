@@ -696,7 +696,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         exer1
 
       method setTitle = 
-        JS.log ("Title is " ^ title1);
         HtmlPageClient.defineMainTitle (title1)
 
       method operationEXER opName : unit =
@@ -1217,7 +1216,7 @@ module Controller
                   oneBox !ctrlL#getCy_opt;
                   HtmlPageClient.clearBox1();
                   createFAController defaultFA false;
-                  !ctrlL#startGraph;
+                  !ctrlL#defineExample;
                   setTitle()
                 with
                   _ -> JS.alert (Lang.i18nErrorParsing());;

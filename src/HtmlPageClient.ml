@@ -405,9 +405,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   (*Shows 2 boxes side-by-side.*)
   let twoBoxes () =
-    JS.log "Aqui5";
     clearBox2 ();
-    JS.log "Aqui6";
     putCy2Buttons();
     let box1 = Dom_html.getElementById "Box1" in
       box1##.style##.width:= Js.string "49.5%";

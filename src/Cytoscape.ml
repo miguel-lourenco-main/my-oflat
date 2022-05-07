@@ -188,7 +188,7 @@ let mk_graph ?(style=default_style) ?(layout=default_layout) ?(props=[]) contain
 let display props = new%js cytoscape_cs props
 
 let add_node cy id ?pos nodeType classes label =
-  Firebug.console##log ("Adding node with id: " ^ id);
+(*  Firebug.console##log ("Adding node with id: " ^ id);*)
   cy##add (node id pos nodeType classes label)
 
 (*let add_node g nodename nodeType label =*)
@@ -197,7 +197,7 @@ let add_node cy id ?pos nodeType classes label =
 (*  res*)
 
 let add_edge cy ?id source target label =
-  Firebug.console##log ("Adding edge with id: '" ^ (match id with |None -> "" | Some a -> a) ^ "' from: '" ^ source ^ "' to: '" ^ target ^ "' with symbol: '" ^ label ^ "'.");
+(*  Firebug.console##log ("Adding edge with id: '" ^ (match id with |None -> "" | Some a -> a) ^ "' from: '" ^ source ^ "' to: '" ^ target ^ "' with symbol: '" ^ label ^ "'.");*)
   cy##add (edge id source target label)
 
 let random_layout g : layout t =
