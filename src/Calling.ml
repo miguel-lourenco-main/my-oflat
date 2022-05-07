@@ -58,7 +58,7 @@ module JSCallingOCaml =
               
               method generateWords =
                 let text = JS.prompt (i18nTextMaximumSize ()) "4" in 
-                HtmlPageClient.twoBoxes ();
+                twoBoxes !ctrlL#getCy_opt;
                 changeCtrlR (zeroCtrl);
                 match Js.Opt.to_option text with
                 | None -> ()
