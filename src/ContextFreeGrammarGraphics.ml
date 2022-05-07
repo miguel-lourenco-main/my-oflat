@@ -880,6 +880,7 @@ open Lang
                       )
                     )
     )
+    
 
   class model (arg: (LL1Grammar.t,LL1Grammar.tx) Arg.alternatives) =
     object(self) inherit LL1Grammar.model arg as super

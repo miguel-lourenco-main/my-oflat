@@ -477,7 +477,7 @@ hr{
   margin-right: 3px;
 }
 
-#addTransition, #define, #generate, #fromFilesystem, #box, #server , #testing, #startGraph, #fitGraph, #clearAuto {
+#newModel, #editModel, #addTransition, #generate, #fromFilesystem, #box, #server, #testing, #fitGraph, #clearAuto {
   width: 97%;
   margin-left: 3px;
 }
@@ -1057,19 +1057,18 @@ top: -9px;
 }
 
 /* Modal Content/Box */
-.modal-content {
+.modal-window {
   background-color: #fefefe;
   margin: 15% auto; /* 15% from the top and centered */
   padding: 20px;
-  border: 1px solid #888;
-  width: 80%; /* Could be more or less, depending on screen size */
+  border-style: double;
+  width: 60%; /* Could be more or less, depending on screen size */
 }
 
 /* The Close Button */
 .close {
-  color: #aaa;
-  float: right;
-  font-size: 28px;
+  float: left;
+  font-size: 11px;
   font-weight: bold;
 }
 
@@ -1079,6 +1078,10 @@ top: -9px;
   text-decoration: none;
   cursor: pointer;
 } 
+
+div#editModelOther {
+  font-size: 14px;
+}
 
   /* CFG Tables */
   

@@ -60,12 +60,12 @@ module Lang =
 
   let i18nVersion () = 
     i18n ["Version 2.0"; "Versão 2.0"; "Version 2.0"]
-
-  let i18nDefine () = 
-    i18n ["Define regular expression"; "Definir expressão regular"; "Définir une expression régulière"]
-
-  let i18nStartGraph () = 
-    i18n ["New automaton"; "Novo autómato"; "Nouvel automate"]
+    
+  let i18nNewModel () =
+    i18n ["New model"; "Novo modelo"; "Nouveau modèle"]
+    
+  let i18nEditModel () =
+    i18n ["Edit model"; "Editar modelo"; "Modifier le modèle"] 
 
   let i18nFitGraph () = 
     i18n ["Fit automaton to box"; "Ajustar autómato à caixa"; "Ajuster l'automate à la boîte"]
@@ -166,6 +166,25 @@ let i18nFooter () =
   
 let i18nFooter1 () = 
   i18n ["INRIA Foundation"; "Fundação INRIA"; "INRIA Foundation"]
+
+(** ------------------ Modal ------------------- **)
+
+let i18nNewModelSelectType() =
+  i18n ["Select model type:"; "Selecionar o tipo de modelo:"; "Sélectionnez le type de modèle"]
+
+let i18nInstructionsFA () =
+  i18n ["Set the name of the initial state.";
+        "Defina o nome do estado inicial.";
+        "Définissez le nom de l'état initial."]
+
+let i18nInstructionsCFG() =
+  i18n ["The head of the rule of the first line is considered the initial variable of the grammar.
+The empty symbol can be indicated with a blank space or with the character ~."; 
+        "A cabeça da regra da primeira linha é considerada a variável inicial da gramática.
+O símbolo vazio pode ser indicado com um espaço em branco ou com o caracter ~.";
+        "L'en-tête de la règle de la première ligne est considérée comme la variable initiale de la grammaire.
+Le symbole vide peut être indiqué par un espace blanc ou par le caractère ~."]
+
 
 (** ---------------- Automatos ----------------- **)
 
@@ -731,15 +750,11 @@ let i18nAboutText15 () =
 
 (** ---------------- ToolTips ----------------- **)
 
-let i18nTooltipDefine () = 
-  i18n ["Allows to create a regular expression by inputting the corresponding string"; 
-  "Permite criar uma expressão regular através da colocação do texto que a define";
-  "Permet de créer une expression régulière en saisissant la chaîne correspondante"]
-
-let i18nTooltipStartGraph () = 
-  i18n ["Allows to start a new automaton to create it step-by-step"; 
-  "Permite começar um novo autómato de forma a criá-lo passo-a-passo";
-  "Permet de démarrer un nouvel automate pour le créer pas à pas"]
+let i18nTooltipNewModel () =
+  i18n ["Allows the creation of a new model."; "Permite a criação de um novo modelo."; "Permet la création d'un nouveau modèle."]
+  
+let i18nTooltipEditModel () =
+  i18n ["Edit the visible model."; "Editar o modelo visível."; "Modifiez le modèle visible."]
 
 let i18nTooltipFitGraph () = 
   i18n ["Fits the automata or tree to the box"; 
@@ -1006,8 +1021,22 @@ let i18nTooltipToggleMode () =
         "Alterna entre os modos simples e tradicional";
         "Bascule entre les modes simple et traditionnel"]
 
+(** ----------------- Outros ------------------ **)
+let i18nConfirm () =
+  i18n ["Confirm"; "Confirmar"; "Confirmer"]
+  
+let i18nCancel () =
+  i18n ["Cancel"; "Cancelar"; "Annuler"]
 
-      (** ---------------- Antigos (fora de uso) ----------------- 
+let i18nErrorParsing () =
+  i18n ["Failed to parse string"; "Falha ao analisar a string"; "Impossible d'analyser la chaîne"]
+
+let i18nModelEditFA () =
+  i18n ["Edit the model directly on the graph. Try right-clicking or long-pressing an element of the graph.";
+        "Edita o modelo diretamente no grafo. Experimenta clicar com o lado direito do rato ou manter premido num elemento do grafo.";
+        "Modifiez le modèle directement sur le graphique. Essayez de cliquer avec le bouton droit de la souris ou d'appuyer longuement sur un élément du graphique."]
+
+(** ---------------- Antigos (fora de uso) -----------------
 
     let defineInputTitle lang =
       match lang with 

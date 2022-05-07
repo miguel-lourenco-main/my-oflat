@@ -40,6 +40,7 @@ open Random
     let changeToControllerCtrlLeft = ref (fun () -> ())
 
     let oneBox cy = 
+      !changeToControllerCtrlRight();
       HtmlPageClient.oneBox();
       Cytoscape.fit cy
       
@@ -56,7 +57,7 @@ open Random
       val listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "clearAuto"; "selectRegex"]
       val listOnlyExpressionButtons = ["selectAutomaton"]
       val listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
-      val listOtherButtons = ["testing"; "generate"; "fitGraph"]
+      val listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"]
 
       method hasModel : bool = failwith "hasModel"
       method locked : bool = false
@@ -144,10 +145,11 @@ open Random
       method getResultTree : bool = failwith "get Result Tree"
       method getWordAsList () : char list = failwith "get word as list"
 
-      method createModel : unit = failwith "create model"
+      method editModel : unit = failwith "edit model"
       
       method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) = ()
       method getCFGInfo (g : ContextFreeGrammarGraphics.model) = ""
+      
     end
 
   class textController = 
@@ -400,7 +402,10 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       myFA#paintMinimization self#getCy listColors;
       myFA#drawMinimize self#getCy listColors number;
       Cytoscape.fit self#getCy_opt
-        
+    
+    method editModel = 
+      !ListenersFA.editModelListener(); ()
+    
     method printErrors =
           let errors = myFA#errors in
             if errors = [] then 
@@ -543,15 +548,15 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       let text = RegExpSyntax.toString re1#representation in
         HtmlPageClient.putCy2Text text
 
+    method editModel =
+      !ListenersRE.editModelListener(); ()
+
     method printErrors =
       let errors = re1#errors in
         if errors = [] then 
           ()
         else 
           JS.alertStr (String.concat "\n" errors)
-
-    
-
     end
 
   class cfgController (cfg: ContextFreeGrammarGraphics.model) (s:bool) =
@@ -582,7 +587,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       HtmlPageClient.defineMainTitle (ContextFreeGrammar.modelDesignation)
   
     method returnType = ContextFreeGrammar.modelDesignation
-   
     
     method defineExample = 
       self#operationCFG "create example";
@@ -664,6 +668,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       self#operationCFG "accept back";
       myCFG#back self#getCy
 
+    method editModel =
+      !ListenersCFG.editModelListener(); ()
 
   	method updateButtons = 
       List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
@@ -690,6 +696,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         exer1
 
       method setTitle = 
+        JS.log ("Title is " ^ title1);
         HtmlPageClient.defineMainTitle (title1)
 
       method operationEXER opName : unit =
@@ -773,10 +780,10 @@ module Controller
       if !ctrlR#locked then 
         !ctrlR#setTitle
       else 
-        !ctrlL#setTitle;;
+        !ctrlL#setTitle
 
     let closeLeftAction () =
-      match !ctrlR#locked with
+      (match !ctrlR#locked with
       | false -> 
         HtmlPageClient.clearBox1 ();
         oneBox !ctrlL#getCy_opt;
@@ -798,7 +805,7 @@ module Controller
           !changeToControllerCtrlRight ();)
       | true -> (*apagar apenas esquerda*)
         HtmlPageClient.clearBox1 ();
-        !changeToControllerCtrlLeft ();
+        !changeToControllerCtrlLeft ());
       !ctrlL#updateButtons;
       setTitle();;
    
@@ -909,7 +916,7 @@ module Controller
                 else 
                   (HtmlPageClient.clearBox2 ();
                     let enu = new Exercise.exercise (JSon j) in 
-                    createExerController enu true "Exercise";
+                    createExerController enu true "exercise";
                     !ctrlR#defineExample2);
               setTitle();
               !ctrlL#printErrors);;
@@ -1110,17 +1117,145 @@ module Controller
                             cfg#createFirstAndFollowTableHtml;
                             cfg#createParsingTableHtml;;
 
-  ListenersFA.removeTransition := fun () -> 
-    if String.length !Listeners.symb > 1 then
-      (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
-      match Js.Opt.to_option text with
-      | None -> ()
-      | Some v -> let charFromString = String.get (Js.to_string v) 0 in 
-                  !ctrlL#eliminateTransition (!Listeners.startId, charFromString, !Listeners.endId)
-      )
-    else 
-      (let c4 = String.get !Listeners.symb 0 in
-        !ctrlL#eliminateTransition (!Listeners.startId, c4, !Listeners.endId))
-  
+    ListenersFA.removeTransition := fun () -> 
+      (if String.length !Listeners.symb > 1 then
+        (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
+        match Js.Opt.to_option text with
+        | None -> ()
+        | Some v -> let charFromString = String.get (Js.to_string v) 0 in 
+                    !ctrlL#eliminateTransition (!Listeners.startId, charFromString, !Listeners.endId)
+        )
+      else 
+        (let c4 = String.get !Listeners.symb 0 in
+          !ctrlL#eliminateTransition (!Listeners.startId, c4, !Listeners.endId)));;
+
+    let createModelPrep titleTxt otherTxt textAreaString okAction =
+      let modelContent = HtmlPageClient.editModelContent titleTxt otherTxt textAreaString okAction in
+      HtmlPageClient.setModal (Js.Unsafe.coerce modelContent);
+      HtmlPageClient.showModalWindow ()
+    
+    let createModelPrepFA textAreaString okAction =
+      createModelPrep (Lang.i18nMainTitle1()) (Lang.i18nInstructionsFA()) textAreaString okAction
+    
+    let createModelPrepRE textAreaString okAction =
+      createModelPrep (Lang.i18nMainTitle2()) "" textAreaString okAction
+      
+    let createModelPrepCFG textAreaString okAction =
+      createModelPrep (Lang.i18nMainTitle4()) (Lang.i18nInstructionsCFG()) textAreaString okAction
+    
+    let createFA () =
+      createModelPrepFA "START" (fun () -> !ListenersFA.createModelListener())
+      
+
+    let createRE () =
+      createModelPrepRE "ab" (fun () -> !ListenersRE.createModelListener())
+
+    let createCFG () =
+      createModelPrepCFG "S -> [ S ] | A\nA -> a" (fun () -> !ListenersCFG.createModelListener())
+    
+    let extractStringFromTextArea () =
+      match Dom_html.getElementById_coerce "modelStringContainer" Dom_html.CoerceTo.textarea with
+                | None -> ""
+                | Some textarea -> Js.to_string textarea##.value;;
+    
+    Listeners.createModelListener :=
+      fun () -> HtmlPageClient.hideModalWindow();
+                match Dom_html.getElementById_coerce "newSelectModel" Dom_html.CoerceTo.select with
+                | None -> ()
+                | Some select -> let value = Js.to_string select##.value in
+                                  if value = Lang.i18nMainTitle1() then createFA () else
+                                  if value = Lang.i18nMainTitle2() then createRE () else
+                                  if value = Lang.i18nMainTitle4() then createCFG ();;
+
+    let newModel () =
+      let modelContent = HtmlPageClient.createModelContent (fun () -> !Listeners.createModelListener()) in
+      HtmlPageClient.setModal (Js.Unsafe.coerce modelContent);
+      HtmlPageClient.showModalWindow ();;
+
+    let cfgStr2Model str = (*TODO Where to put this?*)
+      let open CFGSyntax in
+      let splitStr = String.split_on_char '\n' str in
+      let initialRule = Set.make [List.hd splitStr] in
+      let otherRules = Set.make (List.tl splitStr) in
+      let initialParsedRule = CFGSyntax.parse initialRule in
+      let initial = (Set.nth initialParsedRule 0).head in
+      let parsedRules = CFGSyntax.parse (Set.union initialRule otherRules) in
+      let variables = Set.add initial (Set.map (fun {head = h; _} -> h) parsedRules) in
+      let alphabet = Set.flatMap (fun {head = h; body = b} -> Set.make (List.filter (fun s -> not (Set.belongs s variables)) b) ) parsedRules in
+      new ContextFreeGrammarGraphics.model (Arg.Representation {
+	      alphabet = alphabet;
+	      variables = variables;
+	      initial = initial;
+	      rules = parsedRules
+	    } );;
+
+    let grammar2Str (rep:ContextFreeGrammarGraphics.t) = (*TODO Where to put this?*)
+      let open CFGSyntax in
+      let initialRules = Set.filter (fun {head = h; _} -> h = rep.initial) rep.rules in
+      let nonInitialRules = Set.filter (fun {head = h; _} -> h <> rep.initial) rep.rules in
+      let initialRulesStrLst = CFGSyntax.toStringList initialRules in
+      let nonInitialRulesStrLst = CFGSyntax.toStringList nonInitialRules in
+      let rulesList = initialRulesStrLst @ nonInitialRulesStrLst in
+      let rec toString l =
+        match l with
+        | [] -> ""
+        | x::xs -> x ^ "\n" ^ (toString xs)
+      in
+        toString rulesList;;
+
+    ListenersFA.createModelListener := 
+      fun () -> try
+                  let str = extractStringFromTextArea() in
+                  let defaultFA = new FiniteAutomatonGraphics.model (Representation {
+                    alphabet = Set.empty;
+                    states = Set.make [str]; 
+                    initialState = str;
+                    transitions = Set.empty;
+                    acceptStates = Set.empty
+                    }) in
+                  HtmlPageClient.hideModalWindow();
+                  oneBox !ctrlL#getCy_opt;
+                  HtmlPageClient.clearBox1();
+                  createFAController defaultFA false;
+                  !ctrlL#startGraph;
+                  setTitle()
+                with
+                  _ -> JS.alert (Lang.i18nErrorParsing());;
+                  
+    ListenersRE.createModelListener :=
+      fun () ->try
+                  let str = extractStringFromTextArea() in
+                  let reStr = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse str)) in
+                  HtmlPageClient.hideModalWindow();
+                  oneBox !ctrlL#getCy_opt;
+                  HtmlPageClient.clearBox1();
+                  createREController reStr false;
+                  !ctrlL#defineExample;
+                  setTitle()
+                with
+                  _ -> JS.alert (Lang.i18nErrorParsing());;
+    
+    ListenersCFG.createModelListener :=
+      fun () -> try 
+                  let str = extractStringFromTextArea() in
+                  let cfgModel = cfgStr2Model str in
+                  HtmlPageClient.hideModalWindow();
+                  oneBox !ctrlL#getCy_opt;
+                  HtmlPageClient.clearBox1();
+                  createCFGController cfgModel false;
+                  !ctrlL#defineExample;
+                  setTitle()
+                with
+                  _ -> JS.alert (Lang.i18nErrorParsing());;
+                
+    ListenersFA.editModelListener :=
+      fun () -> JS.alert (Lang.i18nModelEditFA());;
+    
+    ListenersRE.editModelListener :=
+      fun () -> createModelPrepRE (RegExpSyntax.toString !ctrlL#getRE#representation) (fun () -> !ListenersRE.createModelListener());;
+    
+    ListenersCFG.editModelListener :=
+      fun () -> createModelPrepCFG (grammar2Str !ctrlL#getCFG#representation) (fun () -> !ListenersCFG.createModelListener());;
+    
 
   end

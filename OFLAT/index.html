@@ -74,13 +74,13 @@
         <h2 id="title">OFLAT</h2>
         <p id="version">Version 2.0</p>
       </div>
-      <div class="tooltip" onmouseover="jscode.tooltipRegex ()">
-        <button id="define" onclick="jscode.startRegex ()"></button> 
-        <div id = "tooltipDefine" class = "tooltiptext"></div>
+      <div class="tooltip" onmouseover="jscode.tooltipNewModel ()">
+        <button id="newModel" onclick="jscode.newModel ()"></button> 
+        <div id = "tooltipNewModel" class = "tooltiptext"></div>
       </div>
-      <div class="tooltip" onmouseover="jscode.tooltipStartGraph ()">
-        <button id="startGraph" onclick="jscode.startGraph ()"></button> 
-        <div id = "tooltipStartGraph" class = "tooltiptext"></div>
+      <div class="tooltip" onmouseover="jscode.tooltipEditModel ()">
+        <button id="editModel" onclick="jscode.editModel ()" disabled></button> 
+        <div id = "tooltipEditModel" class = "tooltiptext"></div>
       </div>
       <div class="tooltip" onmouseover="jscode.tooltipFitGraph ()">
         <button id="fitGraph" onclick="jscode.fitGraph ()" disabled></button> 
@@ -149,6 +149,14 @@
       <h1 id="mainTitle"></h1>
     </div>
     <div class ="test">
+      <!-- The Modal -->
+      <div id="myModal" class="modal">
+        <!-- Modal content -->
+        <div id="modal-window" class="modal-window">
+          <button id="modalClose" class="close" onclick = "closeFunction ()">X</button>
+          <div id="modal-content" class="modal-content"></div>
+        </div>
+      </div>  
       <div id="Box1">
         <div id="buttonBox"></div>
         <div id="regExp"></div>
@@ -159,15 +167,6 @@
         <div id="buttonBox1"></div>
         <div id="textBox"></div>
         <div id="cy2"></div>
-        <!-- The Modal -->
-        <div id="myModal" class="modal">
-
-        <!-- Modal content -->
-        <div id="modal-content" class="modal-content">
-          <button id="modalClose" class="close" onclick = "closeFunction ()">X</button>
-        </div>
-
-</div>  
       </div>
     </div>
     <footer class="footer">

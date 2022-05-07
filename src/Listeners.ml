@@ -36,11 +36,14 @@ let null = ref (fun () -> ())
       let createTextListener = ref (fun () -> ())
       let defineInformationBoxListener = ref (fun () -> ())
       let showModelListener = ref (fun () -> ())
+      let createModelListener = ref (fun () -> ())
     end
 
   module ListenersFA = 
     struct
       include Listeners
+      let createModelListener = ref (fun () -> ())
+      let editModelListener = ref (fun () -> ())
       let changeDirectionListener = ref (fun () -> ())
       let defineInformationBoxListener = ref (fun () -> ())
       let paintAllProductivesListener = ref (fun () -> ())
@@ -63,6 +66,8 @@ let null = ref (fun () -> ())
   module ListenersRE =
     struct
       include Listeners
+      let createModelListener = ref (fun () -> ())
+      let editModelListener = ref (fun () -> ())
       let resultCountListener = ref (fun () -> ())
       let previousTreeListener = ref (fun () -> ())
       let nextTreeListener = ref (fun () -> ())
@@ -73,6 +78,8 @@ let null = ref (fun () -> ())
   module ListenersCFG =
     struct
       include Listeners
+      let createModelListener = ref (fun () -> ())
+      let editModelListener = ref (fun () -> ())
       let cleanCFGListener = ref (fun () -> ())
       let removeLeftRecursionListener = ref (fun () -> ())
       let leftFactoringListener = ref (fun () -> ())

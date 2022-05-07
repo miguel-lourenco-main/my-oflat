@@ -42,50 +42,57 @@ module JSCallingOCaml =
       struct
         Js.Unsafe.global##.jscode :=
             object%js
+            
+              method newModel =
+                Controller.newModel()
+              
+              method editModel =
+                !ctrlL#editModel
+                
               method getModel =
                 let automaton = !ctrlL#getModel in
                 Graphics.bcSend automaton
 
-              method createAutomaton info =
-                HtmlPageClient.clearBox1 ();
-                let st = Js.to_string info in 
-                let j = LearnOCaml.decl2json st in
-                if j = JSon.JNull then
-                  JS.alertStr "Invalid format"
-                else 
-                  let kind = JSon.fieldString j "kind" in
-                    if FiniteAutomaton.modelDesignation = kind then
-                      (let fa = new FiniteAutomatonGraphics.model (JSon j) in 
-                      createFAController fa false;
-                      !ctrlL#defineExample)
-                    else
-                      (let re = new RegularExpressionGraphics.model (JSon j) in 
-                        createREController re false;
-                        !ctrlL#defineExample);
-                Controller.setTitle ()
+(*              method createAutomaton info =*)
+(*                HtmlPageClient.clearBox1 ();*)
+(*                let st = Js.to_string info in *)
+(*                let j = LearnOCaml.decl2json st in*)
+(*                if j = JSon.JNull then*)
+(*                  JS.alertStr "Invalid format"*)
+(*                else *)
+(*                  let kind = JSon.fieldString j "kind" in*)
+(*                    if FiniteAutomaton.modelDesignation = kind then*)
+(*                      (let fa = new FiniteAutomatonGraphics.model (JSon j) in *)
+(*                      createFAController fa false;*)
+(*                      !ctrlL#defineExample)*)
+(*                    else*)
+(*                      (let re = new RegularExpressionGraphics.model (JSon j) in *)
+(*                        createREController re false;*)
+(*                        !ctrlL#defineExample);*)
+(*                Controller.setTitle ()*)
 
-              method startGraph =
-                HtmlPageClient.clearBox1 ();
-                let example = new FiniteAutomatonGraphics.model (Representation {
-                  alphabet = Set.empty;
-                  states = Set.make ["START"]; 
-                  initialState = "START";
-                  transitions = Set.empty;
-                  acceptStates = Set.empty
-                  }) in 
-                createFAController example false;
-                !ctrlL#startGraph;
-                Controller.setTitle ()
-              
-              method startRegex =
-                let text = JS.prompt (Lang.i18nTextRegex ()) "ab" in 
-                match Js.Opt.to_option text with
-                | None -> ()
-                | Some v -> 
-                    let re = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse (Js.to_string v))) in 
-                    HtmlPageClient.clearBox1 ();
-                    createREController re false;
-                    !ctrlL#defineExample
+(*              method startGraph =*)
+(*                HtmlPageClient.clearBox1 ();*)
+(*                let example = new FiniteAutomatonGraphics.model (Representation {*)
+(*                  alphabet = Set.empty;*)
+(*                  states = Set.make ["START"]; *)
+(*                  initialState = "START";*)
+(*                  transitions = Set.empty;*)
+(*                  acceptStates = Set.empty*)
+(*                  }) in *)
+(*                createFAController example false;*)
+(*                !ctrlL#startGraph;*)
+(*                Controller.setTitle ()*)
+(*              *)
+(*              method startRegex =*)
+(*                let text = JS.prompt (Lang.i18nTextRegex ()) "ab" in *)
+(*                match Js.Opt.to_option text with*)
+(*                | None -> ()*)
+(*                | Some v -> *)
+(*                    let re = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse (Js.to_string v))) in *)
+(*                    HtmlPageClient.clearBox1 ();*)
+(*                    createREController re false;*)
+(*                    !ctrlL#defineExample*)
     
               method fitGraph =
                 Cytoscape.fit !ctrlL#getCy_opt
@@ -180,13 +187,13 @@ module JSCallingOCaml =
                 changeCtrlL (textCtrl :> controller);
                 !ctrlL#about
 
-              method tooltipRegex =
-                let textBox = Dom_html.getElementById "tooltipDefine" in
-                textBox##.innerHTML := Js.string (Lang.i18nTooltipDefine ())
-              
-              method tooltipStartGraph =
-                let textBox = Dom_html.getElementById "tooltipStartGraph" in
-                textBox##.innerHTML := Js.string (Lang.i18nTooltipStartGraph ())
+              method tooltipNewModel =
+                let textBox = Dom_html.getElementById "tooltipNewModel" in
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipNewModel ())
+
+              method tooltipEditModel =
+                let textBox = Dom_html.getElementById "tooltipEditModel" in
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipEditModel ())
               
               method tooltipFitGraph =
                 let textBox = Dom_html.getElementById "tooltipFitGraph" in

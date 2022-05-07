@@ -108,6 +108,12 @@ module HtmlPageClient: sig
   val putTreeBadDerivations: string -> unit
   val putTreeNumbers: string -> unit
 
+  val createModelContent: (unit -> 'a) -> Js_of_ocaml.Dom_html.divElement Js_of_ocaml__.Js.t 
+  val editModelContent: string -> string -> string -> (unit -> 'a) -> Js_of_ocaml.Dom_html.divElement Js_of_ocaml__.Js.t 
+  val setModal: Js_of_ocaml.Dom.node Js_of_ocaml__.Js.t -> unit
+  val hideModalWindow: unit -> unit
+  val showModalWindow: unit -> unit
+
   val showModal: unit -> unit
 
   val disableButton: string -> unit
@@ -268,7 +274,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "clearAuto"; "selectRegex"]
   let listOnlyExpressionButtons = ["selectAutomaton"]
   let listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
-  let listOtherButtons = ["testing"; "generate"; "fitGraph"]
+  let listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"]
 
   let defineMainTitle type1 =
     let title = Dom_html.getElementById "mainTitle" in
@@ -277,7 +283,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       title##.innerHTML := Js.string (Lang.i18nMainTitle1 ())
     else if type1 = "regular expression" then
       title##.innerHTML := Js.string (Lang.i18nMainTitle2 ())
-    else if type1 = "exercice" then
+    else if type1 = "exercise" then
       title##.innerHTML := Js.string (Lang.i18nMainTitle3 ())
     else if type1 = "context free grammar" then
       title##.innerHTML := Js.string (Lang.i18nMainTitle4 ())
@@ -294,9 +300,11 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let disableButtons type1 =
     if type1 = "finite automaton" then
       (List.iter (fun el -> disableButton el) listOnlyExpressionButtons;
+      List.iter (fun el -> disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> enableButton el) listOnlyAutomataButtons)
     else if type1 = "regular expression" then
       (List.iter (fun el -> disableButton el) listOnlyAutomataButtons;
+      List.iter (fun el -> disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> enableButton el) listOnlyExpressionButtons)
     else if type1 = "context free grammar" then
       (List.iter (fun el -> disableButton el) listOnlyAutomataButtons;
@@ -305,6 +313,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     else
       (List.iter (fun el -> disableButton el) listOnlyExpressionButtons;
       List.iter (fun el -> disableButton el) listOnlyAutomataButtons;
+      List.iter (fun el -> disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> disableButton el) listOtherButtons)
 
     let enableAllButtons type1 =
@@ -444,6 +453,43 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.i18nTooltipCloseLeft ()) in
       Dom.appendChild c tool;
     c
+
+  let createModelContent okAction =
+    let div = div "modelContentDiv" in
+    let title = div1 "newModelTitle" (Lang.i18nNewModelSelectType()) in
+    let select = select "newSelectModel" [Lang.i18nMainTitle1(); Lang.i18nMainTitle2(); Lang.i18nMainTitle4()] in
+    let buttonOk = button (Lang.i18nConfirm()) "modelContentButtonOk" okAction in
+      Dom.appendChild div title;
+      Dom.appendChild div select;
+      Dom.appendChild div buttonOk;
+      div
+
+  let editModelContent titleTxt otherTxt textAreaContent okAction =
+    let div = div "modelContentDiv" in
+    let title = div1 "editModelTitle" titleTxt in
+    let other = div1 "editModelOther" otherTxt in
+    let textarea = textarea "modelStringContainer" 5 50 (Js.string textAreaContent) in
+    let buttonOk = button (Lang.i18nConfirm()) "modelContentButtonOk" okAction in
+      Dom.appendChild div title;
+      Dom.appendChild div other;
+      Dom.appendChild div textarea;
+      Dom.appendChild div buttonOk;
+      div
+  
+  let setModal content = 
+    let modalC = Dom_html.getElementById "modal-content" in
+    modalC##.innerHTML := Js.string "";
+    let break = br "" in
+      Dom.appendChild modalC break;
+      Dom.appendChild modalC content
+
+  let hideModalWindow () =
+    let modal = Dom_html.getElementById "myModal" in
+    modal##.style##.display := Js.string "none"
+
+  let showModalWindow () = (*TODO There already exists a showModal, name may change*)
+    let modal = Dom_html.getElementById "myModal" in
+    modal##.style##.display := Js.string "block"
 
   let showModelInfo info = 
     JS.log ("Estou a por informacao");
@@ -1082,8 +1128,8 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     Graphics.changeLang !Lang.lang;
     putInnerHtml "title" (Lang.i18nTitle ());
     putInnerHtml "version" (Lang.i18nVersion ());
-    putInnerHtml "define" (Lang.i18nDefine ());
-    putInnerHtml "startGraph" (Lang.i18nStartGraph ());
+    putInnerHtml "newModel" (Lang.i18nNewModel ());
+    putInnerHtml "editModel" (Lang.i18nEditModel ());
     putInnerHtml "fitGraph" (Lang.i18nFitGraph ());
     putInnerHtml "generate" (Lang.i18nGenerate ());
     putInnerHtml "testing" (Lang.i18nTesting ());
