@@ -143,7 +143,7 @@ open Random
       method getCFG : ContextFreeGrammarGraphics.model = failwith "get CFG"
       method getExercise : Exercise.exercise = failwith "get RE"
       method getResultTree : bool = failwith "get Result Tree"
-      method getWordAsList () : char list = failwith "get word as list"
+      method getWordAsList () : word = failwith "get word as list"
 
       method editModel : unit = failwith "edit model"
       
@@ -277,8 +277,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
               match Js.Opt.to_option promptResult with
               | None -> ()
               | Some c3 -> 
-                  let c3 = String.get (Js.to_string c3) 0 in
-                  if c3 == '~' then 
+                  let c3 = symb (Js.to_string c3) in
+                  if c3 = epsilon then 
                     (ignore (myFA <- myFA#newEpsylonTransition (v1, c3, v2)))
                   else 
                     (ignore (myFA <- (myFA#newTransition (v1, c3, v2))));
@@ -308,10 +308,10 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       self#operationFA "erase transition";
       if (Set.belongs (v1, c3, v2) myFA#representation.transitions) then
         (myFA <- (myFA#eliminateTransition(v1, c3, v2));
-      Cytoscape.removeEdge self#getCy v1 (String.make 1 c3) v2;
+      Cytoscape.removeEdge self#getCy v1 (symb2str c3) v2;
         !Listeners.defineInformationBoxListener())
       else 
-        JS.alertStr ((Lang.i18nAlertTheTransition ()) ^ "(" ^ v1 ^ ", " ^ String.make 1 c3 ^ ", " ^ v2 ^ ")" ^ (Lang.i18nAlertDoNotExists ()))
+        JS.alertStr ((Lang.i18nAlertTheTransition ()) ^ "(" ^ v1 ^ ", " ^ symb2str c3 ^ ", " ^ v2 ^ ")" ^ (Lang.i18nAlertDoNotExists ()))
     
      method turnFinalNode node =
       self#operationFA "make node final";
@@ -351,7 +351,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     method accept word = 
       self#operationFA "accept";
-        let w = myFA#stringAsList1 word in
+        let w = str2word word in
         myFA#accept3 self#getCy w
 
 	  method updateButtons =
@@ -426,7 +426,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
   
     val mutable re = new RegularExpressionGraphics.model (Representation Empty)
     val mutable resultTree = false
-    val mutable wordAsList = []
+    val mutable wordAsList : word = []
 
     method hasModel = if s then false else true
 
@@ -488,7 +488,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
                               Cytoscape.makeTreeEdge cy rootName root;
                               rootName
             | Symb (b) -> let rootName = genName () in 
-                            Cytoscape.makeTreeNode cy rootName (String.make 1 b);
+                            Cytoscape.makeTreeNode cy rootName (symb2str b);
                             rootName
             | Empty -> "Empty"
             | Zero -> "Zero" in 
@@ -503,7 +503,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     method accept word = 
       self#operationRE "accept";
-      let w = (re1#stringAsList1 word) in
+      let w = str2word word in
         wordAsList <- w;
         twoBoxes self#getCy_opt;
         re1#startAllTrees w;
@@ -657,7 +657,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       myCFG#createFirstAndFollowTableHtml;
       myCFG#createParsingTableHtml;
       if myCFG#isLL1
-        then myCFG#startAccept self#getCy (Util.str2word word)
+        then myCFG#startAccept self#getCy (str2word word)
         else JS.alertStr (Lang.i18nIsNotLL1())
     
     method nextStep =
@@ -1117,11 +1117,11 @@ module Controller
         (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
         match Js.Opt.to_option text with
         | None -> ()
-        | Some v -> let charFromString = String.get (Js.to_string v) 0 in 
-                    !ctrlL#eliminateTransition (!Listeners.startId, charFromString, !Listeners.endId)
+        | Some v -> let symbFromString = symb (Js.to_string v)  in 
+                    !ctrlL#eliminateTransition (!Listeners.startId, symbFromString, !Listeners.endId)
         )
       else 
-        (let c4 = String.get !Listeners.symb 0 in
+        (let c4 = symb !Listeners.symb in
           !ctrlL#eliminateTransition (!Listeners.startId, c4, !Listeners.endId)));;
 
     let createModelPrep titleTxt otherTxt textAreaString okAction =

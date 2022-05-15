@@ -4,7 +4,8 @@ open JS
 open Lang
 open Listeners
 open Random
- 
+open OCamlFlat.BasicTypes
+
 class type position =
   object
     method x : int readonly_prop
@@ -667,12 +668,12 @@ let addEdge cy (first, symb, second) =
   let nId = first ^ second in
     let getEdge = elementId cy nId in
       if (Js.float_of_number getEdge##.length) = 0. then(
-        add_edge cy ~id:nId first second (String.make 1 symb))
+        add_edge cy ~id:nId first second (symb2str symb))
       else 
         (let  test1 = Js.Unsafe.coerce (getEdge) in
           let k = Js.to_string (test1##data##.label) in 
         cy##remove (getEdge);
-        let newSymbol = k ^ ", " ^ (String.make 1 symb) in
+        let newSymbol = k ^ ", " ^ (symb2str symb) in
         add_edge cy ~id:nId first second newSymbol)
 
 let addNode cy node isStart isFinal =
@@ -684,14 +685,14 @@ let addNode cy node isStart isFinal =
         if (isStart = true) then
           (add_node ~pos:(100, 200) cy node "" "SUCCESS" node;
           (elementId cy node)##lock;
-          addEdge cy ("transparent", ' ', node) )
+          addEdge cy ("transparent", symb " ", node) )
         else
           add_node cy ~pos:(x, y) node "" "SUCCESS" node
       else 
         if (isStart = true) then
           (add_node cy ~pos:(100, 200) node "" "NOT" node;
           (elementId cy node)##lock;
-          addEdge cy ("transparent", ' ', node) )
+          addEdge cy ("transparent", symb " ", node) )
         else 
           add_node cy ~pos:(x, y) node "" "NOT" node
 

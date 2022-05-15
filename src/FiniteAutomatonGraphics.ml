@@ -304,7 +304,7 @@ struct
           (JS.alertStr (Lang.i18nAlertNoMoreStates ()))
         else 
         (position <- position + 1;
-        let letter = List.nth !sentence (position-1) in 
+        let letter = char2symb (List.nth !sentence (position-1)) in 
         let nextSteps = (transition (Array.get steps (position-1)) letter self#representation.transitions) in
           steps.(position) <- nextSteps;
           if (Set.size nextSteps) = 0 then
@@ -323,7 +323,7 @@ struct
         if position < 0 then
           (position <- 0; JS.alertStr (Lang.i18nAlertArrivedInitial ()))
         else 
-          (self#paintStates cy ((List.length !sentence) - position) (Array.get steps position) (Set.belongs (List.nth !sentence (position)) self#representation.alphabet); self#changeSentence())
+          (self#paintStates cy ((List.length !sentence) - position) (Array.get steps position) (Set.belongs (char2symb (List.nth !sentence (position))) self#representation.alphabet); self#changeSentence())
 
       method drawExample cy = 
         self#inputNodes cy;

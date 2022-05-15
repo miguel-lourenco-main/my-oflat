@@ -20,6 +20,7 @@
  *)
 
 open OCamlFlat
+open BasicTypes
 open Js_of_ocaml
 open Graphics
 open Controller
@@ -227,11 +228,11 @@ module JSCallingOCaml =
                     match Js.Opt.to_option text with
                     | None -> ()
                     | Some v -> 
-                      let charFromString = String.get (Js.to_string v) 0 in 
-                      !ctrlL#eliminateTransition (name1, charFromString, name2)
+                      let symbFromString = BasicTypes.symb (Js.to_string v) in 
+                      !ctrlL#eliminateTransition (name1, symbFromString, name2)
                     )
                   else 
-                  (let c4 = String.get s 0 in
+                  (let c4 = BasicTypes.symb s in
                   !ctrlL#eliminateTransition (name1, c4, name2))
     
                 method m15 text =

@@ -20,6 +20,7 @@
  *)
 
 open OCamlFlat
+open BasicTypes
 open Js_of_ocaml
 open Graphics
 open Lang
@@ -323,7 +324,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   let createSpanList word acceptance list =
     let element = Dom_html.getElementById list in
-    let string_of_word = String.concat "" (List.map (String.make 1) word) in
+    let string_of_word = String.concat "" (List.map symb2str word) in
       let ac = span acceptance ("' " ^ string_of_word ^ " '") in 
         Dom.appendChild element ac;
       let space = br "br" in 
@@ -932,7 +933,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let title = div1 "generateWords" (Lang.i18nGenerateWords ()) in 
       Dom.appendChild textBox title;
     let test = Set.toList listWords in 
-      let string_of_word w = "' " ^ String.concat "" (List.map (String.make 1) w) ^ " '" in
+      let string_of_word w = "' " ^ String.concat "" (List.map symb2str w) ^ " '" in
         let string_of_words l = String.concat ", " (List.map string_of_word l) in 
           let res = string_of_words test in
             let zz = textarea "textarea" 2 20 (Js.string res) in 
