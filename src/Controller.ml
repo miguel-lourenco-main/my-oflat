@@ -1163,11 +1163,6 @@ module Controller
                                   if value = "optionNewContextFreeGrammar" then createCFG ();
                                   select##.selectedIndex := 0;;
 
-    let newModel () =
-      let modelContent = HtmlPageClient.createModelContent (fun () -> !Listeners.createModelListener()) in
-      HtmlPageClient.setModal (Js.Unsafe.coerce modelContent);
-      HtmlPageClient.showModalWindow ();;
-
     let cfgStr2Model str = (*TODO Where to put this?*)
       let open CFGSyntax in
       let splitStr = String.split_on_char '\n' str in

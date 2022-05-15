@@ -109,7 +109,6 @@ module HtmlPageClient: sig
   val putTreeBadDerivations: string -> unit
   val putTreeNumbers: string -> unit
 
-  val createModelContent: (unit -> 'a) -> Js_of_ocaml.Dom_html.divElement Js_of_ocaml__.Js.t 
   val editModelContent: string -> string -> string -> (unit -> 'a) -> Js_of_ocaml.Dom_html.divElement Js_of_ocaml__.Js.t 
   val setModal: Js_of_ocaml.Dom.node Js_of_ocaml__.Js.t -> unit
   val hideModalWindow: unit -> unit
@@ -452,16 +451,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.i18nTooltipCloseLeft ()) in
       Dom.appendChild c tool;
     c
-
-  let createModelContent okAction =
-    let div = div "modelContentDiv" in
-    let title = div1 "newModelTitle" (Lang.i18nNewModelSelectType()) in
-    let select = select "newSelectModel" [Lang.i18nMainTitle1(); Lang.i18nMainTitle2(); Lang.i18nMainTitle4()] in
-    let buttonOk = button (Lang.i18nConfirm()) "modelContentButtonOk" okAction in
-      Dom.appendChild div title;
-      Dom.appendChild div select;
-      Dom.appendChild div buttonOk;
-      div
 
   let editModelContent titleTxt otherTxt textAreaContent okAction =
     let div = div "modelContentDiv" in
