@@ -21,8 +21,6 @@
  * mutually recursive modules.
  *)
 
-let null = ref (fun () -> ())
-
   module Listeners = 
     struct
       let text = ref ""
