@@ -1127,7 +1127,12 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     Graphics.changeLang !Lang.lang;
     putInnerHtml "title" (Lang.i18nTitle ());
     putInnerHtml "version" (Lang.i18nVersion ());
-    putInnerHtml "newModel" (Lang.i18nNewModel ());
+    
+    putInnerHtml "optionNewDefault" (Lang.i18nNewModel ());
+    putInnerHtml "optionNewAutomaton" (Lang.i18nMainTitle1());
+    putInnerHtml "optionNewRegularExpression" (Lang.i18nMainTitle2());
+    putInnerHtml "optionNewContextFreeGrammar" (Lang.i18nMainTitle4());
+
     putInnerHtml "editModel" (Lang.i18nEditModel ());
     putInnerHtml "fitGraph" (Lang.i18nFitGraph ());
     putInnerHtml "generate" (Lang.i18nGenerate ());

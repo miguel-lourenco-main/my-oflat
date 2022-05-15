@@ -1154,13 +1154,14 @@ module Controller
                 | Some textarea -> Js.to_string textarea##.value;;
     
     Listeners.createModelListener :=
-      fun () -> HtmlPageClient.hideModalWindow();
-                match Dom_html.getElementById_coerce "newSelectModel" Dom_html.CoerceTo.select with
+      fun () -> match Dom_html.getElementById_coerce "selectNewModel" Dom_html.CoerceTo.select with
                 | None -> ()
                 | Some select -> let value = Js.to_string select##.value in
-                                  if value = Lang.i18nMainTitle1() then createFA () else
-                                  if value = Lang.i18nMainTitle2() then createRE () else
-                                  if value = Lang.i18nMainTitle4() then createCFG ();;
+                                  JS.log value;
+                                  if value = "optionNewAutomaton" then createFA () else
+                                  if value = "optionNewRegularExpression" then createRE () else
+                                  if value = "optionNewContextFreeGrammar" then createCFG ();
+                                  select##.selectedIndex := 0;;
 
     let newModel () =
       let modelContent = HtmlPageClient.createModelContent (fun () -> !Listeners.createModelListener()) in

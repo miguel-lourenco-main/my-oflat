@@ -55,7 +55,7 @@ module JSCallingOCaml =
             object%js
             
               method newModel =
-                Controller.newModel()
+                !Listeners.createModelListener()
               
               method editModel =
                 !Listeners.editModelListener()

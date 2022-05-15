@@ -626,7 +626,7 @@ hr{
   color: black;
 }
 
-#selectConversion, #selectNode, #selectTrans, #selectLang, #selectedL{
+#selectNewModel, #selectConversion, #selectNode, #selectTrans, #selectLang, #selectedL{
   color: black;
   text-align: center;
   font-size: 11px;
@@ -875,7 +875,7 @@ justify-content: center;
       font-size: 10px;
     }
 
-    #selectConversion, #selectNode, #selectTrans, #selectLang {
+    #selectNewModel, #selectConversion, #selectNode, #selectTrans, #selectLang {
       font-size: 10px;
     }
 
@@ -909,7 +909,7 @@ justify-content: center;
     font-size: 9px;
   }
 
-  #selectConversion, #selectNode, #selectTrans, #selectLang {
+  #selectNewModel, #selectConversion, #selectNode, #selectTrans, #selectLang {
     font-size: 9px;
   }
 
@@ -947,7 +947,7 @@ justify-content: center;
     font-size: 7.5px;
   }
 
-  #selectConversion, #selectNode, #selectTrans, #selectLang {
+  #selectNewModel, #selectConversion, #selectNode, #selectTrans, #selectLang {
     font-size: 7.5px;
   }
 

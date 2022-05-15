@@ -75,7 +75,12 @@
         <p id="version">Version 2.0</p>
       </div>
       <div class="tooltip" onmouseover="jscode.tooltipNewModel ()">
-        <button id="newModel" onclick="jscode.newModel ()"></button> 
+        <select name="selectNewModel" id="selectNewModel" class="selectBoxes" onchange="jscode.newModel()">
+          <option id="optionNewDefault" value="optionNewDefault"></option>
+          <option id="optionNewAutomaton" value="optionNewAutomaton"></option>
+          <option id="optionNewRegularExpression" value="optionNewRegularExpression"></option>
+          <option id="optionNewContextFreeGrammar" value="optionNewContextFreeGrammar"></option>
+        </select>
         <div id = "tooltipNewModel" class = "tooltiptext"></div>
       </div>
       <div class="tooltip" onmouseover="jscode.tooltipEditModel ()">
