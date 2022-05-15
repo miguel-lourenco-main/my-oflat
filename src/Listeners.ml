@@ -35,6 +35,7 @@
       let defineInformationBoxListener = ref (fun () -> ())
       let showModelListener = ref (fun () -> ())
       let createModelListener = ref (fun () -> ())
+      let editModelListener = ref (fun () -> ())
     end
 
   module ListenersFA = 

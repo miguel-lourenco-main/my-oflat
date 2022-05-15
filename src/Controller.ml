@@ -1242,7 +1242,10 @@ module Controller
                   setTitle()
                 with
                   _ -> JS.alert (Lang.i18nErrorParsing());;
-                
+
+    Listeners.editModelListener :=
+      fun () -> !ctrlL#editModel;;
+
     ListenersFA.editModelListener :=
       fun () -> JS.alert (Lang.i18nModelEditFA());;
     

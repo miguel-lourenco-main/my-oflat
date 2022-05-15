@@ -58,7 +58,7 @@ module JSCallingOCaml =
                 Controller.newModel()
               
               method editModel =
-                !ctrlL#editModel
+                !Listeners.editModelListener()
                 
               method getModel =
                 let automaton = !ctrlL#getModel in
