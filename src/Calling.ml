@@ -108,18 +108,7 @@ module JSCallingOCaml =
                   Graphics.resetStyle ()
 
               method selectConversions n =
-                HtmlPageClient.clearBox2 ();
-                if n = 1 then
-                  (let re = !ctrlL#automatonToRegExp in 
-                    createREController re true;
-                    !ctrlR#defineExample2)
-                else 
-                  (if n = 2 then
-                  let aut = !ctrlL#fromExpressionToAutomaton in
-                    createFAController aut true;
-                    !ctrlR#defineExample2;
-                    Cytoscape.fit !ctrlR#getCy_opt);
-                  Cytoscape.fit !ctrlL#getCy_opt
+                Controller.conversionTo n
 
               method selectLang n =
                 if n = 1 then

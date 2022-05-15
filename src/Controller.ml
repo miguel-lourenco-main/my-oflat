@@ -252,8 +252,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       Cytoscape.fit self#getCy_opt
 
     method defineExample2 = 
-      myFA#drawExample self#getCy;
-      !Listeners.defineInformationBoxListener()
+      myFA#drawExample self#getCy
+(*      !Listeners.defineInformationBoxListener()*)
 
     method createTransition =
       self#operationFA "add transition";
@@ -803,6 +803,17 @@ module Controller
         !changeToControllerCtrlLeft ();
       !ctrlL#updateButtons;
       setTitle();;
+      
+   let conversionTo n =
+    twoBoxes !ctrlL#getCy_opt;
+    match n with
+    | 1 -> let re = !ctrlL#automatonToRegExp in 
+            createREController re true;
+            !ctrlR#defineExample2
+    | 2 -> let aut = !ctrlL#fromExpressionToAutomaton in
+            createFAController aut true;
+            !ctrlR#defineExample2;
+            Cytoscape.fit !ctrlR#getCy_opt;;
    
     Listeners.closeRightListener := 
       fun () -> !ctrlR#closeRightAction;
