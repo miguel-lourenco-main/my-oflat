@@ -705,7 +705,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
       method defineExample2 =
         self#operationEXER "create";
-        twoBoxes self#getCy_opt;
+        twoBoxes !ctrlL#getCy_opt;
         HtmlPageClient.addEnumTitle();
         let prob = exer1#representation.problem in
           HtmlPageClient.defineEnumProblem prob;
