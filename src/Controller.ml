@@ -782,29 +782,26 @@ module Controller
         !ctrlL#setTitle
 
     let closeLeftAction () =
-      (match !ctrlR#locked with
+      match !ctrlR#locked with
       | false -> 
         HtmlPageClient.clearBox1 ();
-        oneBox !ctrlL#getCy_opt;
         (match !ctrlR#hasModel with
         | true -> (*passa para a esquerda*)
-          (match !ctrlR#model#id.kind with (*TODO Is there any way to not use this match?*)
-            | "finite automaton" ->
-              let newAutomata = !ctrlR#getFA in 
-                createFAController newAutomata false;
-            | "context free grammar" ->
-              let newCFG = !ctrlR#getCFG in 
-                createCFGController newCFG false;
-            | _ -> ()
-          );
-          !ctrlL#defineExample;
-          !changeToControllerCtrlRight ();
+          JS.log ("[Controller] matching !ctrlR#model#id.kind: " ^ !ctrlR#model#id.kind);
+          let kind = !ctrlR#model#id.kind in
+          (if kind = FiniteAutomatonGraphics.modelDesignation()
+          then createFAController !ctrlR#getFA false
+          else if kind = ContextFreeGrammarGraphics.modelDesignation()
+          then createCFGController !ctrlR#getCFG false
+          else ());
+          !ctrlL#defineExample
         | false -> (*apagar esquerda e direita*)
-          !changeToControllerCtrlLeft ();
-          !changeToControllerCtrlRight ();)
+          !changeToControllerCtrlLeft ()
+        );
+        oneBox !ctrlL#getCy_opt;
       | true -> (*apagar apenas esquerda*)
         HtmlPageClient.clearBox1 ();
-        !changeToControllerCtrlLeft ());
+        !changeToControllerCtrlLeft ();
       !ctrlL#updateButtons;
       setTitle();;
    
