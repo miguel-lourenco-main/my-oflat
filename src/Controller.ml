@@ -787,7 +787,6 @@ module Controller
         HtmlPageClient.clearBox1 ();
         (match !ctrlR#hasModel with
         | true -> (*passa para a esquerda*)
-          JS.log ("[Controller] matching !ctrlR#model#id.kind: " ^ !ctrlR#model#id.kind);
           let kind = !ctrlR#model#id.kind in
           (if kind = FiniteAutomatonGraphics.modelDesignation()
           then createFAController !ctrlR#getFA false
