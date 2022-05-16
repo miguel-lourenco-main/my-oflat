@@ -68,7 +68,7 @@ module Lang =
     i18n ["Edit model"; "Editar modelo"; "Modifier le modèle"] 
 
   let i18nFitGraph () = 
-    i18n ["Fit automaton to box"; "Ajustar autómato à caixa"; "Ajuster l'automate à la boîte"]
+    i18n ["Fit to box"; "Ajustar à caixa"; "Ajustement à la boîte"]
 
 (** ---------------- Barra lateral segundo bloco ----------------- **)
   let i18nGenerate () = 
@@ -127,16 +127,16 @@ let i18nFeedback () =
 (** ---------------- Barra de topo ----------------- **)
 
 let i18nMainTitle1 () = 
-  i18n ["Animated Automata"; "Autómatos Animados"; "Automates animés"]
+  i18n ["Finite Automata"; "Autómatos Finitos"; "Automates Finis"]
 
 let i18nMainTitle2 () = 
-  i18n ["Regular Expressions"; "Expressões Regulares"; "Expressions régulières"]
+  i18n ["Regular Expressions"; "Expressões Regulares"; "Expressions Régulières"]
 
 let i18nMainTitle3 () = 
   i18n ["Exercises"; "Exercícios"; "Des exercices"]
 
 let i18nMainTitle4 () =
-  i18n ["Context free grammars"; "Gramáticas independentes de contexto"; "Grammaire sans contexte"]
+  i18n ["Context Free Grammars"; "Gramáticas Independentes de Contexto"; "Grammaires Sans Contexte"]
 
 (** ---------------- Footer ----------------- **)
 
@@ -757,9 +757,9 @@ let i18nTooltipEditModel () =
   i18n ["Edit the visible model."; "Editar o modelo visível."; "Modifiez le modèle visible."]
 
 let i18nTooltipFitGraph () = 
-  i18n ["Fits the automata or tree to the box"; 
-  "Ajusta o automato ou árvore à caixa";
-  "Adapte l'automate ou l'arbre à la boîte"]
+  i18n ["Fit visible graphics to the view box"; 
+  "Ajustar gráficos vísiveis à caixa de visualização";
+  "Ajuster les graphiques visibles à la zone d'aperçu"]
 
 let i18nTooltipGenerate () = 
   i18n ["Gives a list of words, of size smaller or equal a given size, accepted by the automaton"; 
