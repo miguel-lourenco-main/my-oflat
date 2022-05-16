@@ -101,7 +101,7 @@ class type cytoscape =
     method resize : unit meth
     method on_4 : js_string t -> js_string t opt -> ((< > t) Js.t -> (DataItem.t t) Js.t -> (DataItem.t) Js.t -> (DataItem.t t) Js.t -> unit) -> unit meth
     method on : js_string t -> js_string t -> (Dom_html.event Js.t -> unit) -> unit meth
-(*    method edgehandles: 'a -> 'res meth*)
+    method edgehandles: 'a Js.t -> 'res meth
     method getElementById: js_string t -> DataItem.t t meth
     method cxtmenu : 'b t  -> unit meth
     method style : 'a style Js.t Js.meth
