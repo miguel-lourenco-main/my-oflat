@@ -907,10 +907,10 @@ let i18nPromptTextTestWord () =
     "Qual dos simbolos quer apagar?";
     "Lequel des symboles souhaitez-vous supprimer?"]
 
-  let i18nRenameState () =
-    i18n ["Which state to rename?";
-    "Qual o estado a renomear?";
-    "Quel état renommer?"]
+  let i18nRenameStateQuestion () =
+    i18n ["What is the new name of the state?";
+    "Qual o novo nome do estado?";
+    "Quel est le nouveau nom de l'état?"]
     
   let i18nRenameTransition () =
     i18n ["Which transition to rename?";
@@ -933,6 +933,9 @@ let i18nPromptTextTestWord () =
       
   let i18nTextAddFinal () = 
     i18n ["Add final state"; "Adicionar estado final"; "Ajouter l'état final"]
+  
+  let i18nTextRenameState () =
+    i18n ["Rename state"; "Renomear estado"; "Renommer l'état"]
       
   let i18nTextAddTransition () =
     i18n ["Add transition"; "Adicionar transição"; "Ajouter une transition"]

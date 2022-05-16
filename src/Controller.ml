@@ -150,7 +150,7 @@ open Random
       method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) = ()
       method getCFGInfo (g : ContextFreeGrammarGraphics.model) = ""
       
-      method renameState : unit = failwith "rename state"
+      method renameState (s : state) : unit = failwith "rename state"
     end
 
   class textController = 
@@ -350,22 +350,14 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
           else 
             JS.alertStr (Lang.i18nAlertUnexistentState ())
 
-    method renameState =
+    method renameState state =
       self#operationFA "rename node";
-      let node = JS.prompt (Lang.i18nRenameState ()) "A" in 
-      match Js.Opt.to_option node with
+      let newName = JS.prompt (Lang.i18nRenameStateQuestion()) "A" in
+      match Js.Opt.to_option newName with
       | None -> ()
-      | Some v -> 
-        let state = Js.to_string v in 
-        if Set.belongs state myFA#representation.states
-        then 
-          let newName = JS.prompt ("TODO What will be the new name of the state?") "A" in (*TODO put in LANG*)
-          match Js.Opt.to_option newName with
-          | None -> ()
-          | Some n -> myFA <- myFA#renameState state (Js.to_string n);
-                      Cytoscape.resetFaElems self#getCy;
-                      self#defineExample
-        else JS.alertStr ("TODO There is no node " ^ (Js.to_string v)) (*TODO put in LANG*)
+      | Some n -> myFA <- myFA#renameState state (Js.to_string n);
+                  Cytoscape.resetFaElems self#getCy;
+                  self#defineExample
         
     method accept word = 
       self#operationFA "accept";
@@ -1281,5 +1273,5 @@ module Controller
       fun () -> createModelPrepCFG (grammar2Str !ctrlL#getCFG#representation) (fun () -> !ListenersCFG.createModelListener());;
     
     ListenersFA.renameNodeListener :=
-      fun () -> !ctrlL#renameState
+      fun (state) -> !ctrlL#renameState state
   end

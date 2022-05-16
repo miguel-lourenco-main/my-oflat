@@ -20,6 +20,7 @@
  * Visualizer (HtmlPageClient). Using this module, we avoid the need to use
  * mutually recursive modules.
  *)
+open OCamlFlat.BasicTypes
 
   module Listeners = 
     struct
@@ -60,7 +61,7 @@
       let removeTransition = ref (fun () -> ())
       let getDeterministicListener = ref (fun () -> ())
       let defineMinimizedListener = ref (fun () -> ())
-      let renameNodeListener = ref (fun () -> ())
+      let renameNodeListener = ref (fun (state : state) -> ())
     end
 
   module ListenersRE =

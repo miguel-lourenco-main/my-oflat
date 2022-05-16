@@ -270,8 +270,11 @@ let menu =
           !ListenersFA.turnNodeInitial())
       end) in
       let menu5 = Js.def (object%js
-        val content = Js.string ("TODO - Rename state") (*TODO*) 
-        val select = fun element -> !ListenersFA.renameNodeListener() 
+        val content = Js.string (Lang.i18nTextRenameState())
+        val select = fun element -> (
+          let name = element##id() in
+          !ListenersFA.renameNodeListener (Js.to_string name)
+        )
       end) in
       Js.array [|menu1; menu2; menu3; menu4; menu5|]
   end 
