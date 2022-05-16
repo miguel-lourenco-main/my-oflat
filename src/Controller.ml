@@ -337,8 +337,9 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       match Js.Opt.to_option newName with
       | None -> ()
       | Some n -> myFA <- myFA#renameState state (Js.to_string n);
-                  Cytoscape.resetFaElems self#getCy;
-                  self#defineExample
+                  let node = Cytoscape.elementId self#getCy state in
+                  node##data_update (Js.string "id") n;
+                  node##data_update (Js.string "label") n
         
     method accept word = 
       self#operationFA "accept";

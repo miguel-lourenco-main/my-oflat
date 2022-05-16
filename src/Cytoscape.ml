@@ -35,6 +35,8 @@ struct
   class type t =
     object
       method data : data Js.t prop
+      method data_fromName: js_string Js.t -> data Js.t meth (*ele.data(name) Get a particular data field for the element.*)
+      method data_update: js_string Js.t -> js_string Js.t -> unit meth (*ele.data(name,value)Set a particular data field for the element.*)
       method group : js_string Js.t prop
       method position : position Js.t prop
       method renderedPosition : position Js.t prop
