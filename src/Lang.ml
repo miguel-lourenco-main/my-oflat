@@ -907,6 +907,16 @@ let i18nPromptTextTestWord () =
     "Qual dos simbolos quer apagar?";
     "Lequel des symboles souhaitez-vous supprimer?"]
 
+  let i18nRenameState () =
+    i18n ["Which state to rename?";
+    "Qual o estado a renomear?";
+    "Quel état renommer?"]
+    
+  let i18nRenameTransition () =
+    i18n ["Which transition to rename?";
+    "Qual a transição a renomear?";
+    "Quelle transition pour renommer?"]
+
   let i18nTextMaximumSize () =
     i18n ["Please enter the maximum size for the words";
     "Por favor indique o tamanho máximo para as palavras";

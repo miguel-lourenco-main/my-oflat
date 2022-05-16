@@ -114,6 +114,8 @@ module rec FiniteAutomatonGraphics : sig
       method getColors:int
       method drawMinimize: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
       method inputNodesPainting: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
+      
+      method renameState: state -> string -> FiniteAutomatonGraphics.model
 	end
 end
 = 
@@ -553,5 +555,24 @@ struct
 
       method numberTransitions: int =
         Set.size self#representation.transitions
+        
+      method renameState state name =
+        let rep: t = self#representation in 
+        let initial = if state = rep.initialState then name else rep.initialState in
+        let newStates = Set.remove state (Set.add name rep.states) in
+        let newTransitions = Set.map (fun (s,n,t) -> 
+          if s = state then (name,n,t) else
+          if t = state then (s,n,name) else (s,n,t)
+        ) rep.transitions in
+        let newAcceptStates = Set.map (fun s -> if s = state then name else s) rep.acceptStates in
+        new FiniteAutomatonGraphics.model (Representation{
+          alphabet = rep.alphabet;
+          states = newStates;
+          initialState = initial;
+          transitions = newTransitions;
+          acceptStates = newAcceptStates
+      })
+      
+(*      method renameTransition transition name =*)
 end
 end

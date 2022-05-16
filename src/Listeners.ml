@@ -60,6 +60,7 @@
       let removeTransition = ref (fun () -> ())
       let getDeterministicListener = ref (fun () -> ())
       let defineMinimizedListener = ref (fun () -> ())
+      let renameNodeListener = ref (fun () -> ())
     end
 
   module ListenersRE =
