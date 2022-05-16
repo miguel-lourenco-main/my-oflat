@@ -57,7 +57,7 @@ open OCamlFlat.BasicTypes
       let turnNodeInitial = ref (fun () -> ())
       let addInitialNode = ref (fun () -> ())
       let addFinalNode = ref (fun () -> ())
-      let addTransition = ref (fun () -> ())
+      let addTransition = ref (fun (src : state) (trg : state) -> ())
       let removeTransition = ref (fun () -> ())
       let getDeterministicListener = ref (fun () -> ())
       let defineMinimizedListener = ref (fun () -> ())

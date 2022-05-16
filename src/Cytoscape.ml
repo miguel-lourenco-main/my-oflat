@@ -99,7 +99,7 @@ class type cytoscape =
     method resize : unit meth
     method on_4 : js_string t -> js_string t opt -> ((< > t) Js.t -> (DataItem.t t) Js.t -> (DataItem.t) Js.t -> (DataItem.t t) Js.t -> unit) -> unit meth
     method on : js_string t -> js_string t -> (Dom_html.event Js.t -> unit) -> unit meth
-    method edgehandles: unit -> 'res meth
+(*    method edgehandles: 'a -> 'res meth*)
     method getElementById: js_string t -> DataItem.t t meth
     method cxtmenu : 'b t  -> unit meth
     method style : 'a style Js.t Js.meth
@@ -230,8 +230,19 @@ let cfglayout : layout_options Js.t = (**Layout for context free grammars**)
             val rankDir = Js.string ""
           end
 
+let edgehandlesOptions =
+  object%js
+    val canConnect = fun (sourceNode : DataItem.t) (targetNode : DataItem.t) -> Js.bool true
+    val edgeParams = fun (sourceNode : DataItem.t) (targetNode : DataItem.t) -> object%js end
+    val hoverDelay = 150
+    val snap = Js.bool true
+    val snapThreshold = 50
+    val snapFrequency = 15
+    val noEdgeEventsInDraw = Js.bool true
+    val disableBrowserGestures = Js.bool true
+  end
 
-let menu = 
+let menu cy eh= 
   Js.Unsafe.coerce @@ object%js
     val menuRadius = fun element -> (70)
     val selector = Js.string "node"
@@ -276,7 +287,11 @@ let menu =
           !ListenersFA.renameNodeListener (Js.to_string name)
         )
       end) in
-      Js.array [|menu1; menu2; menu3; menu4; menu5|]
+      let menu6 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAddTransition())
+        val select = fun element -> eh##start element
+      end) in
+      Js.array [|menu1; menu2; menu3; menu4; menu5; menu6|]
   end 
 
 let menu2 = 
@@ -313,11 +328,7 @@ let menu2 =
                     !ListenersFA.addFinalNode())
           )
       end) in 
-      let menu4 = Js.def (object%js
-        val content = Js.string (Lang.i18nTextAddTransition ())
-        val select = fun element -> !ListenersFA.addTransition ()
-        end) in 
-      Js.array [|menu1; menu2; menu3; menu4|]
+      Js.array [|menu1; menu2; menu3|]
   end
 
   let menu3 = 
@@ -611,42 +622,18 @@ let initCy cy =
 let initFaCy cyContainer =
   let props = mk_graph ~style:faStyle ~layout: faLayout cyContainer in
   let cy = display props in
-(*    let eh = cy##edgehandles() in*)
-(*    eh##enableDrawMode();*)
-  Js.Unsafe.global##.cy := cy; 
-  cy##on_4 (string "ehcomplete") (some (string "")) (fun event sourceNode targetNode addedEles -> 
-    let source = Js.Unsafe.coerce sourceNode in 
-      Listeners.startId := (Js.to_string (source##data##.id ));
-    let target = Js.Unsafe.coerce targetNode in 
-      Listeners.endId := (Js.to_string (target##data##.id));
-    let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in
-    match Js.Opt.to_option promptResult with
-    | None -> ()
-    | Some v -> 
-        Listeners.symb := (Js.to_string v);
-        let element = Js.Unsafe.coerce addedEles in 
-        let ele = element##data##.id in 
-        let getElement = cy##getElementById (ele) in 
-          cy##remove (getElement);
-    !ListenersFA.addTransition ()
+  Js.Unsafe.global##.cy := cy;
+  let eh = (Js.Unsafe.coerce cy)##edgehandles edgehandlesOptions in
+  on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
+    let source = Js.to_string ((Js.Unsafe.coerce sourceNode)##data##.id) in 
+    let target = Js.to_string ((Js.Unsafe.coerce targetNode)##data##.id) in
+    let element = Js.Unsafe.coerce addedEles in 
+    let ele = element##data##.id in 
+    let getElement = cy##getElementById (ele) in 
+      cy##remove (getElement);
+      !ListenersFA.addTransition source target
   );
-(*  on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> *)
-(*    let source = Js.Unsafe.coerce sourceNode in *)
-(*      Listeners.startId := (Js.to_string (source##data##.id ));*)
-(*    let target = Js.Unsafe.coerce targetNode in *)
-(*      Listeners.endId := (Js.to_string (target##data##.id));*)
-(*    let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in*)
-(*    match Js.Opt.to_option promptResult with*)
-(*    | None -> ()*)
-(*    | Some v -> *)
-(*        Listeners.symb := (Js.to_string v);*)
-(*        let element = Js.Unsafe.coerce addedEles in *)
-(*        let ele = element##data##.id in *)
-(*        let getElement = cy##getElementById (ele) in *)
-(*          cy##remove (getElement);*)
-(*    !Listeners.addTransition ()*)
-(*  );*)
-  cy##cxtmenu(menu);
+  cy##cxtmenu(menu cy eh);
   cy##cxtmenu(menu2);
   cy##cxtmenu(menu3);
   add_node cy ~pos:(0,200) "transparent" "" "transparent" "transparent";
