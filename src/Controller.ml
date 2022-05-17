@@ -1086,7 +1086,6 @@ module Controller
 
     ListenersCFG.tablesListener :=
       fun () -> let cfg = !ctrlL#getCFG in
-                (*FIXME StateVariables.changeCy2ToCFGTables ();*)
                 twoBoxes !ctrlL#getCy_opt;
                 HtmlPageClient.prepareCFG2Tables ();
                 cfg#createFirstAndFollowTableHtml;
@@ -1097,7 +1096,6 @@ module Controller
                 if not cfg#isLL1
                 then JS.alertStr (Lang.i18nIsNotLL1())
                 else  (
-                  (*FIXME StateVariables.changeCy2RDParser ();*)
                   twoBoxes !ctrlL#getCy_opt;
                   let optsList = cfg#rdparserOpts in
                   HtmlPageClient.prepareCFG2RecursiveDescedentParser optsList (!ctrlL#getCFG#generateRecursiveDescendentParser));;
