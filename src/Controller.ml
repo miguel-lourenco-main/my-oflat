@@ -486,7 +486,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         
         ignore (makeTree re1#representation);
         self#updateButtons;
-        HtmlPageClient.putCyREButtons(); (*TODO VER DE SEGUIDA*)
+        HtmlPageClient.putCyREButtons();
         HtmlPageClient.fitBoxRegex ();
         Cytoscape.fit self#getCy_opt;
         let test = RegExpSyntax.toString re1#representation in
@@ -591,7 +591,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) =
       self#operationCFG "create example2";
-      (*StateVariables.changeCy2ToCFG ();*)
       twoBoxes self#getCy_opt;
       HtmlPageClient.printCFG2Grammar (self#getCFGInfo f.grammar) f.tType (ContextFreeGrammarGraphics.productionsTableId2());
       f.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2())
