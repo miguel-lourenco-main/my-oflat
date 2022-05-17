@@ -105,7 +105,7 @@ module JSCallingOCaml =
                 let element = Dom_html.getElementById "regExp" in
                   element##.innerHTML := Js.string "";
                  HtmlPageClient.closeBoxRegex ();
-                  Graphics.resetStyle ()
+                  Cytoscape.resetStyle !ctrlL#getCy Cytoscape.faStyle
 
               method selectConversions n =
                 Controller.conversionTo n
