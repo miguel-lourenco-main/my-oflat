@@ -1141,9 +1141,8 @@ module Controller
       createModelPrep (Lang.i18nMainTitle4()) (Lang.i18nInstructionsCFG()) textAreaString okAction
     
     let createFA () =
-      createModelPrepFA "START" (fun () -> !ListenersFA.createModelListener())
+      !ListenersFA.createModelListener()
       
-
     let createRE () =
       createModelPrepRE "ab" (fun () -> !ListenersRE.createModelListener())
 
@@ -1197,23 +1196,18 @@ module Controller
         toString rulesList;;
 
     ListenersFA.createModelListener := 
-      fun () -> try
-                  let str = extractStringFromTextArea() in
-                  let defaultFA = new FiniteAutomatonGraphics.model (Representation {
-                    alphabet = Set.empty;
-                    states = Set.make [str]; 
-                    initialState = str;
-                    transitions = Set.empty;
-                    acceptStates = Set.empty
-                    }) in
-                  HtmlPageClient.hideModalWindow();
-                  oneBox !ctrlL#getCy_opt;
-                  HtmlPageClient.clearBox1();
-                  createFAController defaultFA false;
-                  !ctrlL#defineExample;
-                  setTitle()
-                with
-                  _ -> JS.alert (Lang.i18nErrorParsing());;
+      fun () -> let defaultFA = new FiniteAutomatonGraphics.model (Representation {
+                  alphabet = Set.empty;
+                  states = Set.make ["START"]; 
+                  initialState = "START";
+                  transitions = Set.empty;
+                  acceptStates = Set.empty
+                  }) in
+                oneBox !ctrlL#getCy_opt;
+                HtmlPageClient.clearBox1();
+                createFAController defaultFA false;
+                !ctrlL#defineExample;
+                setTitle();;
                   
     ListenersRE.createModelListener :=
       fun () ->try
