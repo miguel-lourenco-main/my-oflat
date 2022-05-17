@@ -561,7 +561,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     method hasModel = true
     
     method operationCFG opName: unit =
-      (*FIXME super#operation opName "CFG"*) ()
+      super#operation opName "CFG"
     
     method model: Model.model =
       (myCFG :> Model.model)
