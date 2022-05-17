@@ -35,7 +35,7 @@ struct
   class type t =
     object
       method data : data Js.t prop
-      method data_fromName: js_string Js.t -> data Js.t meth (*ele.data(name) Get a particular data field for the element.*)
+      method data_fromName: js_string Js.t -> js_string Js.t meth (*ele.data(name) Get a particular data field for the element.*)
       method data_update: js_string Js.t -> js_string Js.t -> unit meth (*ele.data(name,value)Set a particular data field for the element.*)
       method group : js_string Js.t prop
       method position : position Js.t prop
@@ -47,6 +47,8 @@ struct
       method removeClass : js_string Js.t -> unit meth
       method lock : unit Js_of_ocaml.Js.meth
       method unlock : unit Js_of_ocaml.Js.meth 
+      method incomers : js_string Js.t -> t js_array Js.t meth
+      method outgoers : js_string Js.t -> t js_array Js.t meth
     end
 end
 
@@ -109,6 +111,7 @@ class type cytoscape =
     method destroy: unit -> unit meth
     method autolock: bool -> unit Js.meth
     method fit : unit meth
+    method edges : js_string t -> DataItem.t js_array Js.t meth
   end
 
 type cytoscape_cs = (props t -> cytoscape t) constr
@@ -734,6 +737,25 @@ let fit cy =
   | None -> ()
   | Some c -> c##resize; c##fit
 
+let getIncomers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(incomers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getOutgoers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(outgoers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getEdges cy selector =
+  Array.to_list (Js.to_array (cy##edges (Js.string selector)))
+
+let data_fromName element name =
+  JS.log ("Getting from " ^ name ^ " value " ^ (Js.to_string (element##data_fromName (Js.string name))));
+  Js.to_string (element##data_fromName (Js.string name))
+  
+let data_update element name value =
+  element##data_update (Js.string name) (Js.string value)
 
 let makeTreeNode cy id node =
   add_node cy id "" "" node;
