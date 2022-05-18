@@ -203,14 +203,14 @@ open JS
                                         ignore ((self#printTree (Tree ([], re, xs)) cy));
                                         l
               | Tree (w, re, []) -> let rootName = genName () in 
-                                    let text = String.concat "" (List.map (String.make 1) w) in
+                                    let text = String.concat "" (List.map symb2str w) in
                                     let regex = RegExpSyntax.toString re in
                                     let text1 = text ^ "<=>" ^ regex in
                                     Cytoscape.makeTreeNode cy rootName text1;
                                     rootName
               | Tree (w, re, x::xs) -> let rootName = genName () in 
                                        let regex = RegExpSyntax.toString re in
-                                       let text = String.concat "" (List.map (String.make 1) w) in
+                                       let text = String.concat "" (List.map symb2str w) in
                                        let text1 = text ^ "<=>" ^ regex in
                                        let l = (self#printTree x cy) in 
                                        let l1 = (self#printTree (Tree ([], re, xs)) cy) in 
@@ -310,7 +310,7 @@ open JS
                             List.flatten (List.map (fun x -> List.map (fun y -> Tree (w, rep, [x; y])) tr) tl)    
                           ) wpl)
                 | Star(re) -> if w = [] then 
-                      [Tree (['~'], rep, [])] 
+                      [Tree ([epsilon], rep, [])] 
                     else 						 
                         (let wps = Set.remove ([],w) (partition w) in
                           let wpl = Set.toList wps in 
@@ -326,7 +326,7 @@ open JS
                       [Tree (w, rep, [Fail])]
                 | Empty -> 
                     if w = [] then
-                      [Tree (['~'], rep, [])]
+                      [Tree ([epsilon], rep, [])]
                     else
                      [Tree (w, rep, [Fail])]
                 | Zero -> [Tree (w, rep, [Fail])]

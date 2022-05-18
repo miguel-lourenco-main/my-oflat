@@ -92,6 +92,7 @@
     scrollbar-width: none;  /* Firefox */
     overflow-x: hidden;
     float: left;
+/*    transition: all 0.1s ease;*/
   }
 
   #buttonBox {
@@ -113,6 +114,7 @@
     border: 1px solid black;
     overflow: scroll;
     float: left;
+/*    transition: all 0.1s ease;*/
   }
 
   #cy2 {
@@ -354,7 +356,8 @@ div.content {
   display: block; 
 }
 
-#isdeterministic, #isminimal, #areuseful, #numbertransitions, #numberstates, #wordTitle, #errorsInfo{
+#isdeterministic, #isminimal, #areuseful, #numbertransitions, #numberstates, #wordTitle, #errorsInfo,
+#isLL1, #isLeftRecursive, #isLeftFactoring, #hasParsingTableConflict, #isCFGClean, #transformLabel {
   font-size: 14px;
   padding-top: 10px;
 }
@@ -474,22 +477,24 @@ hr{
   margin-right: 3px;
 }
 
-#addTransition, #define, #generate, #fromFilesystem, #box, #server , #testing, #startGraph, #fitGraph, #clearAuto {
+#newModel, #editModel, #addTransition, #generate, #fromFilesystem, #box, #server, #testing, #fitGraph, #clearAuto {
   width: 97%;
   margin-left: 3px;
 }
 
-#backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+#backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful,
+#cleanCFG, #rLeftRecursion, #leftFactorization, #rEpsilon, #rUnit, #transformLL1, #setTables,
+#acceptCFG, #rdparserCFG, #toggle, #clearAuto {
   width: 30%;
   margin-left: 3px;
   margin-right: 0px;
 }
 
-#infoAutomata, #treeResult, #treeGoodDerivations, #treeBadDerivations {
+#infoAutomata, #treeResult, #treeGoodDerivations, #treeBadDerivations, #treeNumbers {
   font-size: 14px;
 }
 
-#treeResult, #resultBox, #treeGoodDerivations, #treeBadDerivations {
+#treeResult, #resultBox, #treeGoodDerivations, #treeBadDerivations, #treeNumbers {
   text-align: center;
 }
 
@@ -621,7 +626,7 @@ hr{
   color: black;
 }
 
-#selectConversion, #selectNode, #selectTrans, #selectLang, #selectedL{
+#selectNewModel, #selectConversion, #selectNode, #selectTrans, #selectLang, #selectedL{
   color: black;
   text-align: center;
   font-size: 11px;
@@ -667,7 +672,7 @@ display: flex;
 justify-content: center;
 }
 
-#min, #prod {
+#min, #prod, #clear {
   padding-left: 7%;
   height: 28px;
 }
@@ -856,7 +861,7 @@ justify-content: center;
 		  font-size: 12px;
 	  }
 
-    #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+    #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful, #clearAuto {
       width: 29%;
       margin-left: 3px;
       margin-right: 0px;
@@ -870,7 +875,7 @@ justify-content: center;
       font-size: 10px;
     }
 
-    #selectConversion, #selectNode, #selectTrans, #selectLang {
+    #selectNewModel, #selectConversion, #selectNode, #selectTrans, #selectLang {
       font-size: 10px;
     }
 
@@ -890,7 +895,7 @@ justify-content: center;
 
 @media only screen and (max-width: 1067px) {
 
-  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful, #clearAuto {
     width: 29%;
     margin-left: 3px;
     margin-right: 0px;
@@ -904,7 +909,7 @@ justify-content: center;
     font-size: 9px;
   }
 
-  #selectConversion, #selectNode, #selectTrans, #selectLang {
+  #selectNewModel, #selectConversion, #selectNode, #selectTrans, #selectLang {
     font-size: 9px;
   }
 
@@ -927,7 +932,7 @@ justify-content: center;
     font-size: 11px;
   }
 
-  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful, #clearAuto {
     width: 28%;
     margin-left: 3px;
     margin-right: 0px;
@@ -942,7 +947,7 @@ justify-content: center;
     font-size: 7.5px;
   }
 
-  #selectConversion, #selectNode, #selectTrans, #selectLang {
+  #selectNewModel, #selectConversion, #selectNode, #selectTrans, #selectLang {
     font-size: 7.5px;
   }
 
@@ -965,7 +970,7 @@ justify-content: center;
     font-size: 10px;
   }
 
-  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful, #clearAuto {
     width: 28%;
     margin-left: 3px;
     margin-right: 0px;
@@ -984,6 +989,11 @@ justify-content: center;
     padding-top: 8px;
   } 
 
+  div#cfgGrammar2 {
+    font-size: 25px;
+    padding-top: 8px;
+  } 
+
 }
 
 @media only screen and (max-height: 768px) {
@@ -996,6 +1006,11 @@ justify-content: center;
     font-size: 26px;
   }
 
+  div#cfgGrammar2 {
+    font-size: 25px;
+    padding-top: 8px;
+  } 
+
 }
 
 @media only screen and (max-height: 404px) {
@@ -1004,13 +1019,14 @@ justify-content: center;
     padding-top: 8px;
   } 
 
-  #isdeterministic, #isminimal, #areuseful, #numbertransitions, #numberstates, #wordTitle, #errorsInfo {
+  #isdeterministic, #isminimal, #areuseful, #numbertransitions, #numberstates, #wordTitle, #errorsInfo,
+  #isLL1, #isLeftRecursive, #isLeftFactoring, #isCFGClean {
     font-size: 11px;
     position: relative;
 top: -9px;
   }
 
-  #min, #prod {
+  #min, #prod, #clear {
     padding-left: 7%;
     height: 23px;
   }
@@ -1018,6 +1034,11 @@ top: -9px;
   #close {
     height: 25px;
   }
+
+  div#cfgGrammar2 {
+    font-size: 25px;
+    padding-top: 8px;
+  } 
 
 }
 
@@ -1036,19 +1057,18 @@ top: -9px;
 }
 
 /* Modal Content/Box */
-.modal-content {
+.modal-window {
   background-color: #fefefe;
   margin: 15% auto; /* 15% from the top and centered */
   padding: 20px;
-  border: 1px solid #888;
-  width: 80%; /* Could be more or less, depending on screen size */
+  border-style: double;
+  width: 60%; /* Could be more or less, depending on screen size */
 }
 
 /* The Close Button */
 .close {
-  color: #aaa;
-  float: right;
-  font-size: 28px;
+  float: left;
+  font-size: 11px;
   font-weight: bold;
 }
 
@@ -1058,3 +1078,226 @@ top: -9px;
   text-decoration: none;
   cursor: pointer;
 } 
+
+div#editModelOther {
+  font-size: 14px;
+}
+
+  /* CFG Tables */
+  
+  table#cfgProductionsTable {
+    text-align: left;
+    margin:auto;
+    border-collapse: collapse;
+    border: none;
+  }
+  
+  table#cfgProductionsTable td{
+    border-collapse: collapse;
+    border: none;
+  }
+  
+  table#cfgProductionsTable th{
+    border-collapse: collapse;
+    border: none;
+  }
+  
+  table#cfgProductionsTable td:nth-child(1) {
+    font-weight:bold;
+  }
+  
+  h2#wordAcceptTitle {
+    text-align: center;
+  }
+  
+  table#cfgTable, td, th {
+    border: 1px solid black;
+  }
+  
+  table#cfgParsingTable {
+    margin: auto;
+    font-size: 14px;
+    font-weight: normal;
+    text-align: center;
+    table-layout: fixed;
+    width: 75%;
+    border-collapse: collapse;
+  }
+
+  table#cfgParsingTable tr:nth-child(1) {
+    background-color: #f2f2f2;
+    font-weight:bold;
+  }
+  
+  table#cfgParsingTable td:nth-child(1) {
+    background-color: #f2f2f2;
+    font-weight:bold;
+  }
+  
+  table#cfgFirstFollowTable {
+    margin: auto;
+    font-size: 14px;
+    font-weight: normal;
+    text-align: center;
+    table-layout: fixed;
+    width: 75%;
+    border-collapse: collapse;
+  }
+
+  table#cfgFirstFollowTable tr:nth-child(1) {
+    background-color: #f2f2f2;
+    font-weight:bold;
+  }
+  
+  table#cfgFirstFollowTable td:nth-child(1) {
+    background-color: #f2f2f2;
+    font-weight:bold;
+  }
+  
+  .bgSymbolColor {
+    background-color: lightblue !important;;
+    font-family: inherit;
+  }
+  
+  .bgSymbolColorFail {
+    background-color: #ff9999 !important;;
+    font-family: inherit;
+  }
+  
+  .bgRuleColor {
+    background-color: lightgreen !important;;
+    font-family: inherit;
+  }
+  
+  .bgRuleColorFail {
+    background-color: #ff9999 !important;;
+    font-family: inherit;
+  }
+  
+  table#cfgGuideTable th {
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+  
+  table#cfgGuideTable {
+    margin: auto;
+    font-size: 14px;
+    table-layout: auto;
+/*    width: 35%;*/
+    border-collapse: collapse;
+  }
+   
+  table#cfgGuideTable tr:hover {
+    cursor: pointer;
+  }
+  
+  table#cfgGuideTable tr:nth-child(1) {
+    cursor: default;
+    background-color: #f2f2f2;
+    font-weight:bold;
+  }
+ 
+  table#cfgGuideTable td {
+    font-family: monospace;
+  }
+  
+  .monospaceClass {
+    font-family: monospace
+  }
+  
+  .currentRow {
+    background-color: antiquewhite;
+  }
+  
+  div#acceptLL1CurrentWord {
+    text-align: center;
+    margin: auto;
+    display: block;
+  }
+  
+  .stringSymbolRemove {
+    background-color: #ff9999;
+    font-family: inherit;
+  }
+  
+  .stringSymbolAdd {
+    background-color: lightgreen;
+    font-family: inherit;
+  }
+  
+  .wordAccepted {
+    color: green
+  }
+  
+  .wordRejected {
+    color: red
+  }
+  
+  /*New CFG*/
+  div#cfgGrammar2 {
+    text-align: center;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+  
+  table#cfgProductionsTable2 {
+    text-align: left;
+    margin:auto;
+    border-collapse: collapse;
+    border: none;
+  }
+  
+  table#cfgProductionsTable2 td{
+    border-collapse: collapse;
+    border: none;
+  }
+  
+  table#cfgProductionsTable2 th{
+    border-collapse: collapse;
+    border: none;
+  }
+  
+  table#cfgProductionsTable2 td:nth-child(1) {
+    font-weight:bold;
+  }
+  
+  div#newGrammarElem {
+    text-align: center;
+  }
+  
+  div#infoBox2CFG {
+    text-align: left;
+  }
+  
+  /*CFG Recursive descedent parser*/
+  h2#rdParserTitle {
+    text-align: center;
+  }
+  
+  pre#rdParserCode {
+    -moz-tab-size: 4; /*Firefox*/
+    tab-size: 4;
+    margin-left: 5%;
+    font-size: 14px;
+  }
+  
+  div#cfgAcceptTable {
+    height: auto;
+    width: 50%;
+    float: left;
+  }
+  
+  .cyBorder {
+    border-style: solid;
+  }
+
+  select#rdParserSelect {
+    display: block;
+    margin: 0 auto;
+  }
+
+  button#copyClipboardBtn {
+    display: block;
+    margin: 0 auto;
+  }
+

@@ -27,6 +27,7 @@ open JS
 open Graphics
 open FiniteAutomatonGraphics
 open RegularExpressionGraphics
+open ContextFreeGrammarGraphics
 open Lang
 open Listeners
 open HtmlPageClient
@@ -38,29 +39,36 @@ open Random
     let changeToControllerCtrlRight = ref (fun () -> ())
     let changeToControllerCtrlLeft = ref (fun () -> ())
 
+    let oneBox cy = 
+      !changeToControllerCtrlRight();
+      HtmlPageClient.oneBox();
+      Cytoscape.fit cy
+      
+    let twoBoxes cy =
+      HtmlPageClient.twoBoxes();
+      Cytoscape.fit cy
+
     class virtual controller =
     object(self)
 
-      val mutable isOn = false
-
-      val mutable cy = None
-
-      val mutable cy2 = None
-
       val mutable layoutDir = None
+      val virtual cy : Cytoscape.cytoscape Js_of_ocaml.Js.t option
 
-      val listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "clearAuto"; "selectRegex"]
+      val listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "selectRegex"]
       val listOnlyExpressionButtons = ["selectAutomaton"]
-      val listOtherButtons = ["testing"; "generate"; "fitGraph"]
+      val listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
+      val listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"]
 
+      method hasModel : bool = failwith "hasModel"
+      method locked : bool = false
 	    method addNode (st: state) : unit = failwith "addNode"
       method eliminateNode (st: state) : unit = failwith "eliminateNode"
-      method startGraph (): unit = failwith "startGraph"
-      method defineExample (): unit = failwith "defineExample"
-      method defineExample2 (): unit = failwith "define Example cy 2"
+      method startGraph : unit = failwith "startGraph"
+      method defineExample : unit = failwith "defineExample"
+      method defineExample2 : unit = failwith "define Example cy 2"
       method automatonToRegExp : RegularExpressionGraphics.model = failwith "automaton to regex"
-      method fromExpressionToAutomaton () : FiniteAutomatonGraphics.model = failwith "Regex to automaton"
-      method createTransition : unit = failwith "createTransition"
+      method fromExpressionToAutomaton : FiniteAutomatonGraphics.model = failwith "Regex to automaton"
+      method createTransition (s1 : state) (s2 : state) : unit = failwith "createTransition"
       method eliminateTransition ((c1: state), (c2: symbol), (c3: state)): unit = failwith "eliminateTransition"
       method defineMinimize (listColors: string array) (number : int) : unit = failwith "minimize"
       method addFinalNode (st: state): unit = failwith "addFinalNode"
@@ -68,25 +76,19 @@ open Random
       method removeFinalNode (st: state): unit = failwith "removeFinalNode"
       method addInitialNode (st: state) : unit = failwith "addInitialNode"
       method accept (st:string) : bool Lwt.t = failwith "accept"
-      method getModel () : string = ""
+      method getModel : string = ""
       method getWords (number: int): unit = failwith "getWords"
       method getNewSentence = Js.string ("")
       method startStep (word: string): unit = failwith "startStep"
       method nextStep: unit  = failwith "nextStep"  
       method backStep: unit = failwith "backStep"
       method model: Model.model = failwith "model"
+      
       method getCy: Cytoscape.cytoscape Js_of_ocaml.Js.t = 
         match cy with
           | None -> failwith "getCy"
           | Some cy -> cy
-      method getCy2: Cytoscape.cytoscape Js_of_ocaml.Js.t = 
-        match cy2 with
-          | None -> failwith "getCy2"
-          | Some cy2 -> cy2
-      method getCy2_1: Cytoscape.cytoscape Js_of_ocaml.Js.t option = cy2
-      method getCy_1: Cytoscape.cytoscape Js_of_ocaml.Js.t option = cy
-      method setCy2 cy =
-        cy2 <- Some (cy)
+      method getCy_opt = cy
 
       method feedback = ()
       method about = ()
@@ -100,24 +102,19 @@ open Random
 
       method clearExerciseAction = 
         HtmlPageClient.oneBox ();
-        HtmlPageClient.clearBox2 self#getCy2;
+        HtmlPageClient.clearBox2 ();
         let element = Dom_html.getElementById "cy2" in
           element##.innerHTML := Js.string ""
 
 	    method updateButtons = 
         List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
         List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
+        List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyCFGButtons;
         List.iter (fun el -> HtmlPageClient.disableButton el) listOtherButtons
 
       method setTitle: unit = HtmlPageClient.defineMainTitle ("")
 
       method checkHelper (result: bool) ((insideErrors: word set), (outsideErrors: word set), (properties: property set)) : unit = failwith "checkHelper"
-
-      method getIsOn : bool = 
-        isOn
-
-      method setIsOn (on: bool): unit = 
-        isOn <- on
 
       method changeLayoutDir newLayout =
         layoutDir <- Some (newLayout)
@@ -130,7 +127,7 @@ open Random
 
       method closeRightAction = 
         HtmlPageClient.oneBox ();
-        HtmlPageClient.clearBox2_1 self#getCy2_1;
+        HtmlPageClient.clearBox2 ();
         !changeToControllerCtrlRight ()
 
       method resetStyle = ()
@@ -141,16 +138,63 @@ open Random
         Js.Unsafe.global##logEntry (Js.string opName) (Js.string modelKind)
       
 
-      method returnAutomata : FiniteAutomatonGraphics.model = failwith "return automata"
       method getFA : FiniteAutomatonGraphics.model = failwith "get automata"
       method getRE : RegularExpressionGraphics.model = failwith "get RE"
+      method getCFG : ContextFreeGrammarGraphics.model = failwith "get CFG"
       method getExercise : Exercise.exercise = failwith "get RE"
       method getResultTree : bool = failwith "get Result Tree"
-      method getWordAsList () : char list = failwith "get word as list"
+      method getWordAsList () : word = failwith "get word as list"
 
-      method createModel : unit = failwith "create model"
+      method editModel : unit = failwith "edit model"
       
+      method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) = ()
+      method getCFGInfo (g : ContextFreeGrammarGraphics.model) = ""
+      
+      method renameState (s : state) : unit = failwith "rename state"
     end
+
+  class textController = 
+    object(self) inherit controller as super
+
+    val cy = None
+
+    method hasModel = false
+
+    method returnType = ""
+
+    method feedback =
+      super#operation "Feedback" "Feedback";
+      HtmlPageClient.oneBox ();
+      HtmlPageClient.disableButtons (self#returnType);
+      HtmlPageClient.feedback()
+  
+    method about =
+    super#operation "About" "About";
+      HtmlPageClient.oneBox ();
+      StateVariables.changeCy1ToText();
+      HtmlPageClient.disableButtons (self#returnType);
+      HtmlPageClient.about()
+
+  end
+	   
+let zeroCtrl = new textController
+let textCtrl = new textController
+
+let ctrlL = ref zeroCtrl
+let ctrlR = ref zeroCtrl
+  
+let changeCtrlL (nc: controller) =
+	ctrlL := nc;;
+
+let changeCtrlR (nc: controller) =
+    ctrlR := nc;;
+
+let _ = changeCtrlL (zeroCtrl);
+        changeCtrlR (zeroCtrl);;
+
+changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl :> controller));;
+changeToControllerCtrlRight := fun () -> (changeCtrlR (zeroCtrl));;
+changeToControllerCtrlLeft := fun () -> (changeCtrlL (zeroCtrl));;
 
 class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
   object(self) inherit controller as super
@@ -158,6 +202,9 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     val mutable myFA = fa
 
     val side = s
+    val cy = Some (if s then Cytoscape.initFaCy "cy2" else Cytoscape.initFaCy "cy")
+
+    method hasModel = true
 
     method operationFA opName : unit =
         super#operation opName "FA"
@@ -166,169 +213,146 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       (myFA :> Model.model) 
 
     method resetStyle = 
-      Graphics.resetStyle()
+      Cytoscape.resetStyle self#getCy Cytoscape.faStyle
 
-    method returnAutomata =
+    method getFA =
       myFA
 
     method changeAutomata res =
       myFA <- res
 
-    method getModel () = 
+    method getModel = 
       myFA#toDisplayString "solution"
 
-    method initGraph () = 
-      if side then
-        cy2 <- Some (Cytoscape.initCy2())
-      else 
-      cy <- Some (Cytoscape.initCy())
 
 	  method addNode (st: state) : unit = 
-        self#operationFA "add Node";
-        JS.log myFA#representation.states;
-        if (Set.belongs st myFA#representation.states) then 
-          (JS.alertStr (Lang.i18nAlertExists ()))
-        else 
-          (myFA <- myFA#addNode st false;
-          Cytoscape.addNode self#getCy st false false;
-          !Listeners.defineInformationBoxListener())
+      self#operationFA "add Node";
+      JS.log myFA#representation.states;
+      if (Set.belongs st myFA#representation.states) then 
+        (JS.alertStr (Lang.i18nAlertExists ()))
+      else 
+        (myFA <- myFA#addNode st false;
+        Cytoscape.addNode self#getCy st false false;
+        !Listeners.defineInformationBoxListener())
 
     method setTitle = 
-      HtmlPageClient.oneBox ();
+      oneBox self#getCy_opt;
       HtmlPageClient.defineMainTitle (FiniteAutomaton.modelDesignation)
 
     method returnType = FiniteAutomaton.modelDesignation
 
-    method startGraph () =
-      self#operationFA "create";
+    method startGraph = self#defineExample (*TODO Remove this call, call defineExample directly*)
+
+    method defineExample =
+      self#operationFA "create example";
       self#updateButtons;
-      HtmlPageClient.putCyAutomataButtons();
+      HtmlPageClient.putCyAutomataButtons ();
       HtmlPageClient.closeBoxRegex ();
-      cy <- Some (Cytoscape.initCy());
       myFA#drawExample self#getCy;
+      !Listeners.defineInformationBoxListener();
+      Cytoscape.fit self#getCy_opt
+
+    method defineExample2 = 
+      myFA#drawExample self#getCy
+(*      !Listeners.defineInformationBoxListener()*)
+
+    method createTransition source target =
+      self#operationFA "add transition";
+      let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in
+      match Js.Opt.to_option promptResult with
+      | None -> ()
+      | Some v ->
+        let v = symb (Js.to_string v) in
+        (if v = epsilon
+        then myFA <- myFA#newEpsylonTransition (source, v, target)
+        else myFA <- myFA#newTransition (source, v, target));
+        Cytoscape.addEdge self#getCy (source, v, target);
+        !Listeners.defineInformationBoxListener()
+      
+    method addFinalNode node =
+      self#operationFA "add final node";
+      if (Set.belongs node myFA#representation.states) then
+        (JS.alertStr (Lang.i18nAlertExists ()))
+      else (
+        myFA <- myFA#addFinalNode node false false;
+        Cytoscape.addNode self#getCy node false true;
+        !Listeners.defineInformationBoxListener()
+      )
+
+    method addInitialNode node =
+      self#operationFA "make node initial";
+      let stateExists = Set.belongs node myFA#representation.states in 
+          myFA <- (myFA#addInitialNode node false stateExists);
+          let cy = self#getCy in
+          Cytoscape.resetFaElems cy;
+          myFA#drawExample cy;
+          !Listeners.defineInformationBoxListener()
+
+    method eliminateTransition (v1, c3, v2) =
+      self#operationFA "erase transition";
+      if (Set.belongs (v1, c3, v2) myFA#representation.transitions) then
+        (myFA <- (myFA#eliminateTransition(v1, c3, v2));
+      Cytoscape.removeEdge self#getCy v1 (symb2str c3) v2;
+        !Listeners.defineInformationBoxListener())
+      else 
+        JS.alertStr ((Lang.i18nAlertTheTransition ()) ^ "(" ^ v1 ^ ", " ^ symb2str c3 ^ ", " ^ v2 ^ ")" ^ (Lang.i18nAlertDoNotExists ()))
+    
+     method turnFinalNode node =
+      self#operationFA "make node final";
+      if (Set.belongs node myFA#representation.acceptStates) then
+          (JS.alertStr (Lang.i18nAlertAlreadyFinal ()))
+      else
+        (myFA <- (myFA#changeToFinal node);
+        Cytoscape.turnFinal self#getCy node);
       !Listeners.defineInformationBoxListener()
-
-      method defineExample () =
-        self#operationFA "create example";
-        self#updateButtons;
-        HtmlPageClient.putCyAutomataButtons ();
-        HtmlPageClient.closeBoxRegex ();
-        self#initGraph ();
-        myFA#drawExample self#getCy;
-        !Listeners.defineInformationBoxListener();
-        Cytoscape.fit self#getCy
-
-      method defineExample2 () = 
-        HtmlPageClient.putCy2Buttons ();
-        self#initGraph ();
-        myFA#drawExample1 self#getCy2;
-        !Listeners.defineInformationBoxListener()
-
-      method createTransition =
-        self#operationFA "add transition";
-        let promptResult = (JS.prompt (Lang.i18nTextEnterStartState ()) "A") in
-        match Js.Opt.to_option promptResult with
-        | None -> ()
-        | Some v1 -> 
-          let v1 = Js.to_string v1 in
-          if Set.belongs v1 (myFA#representation.states) != true
-          then JS.alertStr (Lang.i18nAlertStartState ())
-          else (
-            let promptResult = (JS.prompt (Lang.i18nTextEnterEndState ()) "A") in
-            match Js.Opt.to_option promptResult with
-            | None -> ()
-            | Some v2 -> 
-              let v2 = Js.to_string v2 in
-              if (Set.belongs v2 (myFA#representation.states)) != true
-              then JS.alertStr (Lang.i18nAlertArrivalState ())
-              else (
-                let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in
-                match Js.Opt.to_option promptResult with
-                | None -> ()
-                | Some c3 -> 
-                    let c3 = String.get (Js.to_string c3) 0 in
-                    if c3 == '~' then 
-                      (ignore (myFA <- myFA#newEpsylonTransition (v1, c3, v2)))
-                    else 
-                      (ignore (myFA <- (myFA#newTransition (v1, c3, v2))));
-                    Cytoscape.addEdge self#getCy (v1, c3, v2);
-                    !Listeners.defineInformationBoxListener()
-              )
-          )
+    
+    method removeFinalNode node =
+      self#operationFA "make node not final";
+      if (Set.belongs node myFA#representation.acceptStates) then
+        (myFA <- (myFA#removeFinal node);
+        Cytoscape.removeFinal self#getCy node)
+      else
+        (JS.alertStr (Lang.i18nAlertNonFinal ())); 
+      !Listeners.defineInformationBoxListener()
       
-      method addFinalNode node =
-        self#operationFA "add final node";
-        if (Set.belongs node myFA#representation.states) then
-          (JS.alertStr (Lang.i18nAlertExists ()))
+    method eliminateNode node =
+      self#operationFA "eliminate node";
+      let eliminateNodeTransitions (a, b, c) node = 
+        if (a = node || c = node) then
+          (myFA <- (myFA#eliminateTransition (a, b, c));
+      !Listeners.defineInformationBoxListener()) in 
+        if (node = myFA#representation.initialState )then 
+          JS.alertStr (Lang.i18nAlertDelete ()) 
         else 
-          Cytoscape.addNode self#getCy node false true;
-        !Listeners.defineInformationBoxListener()
-
-      method addInitialNode node =
-        self#operationFA "make node initial";
-        let stateExists = Set.belongs node myFA#representation.states in 
-            myFA <- (myFA#addInitialNode node false stateExists);
-            let cy = self#getCy in 
-            Cytoscape.destroyGraph cy;
-            self#initGraph ();
-            let cy = self#getCy in 
-            myFA#drawExample cy;
-            !Listeners.defineInformationBoxListener()
-
-      method eliminateTransition (v1, c3, v2) =
-        self#operationFA "erase transition";
-        if (Set.belongs (v1, c3, v2) myFA#representation.transitions) then
-          (myFA <- (myFA#eliminateTransition(v1, c3, v2));
-        Cytoscape.removeEdge self#getCy v1 (String.make 1 c3) v2;
-          !Listeners.defineInformationBoxListener())
-        else 
-          JS.alertStr ((Lang.i18nAlertTheTransition ()) ^ "(" ^ v1 ^ ", " ^ String.make 1 c3 ^ ", " ^ v2 ^ ")" ^ (Lang.i18nAlertDoNotExists ()))
-      
-       method turnFinalNode node =
-        self#operationFA "make node final";
-        if (Set.belongs node myFA#representation.acceptStates) then
-            (JS.alertStr (Lang.i18nAlertAlreadyFinal ()))
-        else
-          (myFA <- (myFA#changeToFinal node);
-          Cytoscape.turnFinal self#getCy node);
-        !Listeners.defineInformationBoxListener()
-      
-      method removeFinalNode node =
-        self#operationFA "make node not final";
-        if (Set.belongs node myFA#representation.acceptStates) then
-          (myFA <- (myFA#removeFinal node);
-          Cytoscape.removeFinal self#getCy node)
-        else
-          (JS.alertStr (Lang.i18nAlertNonFinal ())); 
-        !Listeners.defineInformationBoxListener()
-        
-      method eliminateNode node =
-        self#operationFA "eliminate node";
-        let eliminateNodeTransitions (a, b, c) node = 
-          if (a = node || c = node) then
-            (myFA <- (myFA#eliminateTransition (a, b, c));
-        !Listeners.defineInformationBoxListener()) in 
-          if (node = myFA#representation.initialState )then 
-            JS.alertStr (Lang.i18nAlertDelete ()) 
+          if (Set.belongs node myFA#representation.states) then 
+            (let isFinal = Set.belongs node myFA#representation.acceptStates in 
+            myFA <- myFA#eliminateNode node false isFinal;
+            Set.iter (fun el -> (eliminateNodeTransitions el node)) myFA#representation.transitions;
+            Cytoscape.removeNode self#getCy node;
+            !Listeners.defineInformationBoxListener())
           else 
-            if (Set.belongs node myFA#representation.states) then 
-              (let isFinal = Set.belongs node myFA#representation.acceptStates in 
-              myFA <- myFA#eliminateNode node false isFinal;
-              Set.iter (fun el -> (eliminateNodeTransitions el node)) myFA#representation.transitions;
-              Cytoscape.removeNode self#getCy node;
-              !Listeners.defineInformationBoxListener())
-            else 
-              JS.alertStr (Lang.i18nAlertUnexistentState ())
+            JS.alertStr (Lang.i18nAlertUnexistentState ())
 
-      method accept word = 
-        self#operationFA "accept";
-          let w = myFA#stringAsList1 word in
-          myFA#accept3 w
+    method renameState state =
+      self#operationFA "rename node";
+      let newName = JS.prompt (Lang.i18nRenameStateQuestion()) "A" in
+      match Js.Opt.to_option newName with
+      | None -> ()
+      | Some n -> myFA <- myFA#renameState state (Js.to_string n);
+                  Cytoscape.resetFaElems self#getCy;
+                  self#defineExample
+        
+    method accept word = 
+      self#operationFA "accept";
+        let w = str2word word in
+        myFA#accept3 self#getCy w
 
 	  method updateButtons =
       List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
+      List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> HtmlPageClient.enableButton el) listOnlyAutomataButtons;
       List.iter (fun el -> HtmlPageClient.enableButton el) listOtherButtons
+
 
     method getWords v = 
       self#operationFA "accepted words";
@@ -342,15 +366,15 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       self#operationFA "accept start";
       HtmlPageClient.fitBoxRegex ();
       myFA#changeTheTestingSentence word;
-      myFA#startAccept
+      myFA#startAccept self#getCy 
     
     method nextStep =
       self#operationFA "accept next";
-      myFA#next
+      myFA#next self#getCy 
           
     method backStep = 
       self#operationFA "accept back";
-      myFA#back
+      myFA#back self#getCy 
 
     method automatonToRegExp =
       self#operationFA "conversion";
@@ -368,10 +392,13 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         new RegularExpressionGraphics.model (Representation (rep))
 
     method defineMinimize listColors number =
-      self#initGraph ();
-      myFA#paintMinimization listColors;
-      myFA#drawMinimize self#getCy2 listColors number
-        
+      myFA#paintMinimization self#getCy listColors;
+      myFA#drawMinimize self#getCy listColors number;
+      Cytoscape.fit self#getCy_opt
+    
+    method editModel = 
+      !ListenersFA.editModelListener(); ()
+    
     method printErrors =
           let errors = myFA#errors in
             if errors = [] then 
@@ -383,15 +410,18 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
   class reController (re: RegularExpressionGraphics.model) (s: bool) =
     object(self) inherit controller as super
 
-      val re1 = re
+    val re1 = re
 
-      val side = s
+    val side = s
+    val cy = Some (if s then Cytoscape.startTree "cy2" else Cytoscape.startTree "cy")
 
-      val mutable step = 0
-    
-      val mutable re = new RegularExpressionGraphics.model (Representation Empty)
-      val mutable resultTree = false
-      val mutable wordAsList = []
+    val mutable step = 0
+  
+    val mutable re = new RegularExpressionGraphics.model (Representation Empty)
+    val mutable resultTree = false
+    val mutable wordAsList : word = []
+
+    method hasModel = if s then false else true
 
     method model: Model.model = 
       (re1 :> Model.model) 
@@ -408,11 +438,11 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     method setRe newRe = 
       re <- newRe
 
-    method getModel () = 
+    method getModel = 
       re1#toDisplayString "solution"
 
     method setTitle = 
-      HtmlPageClient.oneBox ();
+      oneBox self#getCy_opt;
       HtmlPageClient.defineMainTitle (RegularExpression.modelDesignation)
 
     method operationRE opName : unit =
@@ -420,9 +450,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     method returnType = RegularExpression.modelDesignation
 
-    method defineExample () =
+    method defineExample =
       self#operationRE "create";
-      cy <- Some (Cytoscape.startTree ());
       let nGetName = ref 0 in
       let genName () = 
         let prefix = "N" in 
@@ -452,7 +481,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
                               Cytoscape.makeTreeEdge cy rootName root;
                               rootName
             | Symb (b) -> let rootName = genName () in 
-                            Cytoscape.makeTreeNode cy rootName (String.make 1 b);
+                            Cytoscape.makeTreeNode cy rootName (symb2str b);
                             rootName
             | Empty -> "Empty"
             | Zero -> "Zero" in 
@@ -461,36 +490,34 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         self#updateButtons;
         HtmlPageClient.putCyREButtons();
         HtmlPageClient.fitBoxRegex ();
+        Cytoscape.fit self#getCy_opt;
         let test = RegExpSyntax.toString re1#representation in
           HtmlPageClient.defineRE test
 
     method accept word = 
       self#operationRE "accept";
-      cy2 <- Some (Cytoscape.startTree1 ());
-      let w = (re1#stringAsList1 word) in
+      let w = str2word word in
         wordAsList <- w;
-        HtmlPageClient.twoBoxes ();
-        HtmlPageClient.putCy2Buttons ();
+        twoBoxes self#getCy_opt;
         re1#startAllTrees w;
         resultTree <- re1#accept w;
-        Cytoscape.fit self#getCy;
-        Cytoscape.fit self#getCy2;
+        changeCtrlR ((new reController (self#getRE) true) :> controller );
         if (resultTree) then
-          (!Listeners.resultCountListener ();
+          (!ListenersRE.resultCountListener ();
           let right = re1#getRightTrees in 
-          ignore (re1#printTree right (self#getCy2));
-            !Listeners.defineNumberTreesListener ();
+          ignore (re1#printTree right (!ctrlR#getCy));
+            !ListenersRE.defineNumberTreesListener ();
             HtmlPageClient.defineTreeButtons ();
             Lwt.return_true)
         else 
-          (!Listeners.resultCountListener();
+          (!ListenersRE.resultCountListener();
           let wrong = re1#getWrongTrees in 
-          ignore(re1#printTree wrong (self#getCy2));
-            !Listeners.defineNumberTreesListener ();
+          ignore(re1#printTree wrong (!ctrlR#getCy));
+            !ListenersRE.defineNumberTreesListener ();
             HtmlPageClient.defineTreeButtons ();
             Lwt.return_false)
 
-    method fromExpressionToAutomaton () =
+    method fromExpressionToAutomaton =
       self#operationRE "conversion";
       let rep = re1#representation in 
       let exp = new RegularExpression.model (Representation rep) in 
@@ -501,6 +528,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 	  method updateButtons = 
       List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
       List.iter (fun el -> HtmlPageClient.enableButton el) listOnlyExpressionButtons;
+      List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> HtmlPageClient.enableButton el) listOtherButtons
     
     method getWords v = 
@@ -508,11 +536,13 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         let var = re1#generate v in 
           HtmlPageClient.putWords var
 
-    method defineExample2() =
-      HtmlPageClient.twoBoxes ();
-      HtmlPageClient.putCy2Buttons();
+    method defineExample2 =
+      twoBoxes self#getCy_opt;
       let text = RegExpSyntax.toString re1#representation in
         HtmlPageClient.putCy2Text text
+
+    method editModel =
+      !ListenersRE.editModelListener(); ()
 
     method printErrors =
       let errors = re1#errors in
@@ -520,10 +550,126 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
           ()
         else 
           JS.alertStr (String.concat "\n" errors)
-
-    
-
     end
+
+  class cfgController (cfg: ContextFreeGrammarGraphics.model) (s:bool) =
+    object(self) inherit controller as super
+    
+    val mutable myCFG = cfg
+    
+    val side = s
+    val cy = if s then None else Some (Cytoscape.initLL1Cy "cy");
+   
+    method hasModel = true
+    
+    method operationCFG opName: unit =
+      super#operation opName "CFG"
+    
+    method model: Model.model =
+      (myCFG :> Model.model)
+    
+    method getCFG = myCFG
+    
+    method changeCFG res = myCFG <- res
+    
+    method getModel =
+      myCFG#toDisplayString "solution"
+
+    method setTitle =
+      oneBox self#getCy_opt;
+      HtmlPageClient.defineMainTitle (ContextFreeGrammar.modelDesignation)
+  
+    method returnType = ContextFreeGrammar.modelDesignation
+    
+    method defineExample = 
+      self#operationCFG "create example";
+      self#updateButtons;
+      HtmlPageClient.putCyCFGButtons();
+      HtmlPageClient.cfgBoxRegex();
+      HtmlPageClient.cfgCyClose();
+      HtmlPageClient.defineCFG();
+      myCFG#createGrammarTableHtml "";
+      !ListenersCFG.defineCFGInformationBoxListener()
+
+    method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) =
+      self#operationCFG "create example2";
+      twoBoxes self#getCy_opt;
+      HtmlPageClient.printCFG2Grammar (self#getCFGInfo f.grammar) f.tType (ContextFreeGrammarGraphics.productionsTableId2());
+      f.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2())
+
+    (*TODO Code with same result but this time for box2*)
+    method getCFGInfo cfg =
+      let ll1 = cfg#isLL1 in
+      let lr = cfg#isLeftRecursive in
+      let lf = cfg#isLeftFactoring in
+      let pConf = cfg#hasParsingTableConflict in
+      let c = cfg#isClean in
+      let prod = cfg#isFullyProductive in
+      let access = cfg#isFullyAccessible in
+        "<span id=\"isLL1\">" ^ (if ll1 then Lang.i18nIsLL1 () else Lang.i18nIsNotLL1 ()) ^ "</span>" ^
+        "<span id=\"isLeftRecursive\">" ^ (if lr then Lang.i18nIsLeftRecursive () else Lang.i18nIsNotLeftRecursive ()) ^ "</span>" ^
+        "<span id=\"isLeftFactoring\">" ^ (if lf then Lang.i18nIsLeftFactoring () else Lang.i18nIsNotLeftFactoring ()) ^ "</span>" ^
+        "<span id=\"hasParsingTableConflict\">" ^ (if pConf then Lang.i18nHasParsingTableConflict () else Lang.i18nHasNotParsingTableConflict ()) ^ "</span>" ^
+        "<span id=\"isCFGClean\">" ^ (if c then Lang.i18nIsCFGClean () else Lang.i18nIsNotCFGClean()
+                        ^ (if not prod then Lang.i18nNotProd() else "")
+                        ^ (if not access then Lang.i18nNotAccess() else "")) ^ "</span>"
+
+    method accept word =
+      self#operationCFG "accept";
+      if myCFG#isLL1
+      then (self#acceptCFGLL1 word; Lwt.return_true)
+      else (JS.alertStr (Lang.i18nIsNotLL1()); Lwt.return_false)      
+
+    method private acceptCFGLL1 word = 
+      self#startStep word;
+      let steps = myCFG#nSteps - 1 in
+      let rec tic n =
+        match n with
+        | 0 -> Lwt.return()
+        | _ -> Lwt.bind 
+                  (Js_of_ocaml_lwt.Lwt_js.sleep 1.0)
+                  (fun () -> self#nextStep; tic (n-1))
+      in
+      ignore (tic steps)
+
+    method getWords v = 
+      self#operationCFG "accepted words";
+      let var = myCFG#generate v in 
+        HtmlPageClient.putWords var
+
+
+    method startStep word =
+      self#operationCFG "accept start";
+      twoBoxes self#getCy_opt;
+      HtmlPageClient.cfgCyOpen();
+      HtmlPageClient.prepareCFG2Tables ();
+      match cy with
+        | None -> ();
+        | Some cy -> Cytoscape.removeAllElements cy;
+      myCFG#createFirstAndFollowTableHtml;
+      myCFG#createParsingTableHtml;
+      if myCFG#isLL1
+        then myCFG#startAccept self#getCy (str2word word)
+        else JS.alertStr (Lang.i18nIsNotLL1())
+    
+    method nextStep =
+      self#operationCFG "accept next";
+      myCFG#next self#getCy
+          
+    method backStep = 
+      self#operationCFG "accept back";
+      myCFG#back self#getCy
+
+    method editModel =
+      !ListenersCFG.editModelListener(); ()
+
+  	method updateButtons = 
+      List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
+      List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
+      List.iter (fun el -> HtmlPageClient.enableButton el) listOnlyCFGButtons;
+      List.iter (fun el -> HtmlPageClient.enableButton el) listOtherButtons
+  
+  end
 
   class exerController (exer: Exercise.exercise) (on: bool) (title: string) =
     object(self) inherit controller as super
@@ -531,7 +677,13 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       val exer1 = exer
 
       val title1 = title
-  
+      
+      val cy = Some (Cytoscape.initCy "cy2") (*TODO Check if needed*)
+
+      method hasModel = false
+      
+      method locked = true (*Exercises always located on the right*)
+
       method getExercise =
         exer1
 
@@ -543,12 +695,9 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
       method returnType = RegularExpression.modelDesignation
 
-      method defineExample2 () =
+      method defineExample2 =
         self#operationEXER "create";
-        self#setIsOn true;
-        HtmlPageClient.twoBoxes ();
-        self#setIsOn true;
-        HtmlPageClient.putEnumButton ();
+        twoBoxes !ctrlL#getCy_opt;
         HtmlPageClient.addEnumTitle();
         let prob = exer1#representation.problem in
           HtmlPageClient.defineEnumProblem prob;
@@ -575,32 +724,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     end
 
-  class textController = 
-    object(self) inherit controller as super
-
-    method returnType = ""
-
-    method feedback =
-      super#operation "Feedback" "Feedback";
-      HtmlPageClient.oneBox ();
-      HtmlPageClient.disableButtons (self#returnType);
-      HtmlPageClient.feedback()
-  
-    method about =
-    super#operation "About" "About";
-      HtmlPageClient.oneBox ();
-      StateVariables.changeCy1ToText();
-      HtmlPageClient.disableButtons (self#returnType);
-      HtmlPageClient.about()
-
-  end
-	   
-let zeroCtrl = new textController
-let textCtrl = new textController
-
-let ctrlL = ref zeroCtrl
-let ctrlR = ref zeroCtrl
-
 let createFAController fa lr =
   let c = new faController fa lr in
     if lr then begin 
@@ -619,28 +742,24 @@ let createREController re lr =
       ctrlL := (c :> controller);
     end
 
-    let createExerController ex lr title =
-      let c = new exerController ex lr title in
-        if lr then begin 
-          ctrlR := (c :> controller);
-        end
-        else begin 
-          ctrlL := (c :> controller);
-        end
+let createCFGController cfg lr =
+  let c = new cfgController cfg lr in
+    if lr then begin
+      ctrlR := (c :> controller);
+    end
+    else begin
+      ctrlL := (c :> controller);
+    end
 
-  
-let changeCtrlL (nc: controller) =
-	ctrlL := nc;;
+let createExerController ex lr title =
+  let c = new exerController ex lr title in
+    if lr then begin 
+      ctrlR := (c :> controller);
+    end
+    else begin 
+      ctrlL := (c :> controller);
+    end
 
-let changeCtrlR (nc: controller) =
-    ctrlR := nc;;
-
-let _ = changeCtrlL (zeroCtrl);
-        changeCtrlR (zeroCtrl);;
-
-changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl :> controller));;
-changeToControllerCtrlRight := fun () -> (changeCtrlR (zeroCtrl));;
-changeToControllerCtrlLeft := fun () -> (changeCtrlL (zeroCtrl));;
 
 module Controller
 =
@@ -649,70 +768,53 @@ module Controller
     let listColorsBig: string array ref = ref [||];;
 
     let setTitle () =
-      JS.log (!ctrlR#getIsOn);
-      if (!ctrlR#getIsOn = true) then 
-        (!ctrlR#setTitle)
+      if !ctrlR#locked then 
+        !ctrlR#setTitle
       else 
-        !ctrlL#setTitle;;
+        !ctrlL#setTitle
 
-    let substituteBox1 () =
-      if (!ctrlR#getIsOn = true) then 
-        HtmlPageClient.clearBox1 !ctrlL#getCy_1
-      else 
-        (HtmlPageClient.clearBox1 !ctrlL#getCy_1;
-        HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;
-        HtmlPageClient.oneBox ());;
-
-    let substituteBox2 () =
-      if (!ctrlR#getIsOn = true) then 
-        (HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;
-        let element = Dom_html.getElementById "cy2" in
-          element##.innerHTML := Js.string "";
-        !ctrlR#setIsOn false)
-      else 
-        (HtmlPageClient.clearBox2_1 !ctrlR#getCy2_1;
-        HtmlPageClient.twoBoxes ());
-      match !ctrlL#getCy_1 with 
-        |None -> ()
-        | Some cy -> Cytoscape.fit cy;;
-
-     let closeLeftAction () =
-      match !ctrlR#getCy2_1 with
-        | None -> (HtmlPageClient.oneBox ();
-                  HtmlPageClient.clearBox1 !ctrlL#getCy_1;
-                  let cy = Dom_html.getElementById "buttonBox" in
-                    cy##.innerHTML := Js.string "";
-                  let rexp = Dom_html.getElementById "regExp" in
-                    rexp##.innerHTML := Js.string "";
-                  let infoBox = Dom_html.getElementById "infoBox" in
-                    infoBox##.innerHTML := Js.string "";
-                  let title = Dom_html.getElementById "mainTitle" in
-                    title##.innerHTML := Js.string "";
-                  !ctrlL#updateButtons;
-                  !changeToControllerCtrlLeft ();
-                  !changeToControllerCtrlRight ();
-                  setTitle())
-
-        | Some cy2 -> (HtmlPageClient.oneBox ();
-                      HtmlPageClient.clearBox1 !ctrlL#getCy_1;
-                      let newAutomata = !ctrlR#returnAutomata in 
-                        createFAController newAutomata false;
-                      !ctrlL#defineExample();
-                      !Listeners.defineInformationBoxListener();
-                      HtmlPageClient.clearBox2 !ctrlR#getCy2;
-                      let rexp = Dom_html.getElementById "regExp" in
-                        rexp##.innerHTML := Js.string "";
-                      !changeToControllerCtrlRight ();
-                      setTitle());;
+    let closeLeftAction () =
+      match !ctrlR#locked with
+      | false -> 
+        HtmlPageClient.clearBox1 ();
+        (match !ctrlR#hasModel with
+        | true -> (*passa para a esquerda*)
+          let kind = !ctrlR#model#id.kind in
+          (if kind = FiniteAutomatonGraphics.modelDesignation()
+          then createFAController !ctrlR#getFA false
+          else if kind = ContextFreeGrammarGraphics.modelDesignation()
+          then createCFGController !ctrlR#getCFG false
+          else ());
+          !ctrlL#defineExample
+        | false -> (*apagar esquerda e direita*)
+          !changeToControllerCtrlLeft ()
+        );
+        oneBox !ctrlL#getCy_opt;
+      | true -> (*apagar apenas esquerda*)
+        HtmlPageClient.clearBox1 ();
+        !changeToControllerCtrlLeft ();
+      !ctrlL#updateButtons;
+      setTitle();;
+      
+   let conversionTo n =
+    twoBoxes !ctrlL#getCy_opt;
+    match n with
+    | 1 -> let re = !ctrlL#automatonToRegExp in 
+            createREController re true;
+            !ctrlR#defineExample2
+    | 2 -> let aut = !ctrlL#fromExpressionToAutomaton in
+            createFAController aut true;
+            !ctrlR#defineExample2;
+            Cytoscape.fit !ctrlR#getCy_opt;;
    
     Listeners.closeRightListener := 
       fun () -> !ctrlR#closeRightAction;
                 !ctrlL#resetStyle;
-                Cytoscape.fit !ctrlL#getCy;
+                oneBox (!ctrlL#getCy_opt);
                 setTitle();;
 
     Listeners.defineInformationBoxListener :=
-      fun () -> (let automaton = !ctrlL#returnAutomata in 
+      fun () -> ( let automaton = !ctrlL#getFA in 
       HtmlPageClient.defineInformationBoxAutomaton();
       let deter = automaton#isDeterministic in 
         HtmlPageClient.getDeterminim deter;
@@ -726,41 +828,37 @@ module Controller
       let nTransitions = automaton#numberTransitions in
         HtmlPageClient.getNumberTransitions nTransitions);;
 
-    Listeners.paintAllProductivesListener :=
-      fun () -> (Graphics.resetStyle ();
-      (!ctrlL#returnAutomata)#productivePainting);;
+    ListenersFA.paintAllProductivesListener :=
+      fun () -> (!ctrlL#resetStyle;
+      (!ctrlL#getFA)#productivePainting !ctrlL#getCy);;
 
-    Listeners.paintAllReachableListener := 
-      fun () -> Graphics.resetStyle ();
-      (!ctrlL#returnAutomata)#reachablePainting;;
+    ListenersFA.paintAllReachableListener := 
+      fun () -> !ctrlL#resetStyle;
+      (!ctrlL#getFA)#reachablePainting !ctrlL#getCy;;
 
-    Listeners.paintAllUsefulListener :=
-      fun () -> Graphics.resetStyle ();
-      (!ctrlL#returnAutomata)#usefulPainting;;
+    ListenersFA.paintAllUsefulListener :=
+      fun () -> !ctrlL#resetStyle;
+      (!ctrlL#getFA)#usefulPainting !ctrlL#getCy;;
 
-    Listeners.cleanUselessListener :=
-      fun () -> if ((!ctrlL#returnAutomata)#areAllStatesUseful) then 
+    ListenersFA.cleanUselessListener :=
+      fun () -> if ((!ctrlL#getFA)#areAllStatesUseful) then 
                   JS.alertStr (Lang.i18nAlertClean ())
                 else 
-                  (let auto = (!ctrlL#returnAutomata)#cleanUselessStates1 in 
+                  (let auto = (!ctrlL#getFA)#cleanUselessStates1 !ctrlL#getCy in 
+                  twoBoxes !ctrlL#getCy_opt;
                   createFAController auto true;
-                  HtmlPageClient.twoBoxes ();
-                  HtmlPageClient.clearBox2_1 (!ctrlL#getCy2_1);
-                  !ctrlR#defineExample2 ();
-                  Cytoscape.fit !ctrlR#getCy2;
-                  Cytoscape.fit !ctrlL#getCy);;
+                  !ctrlR#defineExample2;
+                  Cytoscape.fit !ctrlR#getCy_opt;);;
   
-    Listeners.getDeterministicListener :=
-      fun () -> if ((!ctrlL#returnAutomata)#isDeterministic) then 
+    ListenersFA.getDeterministicListener :=
+      fun () -> if ((!ctrlL#getFA)#isDeterministic) then 
                   JS.alertStr (Lang.i18nAlertDeterministic ())
                 else 
-                  (let auto = (!ctrlL#returnAutomata)#toDeterministic1 in 
+                  (let auto = (!ctrlL#getFA)#toDeterministic1 in 
+                  twoBoxes !ctrlL#getCy_opt;
                   createFAController auto true;
-                  HtmlPageClient.twoBoxes ();
-                  HtmlPageClient.clearBox2_1 (!ctrlL#getCy2_1);
-                  !ctrlR#defineExample2 ();
-                  Cytoscape.fit !ctrlR#getCy2;
-                  Cytoscape.fit !ctrlL#getCy);;
+                  !ctrlR#defineExample2;
+                  Cytoscape.fit !ctrlR#getCy_opt);;
 
     let getRandom() = 
       let test = Random.int 16777215 in
@@ -778,20 +876,17 @@ module Controller
             Array.set !listColorsBig i newColor
         done);;
 
-    Listeners.defineMinimizedListener :=
-      fun () -> if ((!ctrlL#returnAutomata)#isDeterministic) then
-                  if ((!ctrlL#returnAutomata)#isMinimized) then 
+    ListenersFA.defineMinimizedListener :=
+      fun () -> if ((!ctrlL#getFA)#isDeterministic) then
+                  if ((!ctrlL#getFA)#isMinimized) then 
                     JS.alertStr (Lang.i18nAlertMinimum ())
                   else 
-                    (let auto = (!ctrlL#returnAutomata)#minimize1 in 
+                    (let auto = (!ctrlL#getFA)#minimize1 in 
+                    twoBoxes !ctrlL#getCy_opt;
                     createFAController auto true;
-                    HtmlPageClient.twoBoxes ();
-                    HtmlPageClient.putCy2Buttons ();
-                    let number = (!ctrlL#returnAutomata)#getColors in
+                    let number = (!ctrlL#getFA)#getColors in
                       setColor number;
-                    !ctrlR#defineMinimize !listColorsBig number;
-                    Cytoscape.fit !ctrlR#getCy2;
-                    Cytoscape.fit !ctrlL#getCy)
+                    !ctrlR#defineMinimize !listColorsBig number;)
                 else 
                   JS.alertStr (Lang.i18nAlertNeedsDeterministic ());;
 
@@ -800,43 +895,43 @@ module Controller
         let j = JSon.parse txt in
           let kind = JSon.fieldString j "kind" in
             if FiniteAutomaton.modelDesignation = kind then
-              (substituteBox1 ();
+              (HtmlPageClient.clearBox1 ();
                 let fa = new FiniteAutomatonGraphics.model (JSon j) in 
                 createFAController fa false;
-              !ctrlL#defineExample ())
+              !ctrlL#defineExample)
             else
               if RegularExpressionGraphics.modelDesignation() = kind then
-                (substituteBox1 ();
+                (HtmlPageClient.clearBox1 ();
                   let re = new RegularExpressionGraphics.model (JSon j) in 
                   createREController re false;
-                  !ctrlL#defineExample ())
-              else 
-                (substituteBox2 ();
-                  let enu = new Exercise.exercise (JSon j) in 
-                  createExerController enu true "Exercise";
-                  !ctrlR#defineExample2 ());
-            setTitle();
-            !ctrlL#printErrors);;
+                  !ctrlL#defineExample)
+              else
+                if ContextFreeGrammarGraphics.modelDesignation() = kind then
+                  (HtmlPageClient.clearBox1 ();
+                    let cfg = new ContextFreeGrammarGraphics.model (JSon j) in 
+                    createCFGController cfg false;
+                    !ctrlL#defineExample)
+                else 
+                  (HtmlPageClient.clearBox2 ();
+                    let enu = new Exercise.exercise (JSon j) in 
+                    createExerController enu true "exercise";
+                    !ctrlR#defineExample2);
+              setTitle();
+              !ctrlL#printErrors);;
 
-    Listeners.changeListener := 
+    Listeners.closeLeftListener := 
     fun () -> 
       (closeLeftAction ();
       setTitle () );;
            
-
-    Listeners.getCompleteAutomatonListener := 
-      fun () -> substituteBox2 ();
+    Listeners.showModelListener := 
+      fun () -> HtmlPageClient.twoBoxes ();
                 changeCtrlR (textCtrl :> controller);
-                HtmlPageClient.closeInfo();
-                let getInfo = JSon.toString ((!ctrlL#returnAutomata)#toJSon) in
-                HtmlPageClient.putInfoAutomata getInfo;
-                Cytoscape.fit !ctrlL#getCy;;
-      
-    Listeners.closeCompleteAutomatonListener :=
-      fun () -> !ctrlR#closeRightAction;
-                Cytoscape.fit !ctrlL#getCy;;
+                let getInfo = JSon.toString ((!ctrlL#model)#toJSon) in
+                HtmlPageClient.showModelInfo getInfo;
+                Cytoscape.fit !ctrlL#getCy_opt;;
 
-    Listeners.resultCountListener := 
+    ListenersRE.resultCountListener := 
       fun () -> 
         if (!ctrlL#getResultTree)  then 
           HtmlPageClient.putTreeResult (Lang.i18nWordAccepted ())
@@ -850,36 +945,30 @@ module Controller
             let textt1 = (Lang.i18nExists ()) ^ (string_of_int (wrong)) ^ (Lang.i18nBadDerivations ()) in
               HtmlPageClient.putTreeBadDerivations textt1;;
         
-    Listeners.defineNumberTreesListener :=
+    ListenersRE.defineNumberTreesListener :=
       fun () -> 
         let pos = (!ctrlL#getRE)#position in 
         let leng = (!ctrlL#getRE)#length in 
         let textt = (string_of_int (pos)) ^ (Lang.i18nBy ()) ^ (string_of_int (leng)) in 
-          HtmlPageClient.putTreeResult textt;;
+          HtmlPageClient.putTreeNumbers textt;;
     
-    Listeners.previousTreeListener :=
-      fun () -> HtmlPageClient.twoBoxes ();
-      HtmlPageClient.clearBox2 !ctrlL#getCy2;
-      HtmlPageClient.putCy2Buttons ();
-      !ctrlL#setCy2 (Cytoscape.startTree1 ());
-      let back = (!ctrlL#getRE)#back  in
-      ignore ((!ctrlL#getRE)#printTree back !ctrlL#getCy2);
-        !Listeners.resultCountListener();
-        !Listeners.defineNumberTreesListener ();
-      HtmlPageClient.defineTreeButtons ();;
+    ListenersRE.previousTreeListener :=
+      fun () -> 
+        let back = (!ctrlL#getRE)#back in
+        let cy = !ctrlR#getCy in
+        Cytoscape.removeAllElements cy;
+        ignore ((!ctrlL#getRE)#printTree back cy);
+          !ListenersRE.defineNumberTreesListener ();;
     
-    Listeners.nextTreeListener := 
-      fun () -> HtmlPageClient.twoBoxes ();
-      HtmlPageClient.clearBox2 !ctrlL#getCy2;
-      HtmlPageClient.putCy2Buttons();
-      !ctrlL#setCy2 (Cytoscape.startTree1 ());
-      let next = (!ctrlL#getRE)#next  in
-      ignore ((!ctrlL#getRE)#printTree next !ctrlL#getCy2); 
-        !Listeners.resultCountListener ();
-        !Listeners.defineNumberTreesListener ();
-      HtmlPageClient.defineTreeButtons ();;
+    ListenersRE.nextTreeListener := 
+      fun () ->
+        let next = (!ctrlL#getRE)#next in
+        let cy = !ctrlR#getCy in
+        Cytoscape.removeAllElements cy;
+        ignore ((!ctrlL#getRE)#printTree next cy); 
+          !ListenersRE.defineNumberTreesListener ();;
                 
-    Listeners.checkExerciseListener :=
+    ListenersEXER.checkExerciseListener :=
       fun () -> (
           let model = !ctrlL#model in 
           JS.log (model);
@@ -888,49 +977,278 @@ module Controller
             !ctrlR#checkHelper result (insideErrors, outsideErrors, properties);
       );;
         
-    Listeners.clearExerciseListener :=
+    ListenersEXER.clearExerciseListener :=
       fun () -> (
         HtmlPageClient.oneBox ();
         let element = Dom_html.getElementById "cy2" in
           element##.innerHTML := Js.string "";
-        !ctrlR#setIsOn false;
         changeCtrlR (zeroCtrl);
         JS.log ("antes");
         setTitle ();
         JS.log ("depois")
         );;
 
-  Listeners.changeDirectionListener :=  fun () -> 
+  ListenersRE.changeDirectionListener :=  fun () -> 
     let newDir = (Cytoscape.changeDirection !ctrlL#getCy !ctrlL#getLayoutDir) in
     !ctrlL#changeLayoutDir newDir;;
 
-  Listeners.removeNode := fun () -> !ctrlL#eliminateNode !Listeners.elementId;;
+  ListenersFA.removeNode := fun () -> !ctrlL#eliminateNode !Listeners.elementId;;
 
-  Listeners.turnFinal := fun () -> JS.log ("Veio mais à frente"); !ctrlL#turnFinalNode !Listeners.elementId;;
+  ListenersFA.turnFinal := fun () -> JS.log ("Veio mais à frente"); !ctrlL#turnFinalNode !Listeners.elementId;;
 
-  Listeners.addNode := fun () -> !ctrlL#addNode !Listeners.elementId;;
+  ListenersFA.addNode := fun () -> !ctrlL#addNode !Listeners.elementId;;
 
-  Listeners.removeTypeFinal := fun () -> !ctrlL#removeFinalNode !Listeners.elementId;;
+  ListenersFA.removeTypeFinal := fun () -> !ctrlL#removeFinalNode !Listeners.elementId;;
 
-  Listeners.turnNodeInitial := fun () -> !ctrlL#addInitialNode !Listeners.elementId;;
+  ListenersFA.turnNodeInitial := fun () -> !ctrlL#addInitialNode !Listeners.elementId;;
 
-  Listeners.addInitialNode := fun () -> !ctrlL#addInitialNode !Listeners.elementId;;
+  ListenersFA.addInitialNode := fun () -> !ctrlL#addInitialNode !Listeners.elementId;;
 
-  Listeners.addFinalNode := fun () -> !ctrlL#addFinalNode !Listeners.elementId;;
+  ListenersFA.addFinalNode := fun () -> !ctrlL#addFinalNode !Listeners.elementId;;
 
-  Listeners.addTransition := fun () -> !ctrlL#createTransition ;;
+  ListenersFA.addTransition := fun src trg -> !ctrlL#createTransition src trg ;;
   
-  Listeners.removeTransition := fun () -> 
-    if String.length !Listeners.symb > 1 then
-      (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
-      match Js.Opt.to_option text with
-      | None -> ()
-      | Some v -> let charFromString = String.get (Js.to_string v) 0 in 
-                  !ctrlL#eliminateTransition (!Listeners.startId, charFromString, !Listeners.endId)
-      )
-    else 
-      (let c4 = String.get !Listeners.symb 0 in
-        !ctrlL#eliminateTransition (!Listeners.startId, c4, !Listeners.endId))
-    
+  ListenersCFG.defineCFGInformationBoxListener :=
+    fun () -> (let cfg = !ctrlL#getCFG in 
+    HtmlPageClient.defineInformationBoxAutomaton();
+    let ll1 = cfg#isLL1 in 
+      HtmlPageClient.getIsLL1 ll1;
+    let lr = cfg#isLeftRecursive in 
+      HtmlPageClient.getIsLeftRecursive lr;
+    let lf = cfg#isLeftFactoring in 
+      HtmlPageClient.getIsLeftFactoring lf;
+    let pConf = cfg#hasParsingTableConflict in
+      HtmlPageClient.getHasParsingTableConflict pConf;
+    let c = cfg#isClean in
+    let prod = cfg#isFullyProductive in
+    let access = cfg#isFullyAccessible in
+      HtmlPageClient.getIsCFGClean c prod access);;
 
+      
+    ListenersCFG.cleanCFGListener :=
+      fun () -> let cfg = !ctrlL#getCFG in
+                if ( not cfg#isClean ) 
+                then ( let newCfg = cfg#clean1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
+                else JS.alertStr (Lang.i18nAlertIsClean());;
+    
+    ListenersCFG.previousNewCFGListener :=
+      fun () -> let newCFG = (!ctrlL#getCFG)#getPreviousTransformed in
+                createCFGController newCFG.grammar true;
+                HtmlPageClient.printCFG2Grammar (!ctrlL#getCFGInfo newCFG.grammar) newCFG.tType (ContextFreeGrammarGraphics.productionsTableId2());
+                newCFG.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2());;
+
+    ListenersCFG.nextNewCFGListener :=
+      fun () -> let newCFG = (!ctrlL#getCFG)#getNextTransformed in
+                createCFGController newCFG.grammar true;
+                HtmlPageClient.printCFG2Grammar (!ctrlL#getCFGInfo newCFG.grammar) newCFG.tType (ContextFreeGrammarGraphics.productionsTableId2());
+                newCFG.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2());;
+
+    ListenersCFG.removeLeftRecursionListener :=
+      fun () -> let cfg = !ctrlL#getCFG in
+                if cfg#isLeftRecursive
+                then ( let newCfg = cfg#removeLeftRecursion1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
+                else JS.alertStr (Lang.i18nAlertNotLeftRecursive());;
+      
+    ListenersCFG.leftFactoringListener :=
+      fun () -> let cfg = !ctrlL#getCFG in
+                if cfg#isLeftFactoring
+                then ( let newCfg = cfg#leftFactoring1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
+                else JS.alertStr (Lang.i18nAlertNotLeftFactoring());;
+    
+    ListenersCFG.removeEpsilonListener :=
+      fun () -> let cfg = !ctrlL#getCFG in
+                if cfg#hasEmptyProductions
+                then ( let newCfg = cfg#removeEmptyProductions1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
+                else JS.alertStr (Lang.i18nAlertNoEmptyProductions());;
+
+    ListenersCFG.removeUnitListener :=
+      fun () -> let cfg = !ctrlL#getCFG in
+                if cfg#hasUnitProductions
+                then ( let newCfg = cfg#removeUnitProductions1 in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
+                else JS.alertStr (Lang.i18nAlertNoUnitProductions());;
+
+    ListenersCFG.transformLL1Listener :=
+      fun () -> let cfg = !ctrlL#getCFG in
+                if not cfg#isLL1
+                then ( let newCfg = cfg#transformToLL1X in
+                  createCFGController newCfg.grammar true;
+                  !ctrlL#box2CFGShow newCfg)
+                else JS.alertStr (Lang.i18nAlertIsLL1());;
+
+    ListenersCFG.tablesListener :=
+      fun () -> let cfg = !ctrlL#getCFG in
+                twoBoxes !ctrlL#getCy_opt;
+                HtmlPageClient.prepareCFG2Tables ();
+                cfg#createFirstAndFollowTableHtml;
+                cfg#createParsingTableHtml;;
+    
+    ListenersCFG.recursiveDescedentParserListener :=
+      fun () -> let cfg = !ctrlL#getCFG in
+                if not cfg#isLL1
+                then JS.alertStr (Lang.i18nIsNotLL1())
+                else  (
+                  twoBoxes !ctrlL#getCy_opt;
+                  let optsList = cfg#rdparserOpts in
+                  HtmlPageClient.prepareCFG2RecursiveDescedentParser optsList (!ctrlL#getCFG#generateRecursiveDescendentParser));;
+    
+		ListenersCFG.simpleToggleListener :=
+			fun () -> let cfg = !ctrlL#getCFG in
+								cfg#toggleSimplified;
+                let elem = Dom_html.getElementById_opt (ContextFreeGrammarGraphics.firstFollowTableId()) in
+                match elem with
+                | None -> ()
+                | Some e -> let otherE = Dom_html.getElementById (ContextFreeGrammarGraphics.parsingTableId()) in
+                            e##.innerHTML := Js.string "";
+                            otherE##.innerHTML := Js.string "";
+                            cfg#createFirstAndFollowTableHtml;
+                            cfg#createParsingTableHtml;;
+
+    ListenersFA.removeTransition := fun () -> 
+      (if String.length !Listeners.symb > 1 then
+        (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
+        match Js.Opt.to_option text with
+        | None -> ()
+        | Some v -> let symbFromString = symb (Js.to_string v)  in 
+                    !ctrlL#eliminateTransition (!Listeners.startId, symbFromString, !Listeners.endId)
+        )
+      else 
+        (let c4 = symb !Listeners.symb in
+          !ctrlL#eliminateTransition (!Listeners.startId, c4, !Listeners.endId)));;
+
+    let createModelPrep titleTxt otherTxt textAreaString okAction =
+      let modelContent = HtmlPageClient.editModelContent titleTxt otherTxt textAreaString okAction in
+      HtmlPageClient.setModal (Js.Unsafe.coerce modelContent);
+      HtmlPageClient.showModalWindow ()
+    
+    let createModelPrepFA textAreaString okAction =
+      createModelPrep (Lang.i18nMainTitle1()) (Lang.i18nInstructionsFA()) textAreaString okAction
+    
+    let createModelPrepRE textAreaString okAction =
+      createModelPrep (Lang.i18nMainTitle2()) "" textAreaString okAction
+      
+    let createModelPrepCFG textAreaString okAction =
+      createModelPrep (Lang.i18nMainTitle4()) (Lang.i18nInstructionsCFG()) textAreaString okAction
+    
+    let createFA () =
+      !ListenersFA.createModelListener()
+      
+    let createRE () =
+      createModelPrepRE "ab" (fun () -> !ListenersRE.createModelListener())
+
+    let createCFG () =
+      createModelPrepCFG "S -> [ S ] | A\nA -> a" (fun () -> !ListenersCFG.createModelListener())
+    
+    let extractStringFromTextArea () =
+      match Dom_html.getElementById_coerce "modelStringContainer" Dom_html.CoerceTo.textarea with
+                | None -> ""
+                | Some textarea -> Js.to_string textarea##.value;;
+    
+    Listeners.createModelListener :=
+      fun () -> match Dom_html.getElementById_coerce "selectNewModel" Dom_html.CoerceTo.select with
+                | None -> ()
+                | Some select -> let value = Js.to_string select##.value in
+                                  JS.log value;
+                                  if value = "optionNewAutomaton" then createFA () else
+                                  if value = "optionNewRegularExpression" then createRE () else
+                                  if value = "optionNewContextFreeGrammar" then createCFG ();
+                                  select##.selectedIndex := 0;;
+
+    let cfgStr2Model str = (*TODO Where to put this?*)
+      let open CFGSyntax in
+      let splitStr = String.split_on_char '\n' str in
+      let initialRule = Set.make [List.hd splitStr] in
+      let otherRules = Set.make (List.tl splitStr) in
+      let initialParsedRule = CFGSyntax.parse initialRule in
+      let initial = (Set.nth initialParsedRule 0).head in
+      let parsedRules = CFGSyntax.parse (Set.union initialRule otherRules) in
+      let variables = Set.add initial (Set.map (fun {head = h; _} -> h) parsedRules) in
+      let alphabet = Set.flatMap (fun {head = h; body = b} -> Set.make (List.filter (fun s -> not (Set.belongs s variables)) b) ) parsedRules in
+      new ContextFreeGrammarGraphics.model (Arg.Representation {
+	      alphabet = alphabet;
+	      variables = variables;
+	      initial = initial;
+	      rules = parsedRules
+	    } );;
+
+    let grammar2Str (rep:ContextFreeGrammarGraphics.t) = (*TODO Where to put this?*)
+      let open CFGSyntax in
+      let initialRules = Set.filter (fun {head = h; _} -> h = rep.initial) rep.rules in
+      let nonInitialRules = Set.filter (fun {head = h; _} -> h <> rep.initial) rep.rules in
+      let initialRulesStrLst = CFGSyntax.toStringList initialRules in
+      let nonInitialRulesStrLst = CFGSyntax.toStringList nonInitialRules in
+      let rulesList = initialRulesStrLst @ nonInitialRulesStrLst in
+      let rec toString l =
+        match l with
+        | [] -> ""
+        | x::xs -> x ^ "\n" ^ (toString xs)
+      in
+        toString rulesList;;
+
+    ListenersFA.createModelListener := 
+      fun () -> let defaultFA = new FiniteAutomatonGraphics.model (Representation {
+                  alphabet = Set.empty;
+                  states = Set.make ["START"]; 
+                  initialState = "START";
+                  transitions = Set.empty;
+                  acceptStates = Set.empty
+                  }) in
+                oneBox !ctrlL#getCy_opt;
+                HtmlPageClient.clearBox1();
+                createFAController defaultFA false;
+                !ctrlL#defineExample;
+                setTitle();;
+                  
+    ListenersRE.createModelListener :=
+      fun () ->try
+                  let str = extractStringFromTextArea() in
+                  let reStr = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse str)) in
+                  HtmlPageClient.hideModalWindow();
+                  oneBox !ctrlL#getCy_opt;
+                  HtmlPageClient.clearBox1();
+                  createREController reStr false;
+                  !ctrlL#defineExample;
+                  setTitle()
+                with
+                  _ -> JS.alert (Lang.i18nErrorParsing());;
+    
+    ListenersCFG.createModelListener :=
+      fun () -> try 
+                  let str = extractStringFromTextArea() in
+                  let cfgModel = cfgStr2Model str in
+                  HtmlPageClient.hideModalWindow();
+                  oneBox !ctrlL#getCy_opt;
+                  HtmlPageClient.clearBox1();
+                  createCFGController cfgModel false;
+                  !ctrlL#defineExample;
+                  setTitle()
+                with
+                  _ -> JS.alert (Lang.i18nErrorParsing());;
+
+    Listeners.editModelListener :=
+      fun () -> !ctrlL#editModel;;
+
+    ListenersFA.editModelListener :=
+      fun () -> JS.alert (Lang.i18nModelEditFA());;
+    
+    ListenersRE.editModelListener :=
+      fun () -> createModelPrepRE (RegExpSyntax.toString !ctrlL#getRE#representation) (fun () -> !ListenersRE.createModelListener());;
+    
+    ListenersCFG.editModelListener :=
+      fun () -> createModelPrepCFG (grammar2Str !ctrlL#getCFG#representation) (fun () -> !ListenersCFG.createModelListener());;
+    
+    ListenersFA.renameNodeListener :=
+      fun (state) -> !ctrlL#renameState state;;
+      
+    ListenersFA.clearAutoListener :=
+      fun () -> Cytoscape.resetStyle !ctrlL#getCy Cytoscape.faStyle
   end
