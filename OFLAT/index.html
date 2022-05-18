@@ -72,15 +72,20 @@
     <div class="sidenav">
       <div id="oflat">
         <h2 id="title">OFLAT</h2>
-        <p id="version">Version 2.0</p>
+        <p id="version"></p>
       </div>
-      <div class="tooltip" onmouseover="jscode.tooltipRegex ()">
-        <button id="define" onclick="jscode.startRegex ()"></button> 
-        <div id = "tooltipDefine" class = "tooltiptext"></div>
+      <div class="tooltip" onmouseover="jscode.tooltipNewModel ()">
+        <select name="selectNewModel" id="selectNewModel" class="selectBoxes" onchange="jscode.newModel()">
+          <option id="optionNewDefault" value="optionNewDefault"></option>
+          <option id="optionNewAutomaton" value="optionNewAutomaton"></option>
+          <option id="optionNewRegularExpression" value="optionNewRegularExpression"></option>
+          <option id="optionNewContextFreeGrammar" value="optionNewContextFreeGrammar"></option>
+        </select>
+        <div id = "tooltipNewModel" class = "tooltiptext"></div>
       </div>
-      <div class="tooltip" onmouseover="jscode.tooltipStartGraph ()">
-        <button id="startGraph" onclick="jscode.startGraph ()"></button> 
-        <div id = "tooltipStartGraph" class = "tooltiptext"></div>
+      <div class="tooltip" onmouseover="jscode.tooltipEditModel ()">
+        <button id="editModel" onclick="jscode.editModel ()" disabled></button> 
+        <div id = "tooltipEditModel" class = "tooltiptext"></div>
       </div>
       <div class="tooltip" onmouseover="jscode.tooltipFitGraph ()">
         <button id="fitGraph" onclick="jscode.fitGraph ()" disabled></button> 
@@ -104,10 +109,10 @@
         <button id="forward" onclick="jscode.forward ()" disabled>▶︎</button> 
         <div id = "tooltipStep" class = "tooltiptext"></div>
       </div>
-      <div class="tooltip" onmouseover="jscode.tooltipClear ()">
-        <button id="clearAuto" onclick="jscode.cleanAuto ()" disabled></button> 
-        <div id = "tooltipClear" class = "tooltiptext"></div>
-      </div>
+<!--      <div class="tooltip" onmouseover="jscode.tooltipClear ()">-->
+<!--        <button id="clearAuto" onclick="jscode.cleanAuto ()" disabled></button> -->
+<!--        <div id = "tooltipClear" class = "tooltiptext"></div>-->
+<!--      </div>-->
       <hr>
       <div class="tooltip" onmouseover="jscode.tooltipConvert ()">
         <select name="selectConversion" id="selectConversion" class="selectBoxes" onchange="selectConversion()">
@@ -149,6 +154,14 @@
       <h1 id="mainTitle"></h1>
     </div>
     <div class ="test">
+      <!-- The Modal -->
+      <div id="myModal" class="modal">
+        <!-- Modal content -->
+        <div id="modal-window" class="modal-window">
+          <button id="modalClose" class="close" onclick = "closeFunction ()">X</button>
+          <div id="modal-content" class="modal-content"></div>
+        </div>
+      </div>  
       <div id="Box1">
         <div id="buttonBox"></div>
         <div id="regExp"></div>
@@ -159,15 +172,6 @@
         <div id="buttonBox1"></div>
         <div id="textBox"></div>
         <div id="cy2"></div>
-        <!-- The Modal -->
-        <div id="myModal" class="modal">
-
-        <!-- Modal content -->
-        <div id="modal-content" class="modal-content">
-          <button id="modalClose" class="close" onclick = "closeFunction ()">X</button>
-        </div>
-
-</div>  
       </div>
     </div>
     <footer class="footer">
