@@ -20,6 +20,7 @@
  *)
 
 open OCamlFlat
+open BasicTypes
 open Js_of_ocaml
 open Graphics
 open Lang
@@ -102,11 +103,16 @@ module HtmlPageClient: sig
   val about: unit -> unit 
   val feedback: unit -> unit
 
-  val putInfoAutomata: string -> unit
+  val showModelInfo: string -> unit
   val putTreeResult: string -> unit
   val putTreeGoodDerivations: string -> unit
   val putTreeBadDerivations: string -> unit
   val putTreeNumbers: string -> unit
+
+  val editModelContent: string -> string -> string -> (unit -> 'a) -> Js_of_ocaml.Dom_html.divElement Js_of_ocaml__.Js.t 
+  val setModal: Js_of_ocaml.Dom.node Js_of_ocaml__.Js.t -> unit
+  val hideModalWindow: unit -> unit
+  val showModalWindow: unit -> unit
 
   val showModal: unit -> unit
 
@@ -265,10 +271,10 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let tool = div2 idtool classTool txt1 in
       Dom.appendChild element tool
 
-  let listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "clearAuto"; "selectRegex"]
+  let listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "selectRegex"]
   let listOnlyExpressionButtons = ["selectAutomaton"]
   let listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
-  let listOtherButtons = ["testing"; "generate"; "fitGraph"]
+  let listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"]
 
   let defineMainTitle type1 =
     let title = Dom_html.getElementById "mainTitle" in
@@ -277,7 +283,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       title##.innerHTML := Js.string (Lang.i18nMainTitle1 ())
     else if type1 = "regular expression" then
       title##.innerHTML := Js.string (Lang.i18nMainTitle2 ())
-    else if type1 = "exercice" then
+    else if type1 = "exercise" then
       title##.innerHTML := Js.string (Lang.i18nMainTitle3 ())
     else if type1 = "context free grammar" then
       title##.innerHTML := Js.string (Lang.i18nMainTitle4 ())
@@ -294,9 +300,11 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let disableButtons type1 =
     if type1 = "finite automaton" then
       (List.iter (fun el -> disableButton el) listOnlyExpressionButtons;
+      List.iter (fun el -> disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> enableButton el) listOnlyAutomataButtons)
     else if type1 = "regular expression" then
       (List.iter (fun el -> disableButton el) listOnlyAutomataButtons;
+      List.iter (fun el -> disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> enableButton el) listOnlyExpressionButtons)
     else if type1 = "context free grammar" then
       (List.iter (fun el -> disableButton el) listOnlyAutomataButtons;
@@ -305,6 +313,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     else
       (List.iter (fun el -> disableButton el) listOnlyExpressionButtons;
       List.iter (fun el -> disableButton el) listOnlyAutomataButtons;
+      List.iter (fun el -> disableButton el) listOnlyCFGButtons;
       List.iter (fun el -> disableButton el) listOtherButtons)
 
     let enableAllButtons type1 =
@@ -314,7 +323,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   let createSpanList word acceptance list =
     let element = Dom_html.getElementById list in
-    let string_of_word = String.concat "" (List.map (String.make 1) word) in
+    let string_of_word = String.concat "" (List.map symb2str word) in
       let ac = span acceptance ("' " ^ string_of_word ^ " '") in 
         Dom.appendChild element ac;
       let space = br "br" in 
@@ -396,9 +405,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   (*Shows 2 boxes side-by-side.*)
   let twoBoxes () =
-    JS.log "Aqui5";
     clearBox2 ();
-    JS.log "Aqui6";
     putCy2Buttons();
     let box1 = Dom_html.getElementById "Box1" in
       box1##.style##.width:= Js.string "49.5%";
@@ -440,12 +447,39 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     cy##.style##.height:= Js.string "40vh"
 
   let closeButton () =
-    let c = button1 "X" "closeLeft" "tooltip1" !Listeners.changeListener in             
+    let c = button1 "X" "closeLeft" "tooltip1" !Listeners.closeLeftListener in             
     let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.i18nTooltipCloseLeft ()) in
       Dom.appendChild c tool;
     c
 
-  let putInfoAutomata info = 
+  let editModelContent titleTxt otherTxt textAreaContent okAction =
+    let div = div "modelContentDiv" in
+    let title = div1 "editModelTitle" titleTxt in
+    let other = div1 "editModelOther" otherTxt in
+    let textarea = textarea "modelStringContainer" 5 50 (Js.string textAreaContent) in
+    let buttonOk = button (Lang.i18nConfirm()) "modelContentButtonOk" okAction in
+      Dom.appendChild div title;
+      Dom.appendChild div other;
+      Dom.appendChild div textarea;
+      Dom.appendChild div buttonOk;
+      div
+  
+  let setModal content = 
+    let modalC = Dom_html.getElementById "modal-content" in
+    modalC##.innerHTML := Js.string "";
+    let break = br "" in
+      Dom.appendChild modalC break;
+      Dom.appendChild modalC content
+
+  let hideModalWindow () =
+    let modal = Dom_html.getElementById "myModal" in
+    modal##.style##.display := Js.string "none"
+
+  let showModalWindow () = (*TODO There already exists a showModal, name may change*)
+    let modal = Dom_html.getElementById "myModal" in
+    modal##.style##.display := Js.string "block"
+
+  let showModelInfo info = 
     JS.log ("Estou a por informacao");
     let textBox = Dom_html.getElementById "textBox" in
       let test = pre "infoAutomata" info in 
@@ -458,38 +492,44 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       Dom.appendChild buttonBox divButtons2;
     let di = Dom_html.getElementById "close" in
       Dom.appendChild di (closeButton());
-    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.getCompleteAutomatonListener in 
+    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.showModelListener in 
       Dom.appendChild di info;
     let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ()) in
       Dom.appendChild info tool;
     let divButtons1 = div "min" in
       Dom.appendChild buttonBox divButtons1;
-    let c = button1 (Lang.i18nClean  ()) "clean" "tooltip3" !Listeners.cleanUselessListener in 
+    let c = button1 (Lang.i18nClean  ()) "clean" "tooltip3" !ListenersFA.cleanUselessListener in 
       Dom.appendChild divButtons1 c;
       let tool = div2 "tooltipClean" "tooltiptext3" (Lang.i18nTooltipClean ()) in
         Dom.appendChild c tool;
-    let de = button1 (Lang.i18nDeterministic  ()) "deterministic" "tooltip3" !Listeners.getDeterministicListener in 
+    let de = button1 (Lang.i18nDeterministic  ()) "deterministic" "tooltip3" !ListenersFA.getDeterministicListener in 
       Dom.appendChild divButtons1 de;
       let tool = div2 "tooltipDeterministic" "tooltiptext3" (Lang.i18nTooltipDeterministic ()) in
         Dom.appendChild de tool;
-    let de = button1 (Lang.i18nMinimize  ()) "minimize" "tooltip3" !Listeners.defineMinimizedListener in 
+    let de = button1 (Lang.i18nMinimize  ()) "minimize" "tooltip3" !ListenersFA.defineMinimizedListener in 
       Dom.appendChild divButtons1 de;
       let tool = div2 "tooltipMinimize" "tooltiptext3" (Lang.i18nTooltipMinimize ()) in
         Dom.appendChild de tool;
     let divButtons = div "prod" in
       Dom.appendChild buttonBox divButtons;
-    let b = button1 (Lang.i18nProductive  ()) "productive" "tooltip3" !Listeners.paintAllProductivesListener in 
+    let b = button1 (Lang.i18nProductive  ()) "productive" "tooltip3" !ListenersFA.paintAllProductivesListener in 
       Dom.appendChild divButtons b;
       let tool = div2 "tooltipProductive" "tooltiptext3" (Lang.i18nTooltipProductive ()) in
         Dom.appendChild b tool;
-    let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" !Listeners.paintAllReachableListener in
+    let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" !ListenersFA.paintAllReachableListener in
       Dom.appendChild divButtons a;
       let tool = div2 "tooltipAccessible" "tooltiptext3" (Lang.i18nTooltipAccessible ()) in
         Dom.appendChild a tool;
-    let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" !Listeners.paintAllUsefulListener in
+    let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" !ListenersFA.paintAllUsefulListener in
       Dom.appendChild divButtons u;
       let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ()) in
-        Dom.appendChild u tool
+        Dom.appendChild u tool;
+    let divButtons3 = div "clear" in
+      Dom.appendChild buttonBox divButtons3;
+    let clearAuto = button1 (Lang.i18nClearAuto ()) "clearAuto" "tooltip3" !ListenersFA.clearAutoListener in
+      Dom.appendChild divButtons3 clearAuto;
+      let tool = div2 "tooltipClearAuto" "tooltiptext3" (Lang.i18nTooltipClear ()) in
+        Dom.appendChild clearAuto tool
 
   let showModal () =
     let modalC = Dom_html.getElementById "modal-content" in 
@@ -509,7 +549,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   let closeInfo () =
     let buttonBox = Dom_html.getElementById "buttonBox1" in
-      let test = button1 "X" "closeRight" "tooltip1" !Listeners.closeCompleteAutomatonListener in 
+      let test = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
         Dom.appendChild buttonBox test;
         let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
           Dom.appendChild test tool
@@ -520,7 +560,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let divButtons2 = div "close" in
       Dom.appendChild cy divButtons2;
         Dom.appendChild divButtons2 (closeButton());
-    let direction = button1 (Lang.i18nDirection ()) "changeDirection" "tooltip2" !Listeners.changeDirectionListener in 
+    let direction = button1 (Lang.i18nDirection ()) "changeDirection" "tooltip2" !ListenersRE.changeDirectionListener in 
       Dom.appendChild divButtons2 direction;
     let tool = div2 "tooltipDirection" "tooltiptext2" (Lang.i18nTooltipDirection ()) in
       Dom.appendChild direction tool
@@ -531,7 +571,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let divButtons2 = div "close" in
       Dom.appendChild buttonBox divButtons2;
       Dom.appendChild divButtons2 (closeButton());      
-    let info = button1 (Lang.i18nCFGSpecification ()) "formatting" "tooltip2" !ListenersCFG.getCompleteCFGListener in 
+    let info = button1 (Lang.i18nCFGSpecification ()) "formatting" "tooltip2" !Listeners.showModelListener in 
       Dom.appendChild divButtons2 info;
       let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nCFGTooltipSpecification ()) in
         Dom.appendChild info tool;
@@ -888,7 +928,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let title = div1 "generateWords" (Lang.i18nGenerateWords ()) in 
       Dom.appendChild textBox title;
     let test = Set.toList listWords in 
-      let string_of_word w = "' " ^ String.concat "" (List.map (String.make 1) w) ^ " '" in
+      let string_of_word w = "' " ^ String.concat "" (List.map symb2str w) ^ " '" in
         let string_of_words l = String.concat ", " (List.map string_of_word l) in 
           let res = string_of_words test in
             let zz = textarea "textarea" 2 20 (Js.string res) in 
@@ -901,7 +941,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
   let putEnumButton () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in
-      let clearButton = button "X" "clearEnum" !Listeners.clearExerciseListener in      
+      let clearButton = button "X" "clearEnum" !ListenersEXER.clearExerciseListener in      
         Dom.appendChild buttonBox clearButton
 
   let addEnumTitle () =
@@ -940,7 +980,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     
   let addEnumCheckButton () =
     let textBox = Dom_html.getElementById "textBox" in
-      let checkButton = button (Lang.i18nVerify ()) "enumVerify" !Listeners.checkExerciseListener in
+      let checkButton = button (Lang.i18nVerify ()) "enumVerify" !ListenersEXER.checkExerciseListener in
         Dom.appendChild textBox checkButton
   
   let defineResult result =
@@ -962,9 +1002,9 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let en = div "treeButtons" in 
         Dom.appendChild textBox en;
       let buttonBox = Dom_html.getElementById "treeButtons" in 
-        let previous = button (Lang.i18nPrevious ()) "previousTree" !Listeners.previousTreeListener in
+        let previous = button (Lang.i18nPrevious ()) "previousTree" !ListenersRE.previousTreeListener in
           Dom.appendChild buttonBox previous;
-        let next = button (Lang.i18nNext ()) "nextTree" !Listeners.nextTreeListener in
+        let next = button (Lang.i18nNext ()) "nextTree" !ListenersRE.nextTreeListener in
           Dom.appendChild buttonBox next
 
   let putTreeGoodDerivations text =
@@ -1082,14 +1122,18 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     Graphics.changeLang !Lang.lang;
     putInnerHtml "title" (Lang.i18nTitle ());
     putInnerHtml "version" (Lang.i18nVersion ());
-    putInnerHtml "define" (Lang.i18nDefine ());
-    putInnerHtml "startGraph" (Lang.i18nStartGraph ());
+    
+    putInnerHtml "optionNewDefault" (Lang.i18nNewModel ());
+    putInnerHtml "optionNewAutomaton" (Lang.i18nMainTitle1());
+    putInnerHtml "optionNewRegularExpression" (Lang.i18nMainTitle2());
+    putInnerHtml "optionNewContextFreeGrammar" (Lang.i18nMainTitle4());
+
+    putInnerHtml "editModel" (Lang.i18nEditModel ());
     putInnerHtml "fitGraph" (Lang.i18nFitGraph ());
     putInnerHtml "generate" (Lang.i18nGenerate ());
     putInnerHtml "testing" (Lang.i18nTesting ());
     putInnerHtml "step" (Lang.i18nStep ());
     putInnerHtml "start" (Lang.i18nStart ());
-    putInnerHtml "clearAuto" (Lang.i18nClearAuto ());
         
     putInnerHtml "selectRegex" (Lang.i18nSelectRegex ());
     putInnerHtml "selectAutomaton" (Lang.i18nSelectAutomaton ());
@@ -1158,8 +1202,8 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 
     if (StateVariables.getCy2Type() = StateVariables.getVerifyType()) then
       (putInnerHtml "textBox" "";
-      !Listeners.resultCountListener ();
-      !Listeners.defineNumberTreesListener ();
+      !ListenersRE.resultCountListener ();
+      !ListenersRE.defineNumberTreesListener ();
       defineTreeButtons ();
       putInnerHtml "tooltipCloseRight" (Lang.i18nTooltipCloseRight ());
       );

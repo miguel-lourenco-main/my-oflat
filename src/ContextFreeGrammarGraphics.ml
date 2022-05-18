@@ -9,7 +9,7 @@ open Lang
   module rec ContextFreeGrammarGraphics : sig
 	  type t = LL1Grammar.t
 	  type tx = LL1Grammar.tx
-    type cfgTree2 = Leaf of string * char | Root of string * char * cfgTree2 list
+    type cfgTree2 = Leaf of string * symbol | Root of string * symbol * cfgTree2 list
     type syntaxTable = LL1Grammar.syntaxTable
     type acceptTable = LL1Grammar.acceptTable
     type recognized = LL1Grammar.recognized
@@ -126,7 +126,7 @@ open Lang
 
 	type t = LL1Grammar.t
   type tx = LL1Grammar.tx
-  type cfgTree2 = Leaf of string * char | Root of string * char * cfgTree2 list
+  type cfgTree2 = Leaf of string * symbol | Root of string * symbol * cfgTree2 list
   type syntaxTable = LL1Grammar.syntaxTable
   type acceptTable = LL1Grammar.acceptTable
   type recognized = LL1Grammar.recognized
@@ -154,7 +154,7 @@ open Lang
 	let modelDesignation () = "context free grammar"
 	
   let removeDollarFromWord w =
-    Util.word2str (List.filter (fun c -> c <> dollar) (Util.str2word w) )
+    word2str (List.filter (fun c -> c <> dollar) (str2word w) )
 
 	(**HTML entities**)
   let htmlEpsilon = "ε" (*"&epsilon;"*)
@@ -201,7 +201,7 @@ open Lang
     let rec insideBracesString cs =
       if cs = Set.empty then ""
       else let (x,xs) = Set.cut cs in
-        let x = if x = epsilon then htmlEpsilon else String.make 1 x in
+        let x = if x = epsilon then htmlEpsilon else symb2str x in
         x ^ (if xs = Set.empty then "" else ",") ^ insideBracesString xs
     in
     "{ " ^ insideBracesString s ^ " }"
@@ -228,7 +228,7 @@ open Lang
       if vars = Set.empty then ""
       else let (x,xs) = Set.cut vars in
         let firstSet = f [x] in
-          Lang.i18nCFGFirst() ^ "(" ^ (Util.word2str [x]) ^ ") = " ^ setToHtmlString firstSet ^ "<br>" ^ setString xs
+          Lang.i18nCFGFirst() ^ "(" ^ (word2str [x]) ^ ") = " ^ setToHtmlString firstSet ^ "<br>" ^ setString xs
         in
       setString rep.variables    
 
@@ -238,7 +238,7 @@ open Lang
       if vars = Set.empty then ""
       else let (x,xs) = Set.cut vars in
         let followSet = f x in
-        Lang.i18nCFGFollow() ^ "(" ^ (String.make 1 x) ^ ") = " ^ setToHtmlString followSet ^ "<br>" ^ setString xs
+        Lang.i18nCFGFollow() ^ "(" ^ (symb2str x) ^ ") = " ^ setToHtmlString followSet ^ "<br>" ^ setString xs
     in
     setString rep.variables
 
@@ -249,7 +249,7 @@ open Lang
       if bodies = Set.empty then ()
       else let (x,xs) = Set.cut bodies in
         let span = Dom_html.createSpan doc in
-          span##.innerHTML := Js.string (if x = [] then htmlEpsilon else Util.word2str x);
+          span##.innerHTML := Js.string (if x = [] then htmlEpsilon else word2str x);
           span##.classList##add (Js.string monospaceClass);
           row##appendChild span;
         if xs = Set.empty then fillRule row xs
@@ -262,7 +262,7 @@ open Lang
         )
     in
     let fillRow table head bodies =
-      let head = String.make 1 head in
+      let head = symb2str head in
       let row = table##insertRow (-1) in
       let varCell = row##insertCell (-1) in
         varCell##.id := Js.string (head ^ "Prods");
@@ -311,7 +311,7 @@ open Lang
     Set.iter ( fun v ->
       let newRow = table##insertRow (-1) in
       let newCell1 = newRow##insertCell (-1) in
-        newCell1##.innerHTML := Js.string (String.make 1 v);  
+        newCell1##.innerHTML := Js.string (symb2str v);  
         ignore (newCell1##.classList##add (Js.string monospaceClass));
       let newCell2 = newRow##insertCell (-1) in
         newCell2##.innerHTML := Js.string (setToHtmlString (firstF [v]));
@@ -330,14 +330,14 @@ open Lang
         | None -> prods2span cell xs var
         | Some x -> 
             let varSpan = Dom_html.createSpan doc in
-              varSpan##.innerHTML := Js.string (String.make 1 var);
+              varSpan##.innerHTML := Js.string (symb2str var);
               varSpan##.classList##add (Js.string monospaceClass);
             let arrowSpan = Dom_html.createSpan doc in
               arrowSpan##.innerHTML := Js.string htmlArrow;
               arrowSpan##.classList##add (Js.string monospaceClass);
             let ruleSpan = Dom_html.createSpan doc in
             let ruleStr = (
-              (if x = [] then htmlEpsilon else Util.word2str x)
+              (if x = [] then htmlEpsilon else word2str x)
             ) in
               ruleSpan##.innerHTML := Js.string (ruleStr ^
               (if xs = Set.empty then "" else "<br>"));
@@ -354,17 +354,17 @@ open Lang
         Set.iter ( fun a ->
           let cell = row##insertCell (-1) in
           let assoc = assocVar var a pTable in
-            cell##.id :=  Js.string ((String.make 1 a) ^ (String.make 1 var));
+            cell##.id :=  Js.string ((symb2str a) ^ (symb2str var));
             prods2span cell assoc var
         ) rep.alphabet;
       let dollarCell = row##insertCell (-1) in
       let dollarAssoc = assocVar var dollar pTable in
-        dollarCell##.id := Js.string ((String.make 1 dollar) ^ (String.make 1 var));
+        dollarCell##.id := Js.string ((symb2str dollar) ^ (symb2str var));
         prods2span dollarCell dollarAssoc var
     in
     let fillTable table pTable =
       Set.iter ( fun v ->
-        let varString = Js.string (String.make 1 v) in
+        let varString = Js.string (symb2str v) in
         let row = table##insertRow (-1) in
         let cell = row##insertCell (-1) in
           cell##.id := varString;
@@ -378,7 +378,7 @@ open Lang
     let emptyCell = row##insertCell (-1) in (*Empty 1st cell *)
       emptyCell##.id := Js.string "empty";
     (**First row with alphabet and $**)
-      Set.iter (fun a -> let varString = Js.string (String.make 1 a) in
+      Set.iter (fun a -> let varString = Js.string (symb2str a) in
                          let cell = row##insertCell (-1) in
                            cell##.id := varString;
                            cell##.className := Js.string monospaceClass;
@@ -410,8 +410,8 @@ open Lang
               match step.syntaxTable.rBody with
                 | None -> ()
                 | Some rule -> 
-                  let rule = (if List.length rule = 0 then htmlEpsilon else Util.word2str rule) in
-                  let var = Dom_html.getElementById ((String.make 1 var) ^ "Prods") in
+                  let rule = (if List.length rule = 0 then htmlEpsilon else word2str rule) in
+                  let var = Dom_html.getElementById ((symb2str var) ^ "Prods") in
                     var##.classList##add (Js.string "bgSymbolColor");
                   let row = (Js.Unsafe.coerce var)##.parentElement in
                     ignore (row##.classList##add (Js.string "currentProds"));
@@ -637,8 +637,8 @@ open Lang
     let clean cell =
       paintSpans ~clean:true cell
     in
-    let term = match term with | None -> "" | Some t -> String.make 1 t in
-    let var = match var with | None -> "" | Some v -> String.make 1 v in
+    let term = match term with | None -> "" | Some t -> symb2str t in
+    let var = match var with | None -> "" | Some v -> symb2str v in
     let table = Js.Unsafe.coerce (Dom_html.getElementById (parsingTableId())) in
     let rows = table##.rows in
     for i = 0 to rows##.length - 1 do 
@@ -709,10 +709,10 @@ open Lang
             match x with
               | Leaf (a,b) -> let b = if b = epsilon 
                                       then htmlEpsilon
-                                      else (String.make 1 b) in
+                                      else (symb2str b) in
                                 addNodesAux a "leaf" b parent;
                                 addNodes xs parent
-              | Root (a,b,c) -> addNodesAux a "root" (String.make 1 b) parent;
+              | Root (a,b,c) -> addNodesAux a "root" (symb2str b) parent;
                                 addNodes xs parent
     in
     addNodes nodes parent;
@@ -775,9 +775,9 @@ open Lang
     in
     List.map ( fun {LL1Grammar.syntaxTable; acceptedString; acceptTable; recognized; accepted; nodes} -> 
         let nodes = List.map (fun f -> match f with
-               | LL1Grammar.Leaf a -> let id = (String.make 1 a ^ string_of_int (getRepeatNum a repeatsTbl)) in
+               | LL1Grammar.Leaf a -> let id = (symb2str a ^ string_of_int (getRepeatNum a repeatsTbl)) in
                                       Leaf (id,a) 
-               | LL1Grammar.Root (a,b) -> let id = (String.make 1 a ^ string_of_int (getRepeatNum a repeatsTbl)) in
+               | LL1Grammar.Root (a,b) -> let id = (symb2str a ^ string_of_int (getRepeatNum a repeatsTbl)) in
                                       Root (id,a,[])
           ) nodes in
         let cyId = None in
@@ -880,6 +880,7 @@ open Lang
                       )
                     )
     )
+    
 
   class model (arg: (LL1Grammar.t,LL1Grammar.tx) Arg.alternatives) =
     object(self) inherit LL1Grammar.model arg as super
@@ -937,7 +938,7 @@ open Lang
 
       method startAccept cy word =
         let initListeners =
-          let epsilon = String.make 1 epsilon in
+          let epsilon = symb2str epsilon in
           cy##on (Js.string "click") (Js.string "node") (
             fun evt ->
               let id =  

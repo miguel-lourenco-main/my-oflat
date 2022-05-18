@@ -4,7 +4,8 @@ open JS
 open Lang
 open Listeners
 open Random
- 
+open OCamlFlat.BasicTypes
+
 class type position =
   object
     method x : int readonly_prop
@@ -34,6 +35,8 @@ struct
   class type t =
     object
       method data : data Js.t prop
+      method data_fromName: js_string Js.t -> js_string Js.t meth (*ele.data(name) Get a particular data field for the element.*)
+      method data_update: js_string Js.t -> js_string Js.t -> unit meth (*ele.data(name,value)Set a particular data field for the element.*)
       method group : js_string Js.t prop
       method position : position Js.t prop
       method renderedPosition : position Js.t prop
@@ -44,6 +47,8 @@ struct
       method removeClass : js_string Js.t -> unit meth
       method lock : unit Js_of_ocaml.Js.meth
       method unlock : unit Js_of_ocaml.Js.meth 
+      method incomers : js_string Js.t -> t js_array Js.t meth
+      method outgoers : js_string Js.t -> t js_array Js.t meth
     end
 end
 
@@ -98,7 +103,7 @@ class type cytoscape =
     method resize : unit meth
     method on_4 : js_string t -> js_string t opt -> ((< > t) Js.t -> (DataItem.t t) Js.t -> (DataItem.t) Js.t -> (DataItem.t t) Js.t -> unit) -> unit meth
     method on : js_string t -> js_string t -> (Dom_html.event Js.t -> unit) -> unit meth
-    method edgehandles: unit -> 'res meth
+    method edgehandles: 'a Js.t -> 'res meth
     method getElementById: js_string t -> DataItem.t t meth
     method cxtmenu : 'b t  -> unit meth
     method style : 'a style Js.t Js.meth
@@ -106,6 +111,7 @@ class type cytoscape =
     method destroy: unit -> unit meth
     method autolock: bool -> unit Js.meth
     method fit : unit meth
+    method edges : js_string t -> DataItem.t js_array Js.t meth
   end
 
 type cytoscape_cs = (props t -> cytoscape t) constr
@@ -188,7 +194,7 @@ let mk_graph ?(style=default_style) ?(layout=default_layout) ?(props=[]) contain
 let display props = new%js cytoscape_cs props
 
 let add_node cy id ?pos nodeType classes label =
-  Firebug.console##log ("Adding node with id: " ^ id);
+(*  Firebug.console##log ("Adding node with id: " ^ id);*)
   cy##add (node id pos nodeType classes label)
 
 (*let add_node g nodename nodeType label =*)
@@ -197,7 +203,7 @@ let add_node cy id ?pos nodeType classes label =
 (*  res*)
 
 let add_edge cy ?id source target label =
-  Firebug.console##log ("Adding edge with id: '" ^ (match id with |None -> "" | Some a -> a) ^ "' from: '" ^ source ^ "' to: '" ^ target ^ "' with symbol: '" ^ label ^ "'.");
+(*  Firebug.console##log ("Adding edge with id: '" ^ (match id with |None -> "" | Some a -> a) ^ "' from: '" ^ source ^ "' to: '" ^ target ^ "' with symbol: '" ^ label ^ "'.");*)
   cy##add (edge id source target label)
 
 let random_layout g : layout t =
@@ -229,8 +235,19 @@ let cfglayout : layout_options Js.t = (**Layout for context free grammars**)
             val rankDir = Js.string ""
           end
 
+let edgehandlesOptions =
+  object%js
+    val canConnect = fun (sourceNode : DataItem.t) (targetNode : DataItem.t) -> Js.bool true
+    val edgeParams = fun (sourceNode : DataItem.t) (targetNode : DataItem.t) -> object%js end
+    val hoverDelay = 150
+    val snap = Js.bool true
+    val snapThreshold = 50
+    val snapFrequency = 15
+    val noEdgeEventsInDraw = Js.bool true
+    val disableBrowserGestures = Js.bool true
+  end
 
-let menu = 
+let menu cy eh= 
   Js.Unsafe.coerce @@ object%js
     val menuRadius = fun element -> (70)
     val selector = Js.string "node"
@@ -241,7 +258,7 @@ let menu =
           (let name = element##id() in 
           let name1 = Js.to_string name in
           Listeners.elementId := name1;
-          !Listeners.removeNode ())
+          !ListenersFA.removeNode ())
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnFinal())
@@ -250,7 +267,7 @@ let menu =
           let name1 = Js.to_string name in
           Listeners.elementId := name1;
           JS.log (name1);
-          !Listeners.turnFinal())
+          !ListenersFA.turnFinal())
       end) in
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRemoveFinal())
@@ -258,7 +275,7 @@ let menu =
           (let name = element##id() in
             let name1 = Js.to_string name in
             Listeners.elementId := name1;
-            !Listeners.removeTypeFinal())
+            !ListenersFA.removeTypeFinal())
       end) in 
       let menu4 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnInitial())
@@ -266,9 +283,20 @@ let menu =
           (let name = element##id() in
           let name1 = Js.to_string name in
           Listeners.elementId := name1;
-          !Listeners.turnNodeInitial())
+          !ListenersFA.turnNodeInitial())
       end) in
-      Js.array [|menu1; menu2; menu3; menu4|]
+      let menu5 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextRenameState())
+        val select = fun element -> (
+          let name = element##id() in
+          !ListenersFA.renameNodeListener (Js.to_string name)
+        )
+      end) in
+      let menu6 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAddTransition())
+        val select = fun element -> eh##start element
+      end) in
+      Js.array [|menu1; menu2; menu3; menu4; menu5; menu6|]
   end 
 
 let menu2 = 
@@ -282,7 +310,7 @@ let menu2 =
           match Js.Opt.to_option promptResult with
           | None -> ()
           | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !Listeners.addNode())
+                    !ListenersFA.addNode())
           )
       end) in
       let menu2 = Js.def (object%js
@@ -292,7 +320,7 @@ let menu2 =
           match Js.Opt.to_option promptResult with
           | None -> ()
           | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !Listeners.addInitialNode())
+                    !ListenersFA.addInitialNode())
           )
       end) in 
       let menu3 = Js.def (object%js
@@ -302,14 +330,10 @@ let menu2 =
           match Js.Opt.to_option promptResult with
           | None -> ()
           | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !Listeners.addFinalNode())
+                    !ListenersFA.addFinalNode())
           )
       end) in 
-      let menu4 = Js.def (object%js
-        val content = Js.string (Lang.i18nTextAddTransition ())
-        val select = fun element -> !Listeners.addTransition ()
-        end) in 
-      Js.array [|menu1; menu2; menu3; menu4|]
+      Js.array [|menu1; menu2; menu3|]
   end
 
   let menu3 = 
@@ -324,7 +348,7 @@ let menu2 =
               let target = element##target() in 
               Listeners.endId := (Js.to_string (target##id()));
               Listeners.symb := (Js.to_string (element##data##.label));
-              !Listeners.removeTransition ())
+              !ListenersFA.removeTransition ())
         end) in
         Js.array [|menu1|]
     end
@@ -603,42 +627,18 @@ let initCy cy =
 let initFaCy cyContainer =
   let props = mk_graph ~style:faStyle ~layout: faLayout cyContainer in
   let cy = display props in
-(*    let eh = cy##edgehandles() in*)
-(*    eh##enableDrawMode();*)
-  Js.Unsafe.global##.cy := cy; 
-  cy##on_4 (string "ehcomplete") (some (string "")) (fun event sourceNode targetNode addedEles -> 
-    let source = Js.Unsafe.coerce sourceNode in 
-      Listeners.startId := (Js.to_string (source##data##.id ));
-    let target = Js.Unsafe.coerce targetNode in 
-      Listeners.endId := (Js.to_string (target##data##.id));
-    let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in
-    match Js.Opt.to_option promptResult with
-    | None -> ()
-    | Some v -> 
-        Listeners.symb := (Js.to_string v);
-        let element = Js.Unsafe.coerce addedEles in 
-        let ele = element##data##.id in 
-        let getElement = cy##getElementById (ele) in 
-          cy##remove (getElement);
-    !Listeners.addTransition ()
+  Js.Unsafe.global##.cy := cy;
+  let eh = (Js.Unsafe.coerce cy)##edgehandles edgehandlesOptions in
+  on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
+    let source = Js.to_string ((Js.Unsafe.coerce sourceNode)##data##.id) in 
+    let target = Js.to_string ((Js.Unsafe.coerce targetNode)##data##.id) in
+    let element = Js.Unsafe.coerce addedEles in 
+    let ele = element##data##.id in 
+    let getElement = cy##getElementById (ele) in 
+      cy##remove (getElement);
+      !ListenersFA.addTransition source target
   );
-(*  on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> *)
-(*    let source = Js.Unsafe.coerce sourceNode in *)
-(*      Listeners.startId := (Js.to_string (source##data##.id ));*)
-(*    let target = Js.Unsafe.coerce targetNode in *)
-(*      Listeners.endId := (Js.to_string (target##data##.id));*)
-(*    let promptResult = (JS.prompt (Lang.i18nTextEnterTransition ()) "c") in*)
-(*    match Js.Opt.to_option promptResult with*)
-(*    | None -> ()*)
-(*    | Some v -> *)
-(*        Listeners.symb := (Js.to_string v);*)
-(*        let element = Js.Unsafe.coerce addedEles in *)
-(*        let ele = element##data##.id in *)
-(*        let getElement = cy##getElementById (ele) in *)
-(*          cy##remove (getElement);*)
-(*    !Listeners.addTransition ()*)
-(*  );*)
-  cy##cxtmenu(menu);
+  cy##cxtmenu(menu cy eh);
   cy##cxtmenu(menu2);
   cy##cxtmenu(menu3);
   add_node cy ~pos:(0,200) "transparent" "" "transparent" "transparent";
@@ -667,12 +667,12 @@ let addEdge cy (first, symb, second) =
   let nId = first ^ second in
     let getEdge = elementId cy nId in
       if (Js.float_of_number getEdge##.length) = 0. then(
-        add_edge cy ~id:nId first second (String.make 1 symb))
+        add_edge cy ~id:nId first second (symb2str symb))
       else 
         (let  test1 = Js.Unsafe.coerce (getEdge) in
           let k = Js.to_string (test1##data##.label) in 
         cy##remove (getEdge);
-        let newSymbol = k ^ ", " ^ (String.make 1 symb) in
+        let newSymbol = k ^ ", " ^ (symb2str symb) in
         add_edge cy ~id:nId first second newSymbol)
 
 let addNode cy node isStart isFinal =
@@ -684,14 +684,14 @@ let addNode cy node isStart isFinal =
         if (isStart = true) then
           (add_node ~pos:(100, 200) cy node "" "SUCCESS" node;
           (elementId cy node)##lock;
-          addEdge cy ("transparent", ' ', node) )
+          addEdge cy ("transparent", symb " ", node) )
         else
           add_node cy ~pos:(x, y) node "" "SUCCESS" node
       else 
         if (isStart = true) then
           (add_node cy ~pos:(100, 200) node "" "NOT" node;
           (elementId cy node)##lock;
-          addEdge cy ("transparent", ' ', node) )
+          addEdge cy ("transparent", symb " ", node) )
         else 
           add_node cy ~pos:(x, y) node "" "NOT" node
 
@@ -737,6 +737,25 @@ let fit cy =
   | None -> ()
   | Some c -> c##resize; c##fit
 
+let getIncomers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(incomers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getOutgoers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(outgoers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getEdges cy selector =
+  Array.to_list (Js.to_array (cy##edges (Js.string selector)))
+
+let data_fromName element name =
+  JS.log ("Getting from " ^ name ^ " value " ^ (Js.to_string (element##data_fromName (Js.string name))));
+  Js.to_string (element##data_fromName (Js.string name))
+  
+let data_update element name value =
+  element##data_update (Js.string name) (Js.string value)
 
 let makeTreeNode cy id node =
   add_node cy id "" "" node;

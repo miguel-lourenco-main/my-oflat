@@ -114,6 +114,8 @@ module rec FiniteAutomatonGraphics : sig
       method getColors:int
       method drawMinimize: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
       method inputNodesPainting: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
+      
+      method renameState: state -> string -> FiniteAutomatonGraphics.model
 	end
 end
 = 
@@ -304,7 +306,7 @@ struct
           (JS.alertStr (Lang.i18nAlertNoMoreStates ()))
         else 
         (position <- position + 1;
-        let letter = List.nth !sentence (position-1) in 
+        let letter = char2symb (List.nth !sentence (position-1)) in 
         let nextSteps = (transition (Array.get steps (position-1)) letter self#representation.transitions) in
           steps.(position) <- nextSteps;
           if (Set.size nextSteps) = 0 then
@@ -323,7 +325,7 @@ struct
         if position < 0 then
           (position <- 0; JS.alertStr (Lang.i18nAlertArrivedInitial ()))
         else 
-          (self#paintStates cy ((List.length !sentence) - position) (Array.get steps position) (Set.belongs (List.nth !sentence (position)) self#representation.alphabet); self#changeSentence())
+          (self#paintStates cy ((List.length !sentence) - position) (Array.get steps position) (Set.belongs (char2symb (List.nth !sentence (position))) self#representation.alphabet); self#changeSentence())
 
       method drawExample cy = 
         self#inputNodes cy;
@@ -553,5 +555,24 @@ struct
 
       method numberTransitions: int =
         Set.size self#representation.transitions
+        
+      method renameState state name =
+        let rep: t = self#representation in 
+        let initial = if state = rep.initialState then name else rep.initialState in
+        let newStates = Set.remove state (Set.add name rep.states) in
+        let newTransitions = Set.map (fun (s,n,t) -> 
+          if s = state then (name,n,t) else
+          if t = state then (s,n,name) else (s,n,t)
+        ) rep.transitions in
+        let newAcceptStates = Set.map (fun s -> if s = state then name else s) rep.acceptStates in
+        new FiniteAutomatonGraphics.model (Representation{
+          alphabet = rep.alphabet;
+          states = newStates;
+          initialState = initial;
+          transitions = newTransitions;
+          acceptStates = newAcceptStates
+      })
+      
+(*      method renameTransition transition name =*)
 end
 end

@@ -59,16 +59,16 @@ module Lang =
     i18n ["OFLAT"; "OFLAT"; "OFLAT"]
 
   let i18nVersion () = 
-    i18n ["Version 2.0"; "Versão 2.0"; "Version 2.0"]
-
-  let i18nDefine () = 
-    i18n ["Define regular expression"; "Definir expressão regular"; "Définir une expression régulière"]
-
-  let i18nStartGraph () = 
-    i18n ["New automaton"; "Novo autómato"; "Nouvel automate"]
+    i18n ["Version 2.1"; "Versão 2.1"; "Version 2.1"]
+    
+  let i18nNewModel () =
+    i18n ["New model"; "Novo modelo"; "Nouveau modèle"]
+    
+  let i18nEditModel () =
+    i18n ["Edit model"; "Editar modelo"; "Modifier le modèle"] 
 
   let i18nFitGraph () = 
-    i18n ["Fit automaton to box"; "Ajustar autómato à caixa"; "Ajuster l'automate à la boîte"]
+    i18n ["Fit to box"; "Ajustar à caixa"; "Ajustement à la boîte"]
 
 (** ---------------- Barra lateral segundo bloco ----------------- **)
   let i18nGenerate () = 
@@ -127,16 +127,16 @@ let i18nFeedback () =
 (** ---------------- Barra de topo ----------------- **)
 
 let i18nMainTitle1 () = 
-  i18n ["Animated Automata"; "Autómatos Animados"; "Automates animés"]
+  i18n ["Finite Automata"; "Autómatos Finitos"; "Automates Finis"]
 
 let i18nMainTitle2 () = 
-  i18n ["Regular Expressions"; "Expressões Regulares"; "Expressions régulières"]
+  i18n ["Regular Expressions"; "Expressões Regulares"; "Expressions Régulières"]
 
 let i18nMainTitle3 () = 
   i18n ["Exercises"; "Exercícios"; "Des exercices"]
 
 let i18nMainTitle4 () =
-  i18n ["Context free grammars"; "Gramáticas independentes de contexto"; "Grammaire sans contexte"]
+  i18n ["Context Free Grammars"; "Gramáticas Independentes de Contexto"; "Grammaires Sans Contexte"]
 
 (** ---------------- Footer ----------------- **)
 
@@ -166,6 +166,25 @@ let i18nFooter () =
   
 let i18nFooter1 () = 
   i18n ["INRIA Foundation"; "Fundação INRIA"; "INRIA Foundation"]
+
+(** ------------------ Modal ------------------- **)
+
+let i18nNewModelSelectType() =
+  i18n ["Select model type:"; "Selecionar o tipo de modelo:"; "Sélectionnez le type de modèle"]
+
+let i18nInstructionsFA () =
+  i18n ["Set the name of the initial state.";
+        "Defina o nome do estado inicial.";
+        "Définissez le nom de l'état initial."]
+
+let i18nInstructionsCFG() =
+  i18n ["The head of the rule of the first line is considered the initial variable of the grammar.
+The empty symbol can be indicated with a blank space or with the character ~."; 
+        "A cabeça da regra da primeira linha é considerada a variável inicial da gramática.
+O símbolo vazio pode ser indicado com um espaço em branco ou com o caracter ~.";
+        "L'en-tête de la règle de la première ligne est considérée comme la variable initiale de la grammaire.
+Le symbole vide peut être indiqué par un espace blanc ou par le caractère ~."]
+
 
 (** ---------------- Automatos ----------------- **)
 
@@ -731,20 +750,16 @@ let i18nAboutText15 () =
 
 (** ---------------- ToolTips ----------------- **)
 
-let i18nTooltipDefine () = 
-  i18n ["Allows to create a regular expression by inputting the corresponding string"; 
-  "Permite criar uma expressão regular através da colocação do texto que a define";
-  "Permet de créer une expression régulière en saisissant la chaîne correspondante"]
-
-let i18nTooltipStartGraph () = 
-  i18n ["Allows to start a new automaton to create it step-by-step"; 
-  "Permite começar um novo autómato de forma a criá-lo passo-a-passo";
-  "Permet de démarrer un nouvel automate pour le créer pas à pas"]
+let i18nTooltipNewModel () =
+  i18n ["Allows the creation of a new model."; "Permite a criação de um novo modelo."; "Permet la création d'un nouveau modèle."]
+  
+let i18nTooltipEditModel () =
+  i18n ["Edit the visible model."; "Editar o modelo visível."; "Modifiez le modèle visible."]
 
 let i18nTooltipFitGraph () = 
-  i18n ["Fits the automata or tree to the box"; 
-  "Ajusta o automato ou árvore à caixa";
-  "Adapte l'automate ou l'arbre à la boîte"]
+  i18n ["Fit visible graphics to the view box"; 
+  "Ajustar gráficos vísiveis à caixa de visualização";
+  "Ajuster les graphiques visibles à la zone d'aperçu"]
 
 let i18nTooltipGenerate () = 
   i18n ["Gives a list of words, of size smaller or equal a given size, accepted by the automaton"; 
@@ -892,6 +907,16 @@ let i18nPromptTextTestWord () =
     "Qual dos simbolos quer apagar?";
     "Lequel des symboles souhaitez-vous supprimer?"]
 
+  let i18nRenameStateQuestion () =
+    i18n ["What is the new name of the state?";
+    "Qual o novo nome do estado?";
+    "Quel est le nouveau nom de l'état?"]
+    
+  let i18nRenameTransition () =
+    i18n ["Which transition to rename?";
+    "Qual a transição a renomear?";
+    "Quelle transition pour renommer?"]
+
   let i18nTextMaximumSize () =
     i18n ["Please enter the maximum size for the words";
     "Por favor indique o tamanho máximo para as palavras";
@@ -908,6 +933,9 @@ let i18nPromptTextTestWord () =
       
   let i18nTextAddFinal () = 
     i18n ["Add final state"; "Adicionar estado final"; "Ajouter l'état final"]
+  
+  let i18nTextRenameState () =
+    i18n ["Rename state"; "Renomear estado"; "Renommer l'état"]
       
   let i18nTextAddTransition () =
     i18n ["Add transition"; "Adicionar transição"; "Ajouter une transition"]
@@ -1006,8 +1034,22 @@ let i18nTooltipToggleMode () =
         "Alterna entre os modos simples e tradicional";
         "Bascule entre les modes simple et traditionnel"]
 
+(** ----------------- Outros ------------------ **)
+let i18nConfirm () =
+  i18n ["Confirm"; "Confirmar"; "Confirmer"]
+  
+let i18nCancel () =
+  i18n ["Cancel"; "Cancelar"; "Annuler"]
 
-      (** ---------------- Antigos (fora de uso) ----------------- 
+let i18nErrorParsing () =
+  i18n ["Failed to parse string"; "Falha ao analisar a string"; "Impossible d'analyser la chaîne"]
+
+let i18nModelEditFA () =
+  i18n ["Edit the model directly on the graph. Try right-clicking or long-pressing an element of the graph.";
+        "Edita o modelo diretamente no grafo. Experimenta clicar com o lado direito do rato ou manter premido num elemento do grafo.";
+        "Modifiez le modèle directement sur le graphique. Essayez de cliquer avec le bouton droit de la souris ou d'appuyer longuement sur un élément du graphique."]
+
+(** ---------------- Antigos (fora de uso) -----------------
 
     let defineInputTitle lang =
       match lang with 

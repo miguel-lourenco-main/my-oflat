@@ -101,6 +101,7 @@ end
 
 module Error : ErrorSig =
 struct
+
 	let showImmediately =
 		false (* for debugging *)
 
@@ -139,6 +140,425 @@ struct
 		end
 end
 (*
+ * Set.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * mar/2022 (amd) - More functions; stable ordering.
+ * may/2021 (amd) - New projection functions; new fixed point function.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Polymorphic sets. Naive implementation.
+ *
+ * TODO: Improve the implementation or move to the functorized sets of
+ * the ocaml standard library.
+ *)
+
+module type SetSig =
+sig
+	(*type 'a t = 'a list*)
+	type 'a t (* opaque *)
+	val make : 'a list -> 'a t
+	val toList : 'a t -> 'a list
+	val empty : 'a t
+	
+	val makeSorted : 'a list -> 'a t
+	val sort: 'a t -> 'a t
+
+	val isEmpty : 'a t -> bool
+	val size : 'a t -> int
+	val compare_sizes: 'a t -> 'b t -> int
+	val compare_size_with : 'a t -> int -> int
+	val cons : 'a -> 'a t -> 'a t
+	val hd : 'a t -> 'a
+	val tl : 'a t -> 'a t
+	val cut : 'a t -> 'a * 'a t
+	val nth : 'a t -> int -> 'a
+	val nth_opt : 'a t -> int -> 'a option
+	val init : int -> (int -> 'a) -> 'a t
+	val flatten : 'a t t -> 'a t
+	
+	val iter : ('a -> unit) -> 'a t -> unit
+	val iteri : (int -> 'a -> unit) -> 'a t -> unit
+	val map : ('a -> 'b) -> 'a t -> 'b t
+	val mapi : (int -> 'a -> 'b) -> 'a t -> 'b t
+	val flatMap : ('a -> 'b t) -> 'a t -> 'b t
+	val flat_map : ('a -> 'b t) -> 'a t -> 'b t
+	val fold_left: ('a -> 'b -> 'a) -> 'a -> 'b t -> 'a
+	val fold_right: ('a -> 'b -> 'b) -> 'a t -> 'b -> 'b
+	val fold_left_s: ('a t -> 'b -> 'a t) -> 'a t -> 'b t -> 'a t
+	val fold_right_s: ('a -> 'b t -> 'b t) -> 'a t -> 'b t -> 'b t
+
+	val for_all : ('a -> bool) -> 'a t -> bool
+	val exists : ('a -> bool) -> 'a t -> bool
+	val belongs : 'a -> 'a t -> bool
+	val subset : 'a t -> 'a t -> bool
+	val equals : 'a t -> 'a t -> bool
+	
+	val find : ('a -> bool) -> 'a t -> 'a
+	val find_opt : ('a -> bool) -> 'a t -> 'a option
+	val filter : ('a -> bool) -> 'a t -> 'a t
+	
+	val partition : ('a -> bool) -> 'a t -> 'a t * 'a t
+	
+	val split : ('a * 'b) t -> 'a t * 'b t
+	val combine : 'a t -> 'b t -> ('a * 'b) t
+
+	val add : 'a -> 'a t -> 'a t
+	val remove : 'a -> 'a t -> 'a t
+	val inter : 'a t -> 'a t -> 'a t
+	val diff : 'a t -> 'a t -> 'a t
+	val union : 'a t -> 'a t -> 'a t
+
+	val combinations : 'a t -> 'b t -> ('a * 'b) t
+	val star : 'a list t -> int -> 'a list t
+	val allDistinct : ('a -> 'b) -> 'a t -> bool
+	val hasDuplicates : 'a t -> bool
+	val validate : 'a list -> string -> 'a t
+	val historicalFixedPoint : ('a t -> 'a t) -> ('a t) -> 'a t
+	val historicalFixedPointTracing : ('a t -> 'a t) -> ('a t) -> 'a t list
+	
+	val proj3_1 : ('a * 'b * 'c) t -> 'a t
+	val proj3_2 : ('a * 'b * 'c) t -> 'b t
+	val proj3_3 : ('a * 'b * 'c) t -> 'c t
+	val proj3_12 : ('a * 'b * 'c) t -> ('a * 'b) t
+	val proj3_23 : ('a * 'b * 'c) t -> ('b * 'c) t
+	
+	val test: unit -> int list list
+end
+
+module Set : SetSig =
+struct
+	type 'a t = 'a list
+	let delX (v :'a) = List.filter (fun x -> x <> v)
+	
+	let rec make (l: 'a list): 'a t =
+		match l with
+		| [] -> []
+		| x::xs -> x::make (delX x xs)
+	let toList (s: 'a t): 'a list = s
+	let empty: 'a t = []
+	
+	let makeSorted (l: 'a list): 'a t = List.sort_uniq compare l
+	let sort (s: 'a t): 'a list = List.sort compare s
+
+	let isEmpty (s: 'a t): bool = s = []
+	let size: 'a t -> int = List.length
+	let compare_sizes: 'a t -> 'b t -> int = List.compare_lengths
+	let compare_size_with: 'a t -> int -> int = List.compare_length_with
+(* cons: add 'x' at the begin if 'x' is new in 's' *)
+	let cons (v :'a) (s: 'a t): 'a t = if List.mem v s then s else v::s
+(* add: add 'x' at the end if 'x' is new in 's' *)
+	let add (v :'a) (s: 'a t): 'a t = if List.mem v s then s else s@[v]
+	let hd: 'a t -> 'a = List.hd
+	let tl: 'a t -> 'a t = List.tl
+	let cut (s: 'a t) = (List.hd s, List.tl s)
+	let nth: 'a t -> int -> 'a = List.nth
+	let nth_opt: 'a t -> int -> 'a option = List.nth_opt
+	let init: int -> (int -> 'a) -> 'a t = List.init
+	let flatten (ss: 'a t t): 'a t = make (List.flatten ss)
+	
+	let iter: ('a -> unit) -> 'a t -> unit = List.iter	
+	let iteri: (int -> 'a -> unit) -> 'a t -> unit = List.iteri	
+	let map (f: 'a -> 'b) (s: 'a t): 'b t = make (List.map f s)
+	let mapi (f: int -> 'a -> 'b) (s: 'a t): 'b t = make (List.mapi f s)
+	let flatMap (f: 'a -> 'b t) (s: 'a t): 'b t = flatten (List.map f s)
+	let flat_map: ('a -> 'b t) -> 'a t -> 'b t = flatMap
+	let fold_left: ('a -> 'b -> 'a) -> 'a -> 'b t -> 'a = List.fold_left
+	let fold_right: ('a -> 'b -> 'b) -> 'a t -> 'b -> 'b = List.fold_right
+	let fold_left_s f u (s: 'a t): 'b t = make (List.fold_left f u s)
+	let fold_right_s f u (s: 'a t): 'b t = make (List.fold_right f u s)
+	
+	let for_all: ('a -> bool) -> 'a t -> bool = List.for_all
+	let exists: ('a -> bool) -> 'a t -> bool = List.exists
+	let belongs: 'a -> 'a t -> bool = List.mem
+	let subset (s1: 'a t) (s2: 'a t): bool = List.for_all (fun v -> belongs v s2) s1
+	let equals (s1: 'a t) (s2: 'a t): bool = s1 = s2 || subset s1 s2 && subset s2 s1
+
+	let find: ('a -> bool) -> 'a t -> 'a = List.find
+	let find_opt: ('a -> bool) -> 'a t -> 'a option = List.find_opt	
+	let filter: ('a -> bool) -> 'a t -> 'a t = List.filter	(* already distinct *)
+	
+	let partition: ('a -> bool) -> 'a t -> 'a t * 'a t = List.partition	(* already distinct *)
+	
+	let split (s: ('a * 'b) t): 'a t * 'b t = let (a, b) = List.split s in (make a, make b)
+	let combine: 'a t -> 'b t -> ('a * 'b) t = List.combine
+	
+	let remove: 'a -> 'a t -> 'a t = delX
+	let inter (s1: 'a t) (s2: 'a t): 'a t = List.filter (fun v -> belongs v s2) s1
+	let diff (s1: 'a t) (s2: 'a t): 'a t = List.filter (fun v -> not (belongs v s2)) s1
+(* union: join s1 with the new elements of s2 *)
+	let union (s1: 'a t) (s2: 'a t): 'a t = s1 @ (diff s2 s1)
+
+	let combinations (s1: 'a t) (s2: 'b t): ('a * 'b) t =
+		flatMap (fun x -> List.map (fun y -> (x,y)) s2) s1	(* already distinct *)
+	let starOne (s: 'a list t) (n: int) (l: 'a t): 'a list t = (* private auxiliary *)
+		let z = n - (List.length l) in
+		let sel = filter (fun k -> List.length k <= z) s in
+			map (fun k -> k @ l) sel
+	let rec fixedPoint (f: 'a -> 'a) (x: 'a): 'a =
+		let next = f x in
+			if x = next then x
+			else fixedPoint f next
+	let star (s: 'a list t) (n: int): 'a list t =
+		fixedPoint (fun v -> union v (flatMap (starOne v n) s)) [[]]
+
+	let allDistinct f (s: 'a t): bool = size s = size (map f s)
+	let hasDuplicates (s: 'a t): bool = size s <> size (make s)
+	let validate (l: 'a list) (culprit: string): 'a t =
+		if hasDuplicates l
+			then Error.error culprit "Repetitions in set" empty
+			else make l
+
+	let rec acumFixedPoint (f: 'a t -> 'a t) (v: 'a t): 'a t =
+		let next = union v (f v) in
+			if v = next then v
+			else acumFixedPoint f next
+
+	let historicalFixedPoint (f: 'a t -> 'a t) (v: 'a t): 'a t =
+		let rec historicalFixedPointX (f: 'a t -> 'a t) (v: 'a t) (acum: 'a t): 'a t =
+			let next = f v in
+			let newAcum = union v acum in
+			if acum = newAcum then v
+			else historicalFixedPointX f next newAcum
+		in
+			historicalFixedPointX f v empty
+
+	let historicalFixedPointTracing (f: 'a t -> 'a t) (v: 'a t): 'a t list =
+		let rec historicalFixedPointX (f: 'a t -> 'a t) (v: 'a t) (acum: 'a t) (trace: 'a t list): 'a t list =
+			let next = f v in
+			let newTrace = trace@[next] in
+			let newAcum = union v acum in
+			if acum = newAcum then trace
+			else historicalFixedPointX f next newAcum newTrace
+		in
+			historicalFixedPointX f v empty [v]
+
+	let proj3_1 s3 = map (fun (a,_,_) -> a) s3
+	let proj3_2 s3 = map (fun (_,b,_) -> b) s3
+	let proj3_3 s3 = map (fun (_,_,c) -> c) s3
+	let proj3_12 s3 = map (fun (a,b,_) -> (a,b)) s3
+	let proj3_23 s3 = map (fun (_,b,c) -> (b,c)) s3
+
+	let test (): int list list =	(* Set.test ();; *)
+		toList (star (make[ [1]; [2;3]]) 4)
+end
+
+module type UPSetSig = (* unordered pair set *)
+sig
+	type 'a t
+	val make : ('a * 'a) list -> 'a t
+	val toList : 'a t -> ('a * 'a) list
+	val empty : 'a t
+	val size : 'a t -> int
+	val belongs : 'a * 'a -> 'a t -> bool
+	val union : 'a t -> 'a t -> 'a t
+	val add : 'a * 'a -> 'a t -> 'a t
+	val inter : 'a t -> 'a t -> 'a t
+	val diff : 'a t -> 'a t -> 'a t
+	val subset : 'a t -> 'a t -> bool
+	val map : ('a * 'a -> 'b * 'b) -> 'a t -> 'b t
+	val filter : ('a * 'a -> bool) -> 'a t -> ('a * 'a) Set.t
+	val for_all : ('a * 'a -> bool) -> 'a t -> bool
+	val exists : ('a * 'a -> bool) -> 'a t -> bool
+	val exists : ('a * 'a -> bool) -> 'a t -> bool
+	val flatten : 'a t t -> 'a t
+	val flatMap : ('a -> 'b t) -> 'a t -> 'b t
+	val iter : ('a * 'a -> unit) -> 'a t -> unit
+	val partition : ('a * 'a -> bool) -> 'a t -> ('a * 'a) Set.t * ('a * 'a) Set.t
+	val combinations : 'a t -> 'b t -> ('a * 'b) t
+	val star : 'a list t -> int -> 'a list t
+	val allDistinct : ('a * 'a -> 'b) -> 'a t -> bool
+	val hasDuplicates : 'a t -> bool
+	val validate : ('a * 'a) list -> string -> 'a t
+	val test: unit -> (int * int) list
+end
+
+module UPSet : UPSetSig =
+struct
+	type 'a t = ('a*'a) Set.t
+
+	(* invariant: a < b for all pairs (a,b) *)
+	let ord (a,b) = if a < b then (a, b)		(* keep *)
+					else if b < a then (b, a)	(* swap *)
+					else failwith "UPSet.ord"	(* error *)
+
+	let make (l: ('a*'a) list): 'a t =
+		let l1 = List.filter (fun (a,b) -> a <> b) l in
+		let l2 = List.map ord l1 in
+			Set.make l2
+	let toList (s: 'a t): ('a*'a) list = Set.toList s
+
+	let empty: 'a t = Set.empty
+	let size (s: 'a t): int = Set.size s
+	let belongs (v: 'a*'a) (s: 'a t): bool = Set.belongs (ord v) s
+	let union (s1: 'a t) (s2: 'a t): 'a t = Set.union s1 s2
+	let add (v: 'a*'a) (s: 'a t): 'a t = Set.add (ord v) s
+	let inter (s1: 'a t) (s2: 'a t): 'a t = Set.inter s1 s2
+	let diff (s1: 'a t) (s2: 'a t): 'a t = Set.diff s1 s2
+	let subset (s1: 'a t) (s2: 'a t): bool = Set.subset s1 s2
+
+	let map f (s: 'a t) = make (Set.toList (Set.map f s))
+	let filter f (s: 'a t) = Set.filter f s
+	let for_all f (s: 'a t) = Set.for_all f s
+	let exists f (s: 'a t) = Set.exists f s
+	let flatten (ss: 'a t t) = failwith "UPSet.flatten"
+	let flatMap f (s: 'a t) = failwith "UPSet.flatMap"
+	let iter f (s: 'a t) = Set.iter f s
+	let partition f (s: 'a t) = Set.partition f s
+	let combinations (s1: 'a t) (s2: 'b t): ('a * 'b) t = failwith "UPSet.combinations"
+	let star (s: 'a list t) (n: int): 'a list t = failwith "UPSet.star"
+
+	let allDistinct f (s: 'a t) = Set.allDistinct f s
+	let hasDuplicates (s: 'a t): bool = Set.hasDuplicates s
+	let validate (l: ('a*'a) list) (culprit: string): 'a t = failwith "UPSet.validate"
+	let test () =	(* UPSet.test ();; *)
+		toList (make [(1,1);(1,2);(2,2);(3,2);(3,2);(2,3)])
+end
+(*
+ * BasicTypes.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * apr/2022 (amd) - The type 'symbol' is now opaque type an can be internally
+ *						represented using a char or a string. Required several changes
+ *						all over the code of several modules.
+ * mar/2021 (amd) - New types 'property', 'properties'.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Some types and constants used across all the modules.
+ *)
+module type BasicTypesSig =
+sig
+	type 'a set = 'a Set.t
+	
+	type symbol (* opaque *)
+	type symbols = symbol set
+	type symbolList = symbol list
+	type variable = symbol
+	type variables = variable set
+	type word = symbol list
+	type words = word set
+	type state = string
+	type states = state set
+	type property = string
+	type properties = property set
+
+	val char2symb : char -> symbol
+	val str2symb : string -> symbol
+	val symb2str : symbol -> string
+	val symb : string -> symbol
+	val epsilon : symbol
+	val dollar : symbol
+	val draftVar : variable
+	val str2word : string -> word
+	val word : string -> word
+	val symbols : string -> symbols
+	val word2str : word -> string
+	val strings2words : string list -> word list
+	val words2strings : word list -> string list
+end
+
+module BasicTypes : BasicTypesSig =
+struct
+	type 'a set = 'a Set.t
+
+	(*
+	type symbol = string
+	let char2symb c: symbol = Char.escaped c
+	let str2symb s: symbol = s
+	let symb2str s: string = s
+	*)
+
+	type symbol = char
+	let char2symb c: symbol = c
+	let str2symb s: symbol = if String.length s = 1 then String.get s 0 else '?'
+	let symb2str s: string = Char.escaped s	
+	
+	let symb s: symbol  = str2symb s	
+	
+	type symbols = symbol set
+	type symbolList = symbol list
+	
+	let epsilon: symbol = symb "~" (* used for representing the empty transitions *)
+	let dollar: symbol = symb "$"
+
+	type variable = symbol
+	type variables = variable set
+
+	let draftVar: variable = symb "_"
+
+	type word = symbol list
+	type words = word set
+	
+	type state = string
+	type states = state set
+
+	type property = string
+	type properties = property set
+
+	(* let str2word s =      //only ocaml >= 4.06
+		List.init (String.length s) (String.get s) ; *)
+	let str2word (s:string): word =
+		let n = String.length s in
+		let rec iterStr i =
+			if i < n then (char2symb s.[i])::iterStr (i+1)
+			else []
+		in
+			iterStr 0
+
+	let word s = str2word s
+
+	let symbols s = Set.make (word s)
+
+	let word2str (w:word): string =
+		let strs = List.map symb2str w in
+			String.concat "" strs
+
+	let strings2words ss =
+		List.map str2word ss
+		
+	let words2strings ws =
+		List.map word2str ws
+
+end
+(*
  * Util.ml
  *
  * This file is part of the OCamlFlat library
@@ -168,21 +588,18 @@ end
  *
  * TODO: Check if this is the right place for some of this functions.
  *)
+ 
+open BasicTypes
 
 module type UtilSig =
 sig
-	val ch2str : char -> string
-	val str2word : string -> char list
-	val word2str : char list -> string
-	val strings2words : string list -> char list list
-	val words2strings : char list list -> string list
 	val stripChars : string -> string -> string
 	val stripHead : string -> string
-	val char2DisplayString : char -> string
+	val symbol2DisplayString : symbol -> string
 	val string2DisplayString : string -> string
-	val charList2DisplayString : char list -> string
+	val symbolList2DisplayString : symbol list -> string
 	val stringList2DisplayString : string list -> string
-	val transitions2DisplayString : (string*char*string) list -> string
+	val transitions2DisplayString : (string*symbol*string) list -> string
 
 	val flatMap:  ('a -> 'b list) -> 'a list -> 'b list
 	val concatAll : 'a list -> 'a list list -> 'a list list
@@ -194,43 +611,19 @@ sig
 	val print : string list -> unit
 	val println : string list -> unit
 	val header : string -> unit
-	val printAlphabet : char list -> unit
-	val printStates : string list -> unit
-	val printTransition : string -> char -> string -> unit
-	val printWords : char list list -> unit
-	val printStrings : string list -> unit
+	val printAlphabet : symbols -> unit
+	val printStates : states -> unit
+	val printTransition : string -> symbol -> string -> unit
+	val printWords : words -> unit
+	val printStrings : string set -> unit
 	val show : string -> unit
 
 	val handleHomeDir : string -> string
-	val testing : bool -> bool
+	val testing : bool -> string -> bool
 end
 
 module Util : UtilSig =
 struct
-	let ch2str c =
-		Char.escaped c
-
-	(* let str2word s =      //only ocaml >= 4.06
-		List.init (String.length s) (String.get s) ; *)
-	let str2word s =
-		let n = String.length s in
-		let rec iterStr i =
-			if i < n then s.[i]::iterStr (i+1)
-			else []
-		in
-			iterStr 0
-
-	let word2str w =
-		let buf = Buffer.create 16 in
-		let () = List.iter (Buffer.add_char buf) w in
-			Buffer.contents buf
-
-	let strings2words ss =
-		List.map str2word ss
-		
-	let words2strings ws =
-		List.map word2str ws
-
 	let stripChars s cs =
 		let len = String.length s in
 		let j = ref 0 in
@@ -270,23 +663,23 @@ struct
 			done;
 			Bytes.to_string (Bytes.sub res 0 !j)
 
-	let char2DisplayString c =
-		"'" ^ (Char.escaped c) ^ "'"
+	let symbol2DisplayString s =
+		"\"" ^ symb2str s ^ "\""
 
 	let string2DisplayString s =
 		"\"" ^ s ^ "\""
-
-	let charList2DisplayString l =
-		let l1 = List.map (fun c -> (Char.escaped c)) l in
+	
+	let symbolList2DisplayString l =
+		let l1 = List.map (fun c -> (symb2str c)) l in
 		let core = String.concat "'; '" l1 in
-			"['" ^ core ^ "']"
+			"['" ^ core ^ "']"	
 	
 	let stringList2DisplayString l =
 		let core = String.concat "\"; \"" l in
 			"[\"" ^ core ^ "\"]"
 
 	let transition2DisplayString (a,b,c) =
-		Printf.sprintf "(\"%s\", '%c', \"%s\")" a b c
+		Printf.sprintf "(\"%s\", '%s', \"%s\")" a (symb2str b) c
 	
 	let transitions2DisplayString l =
 		let l1 = List.map transition2DisplayString l in
@@ -342,31 +735,31 @@ struct
 		print_newline()
 
 	let header (str: string) =
-		println ["----------"] ;
+		println ["------------------------------------------------"] ;
 		println [str]
 
-	let printAlphabet (alf:char list) =
-		List.iter (fun x -> print [ch2str x; ", "]) alf;
+	let printAlphabet (a: symbols) =
+		Set.iter (fun x -> print [symb2str x; ", "]) a;
 		println []
 
-	let printStates (st:string list) =
-		List.iter (fun x -> print [x; ", "]) st;
+	let printStates (st:states) =
+		Set.iter (fun x -> print [x; ", "]) st;
 		println []
 
-	let printTransition (a:string) (b:char) (c:string) =
-		println ["("; a; ", "; ch2str b; ", "; c; ")"]
+	let printTransition (a:string) (b:symbol) (c:string) =
+		println ["("; a; ", "; symb2str b; ", "; c; ")"]
 
-	let printWord (w:char list) =
+	let printWord (w:word) =
 		println ["'"; word2str w; "'"]
 
-	let printWords (l: char list list) =
-		List.iter printWord l
+	let printWords (s: words) =
+		Set.iter printWord s
 		
 	let printString (s: string) =
 		println ["'"; s; "'"]
 
-	let printStrings (l: string list) =
-		List.iter printString l
+	let printStrings (s: string set) =
+		Set.iter printString s
 		
 	let show s =
 		print_string ("|" ^ s ^ "|\n")
@@ -385,8 +778,13 @@ struct
 					"/home/" ^ String.sub s 1 (n - 1)
 			else s
 
-	let testing(active) =
-		active && try ignore (Sys.getenv("TESTING")); true with _ -> false
+	let testing active moduleName =
+		let forceActive = false in
+		let regularActive = (active && try ignore (Sys.getenv("TESTING")); true with _ -> false) in
+		let active = forceActive || regularActive in
+			if active then
+				header ("### Testing " ^ moduleName ^ " ###");
+			active
 end
 
 module UtilTests =
@@ -397,238 +795,15 @@ struct
 		Util.println [Util.loadFile "examples/fa_abc.json"]
 
 	let test1 () =
-		let a = Util.word2str ['e';'r';'t'] in
-		let b = Util.word2str ['4';'5';'y'] in
+		let a = word2str [symb "e";symb "r";symb "t"] in
+		let b = word2str [symb "4";symb "5";symb "y"] in
 			Util.println [a; b]
 
 	let runAll : unit =
-		if Util.testing(active) then (
-			Util.header "UtilTests";
+		if Util.testing active "Util" then begin
 			test0 ();
 			test1 ()
-		)
-end
-(*
- * Set.ml
- *
- * This file is part of the OCamlFlat library
- *
- * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
- * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
- *
- * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
- * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
- *
- * This software is distributed under the terms of the GPLv3 license.
- * See the included LICENSE file for details.
- *
- *  Written by Artur Miguel Dias (amd)
- *)
-
-(*
- * ChangeLog:
- *
- * may/2021 (amd) - New projection functions; new fixed point function.
- * jan/2021 (amd) - Module in an independent file.
- * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
- *)
-
-(*
- * Description: Polymorphic sets. Naive implementation.
- *
- * TODO: Improve the implementation or move to the functorized sets of
- * the ocaml standard library.
- *)
-
-module type SetSig =
-sig
-	(*type 'a t = 'a list*)
-	type 'a t (* opaque *)
-	val make : 'a list -> 'a t
-	val toList : 'a t -> 'a list
-	val cut : 'a t -> 'a * 'a t
-	val empty : 'a t
-	val size : 'a t -> int
-	val belongs : 'a -> 'a t -> bool
-	val union : 'a t -> 'a t -> 'a t
-	val nth : 'a t -> int -> 'a
-	val add : 'a -> 'a t -> 'a t
-	val remove : 'a -> 'a t -> 'a t
-	val inter : 'a t -> 'a t -> 'a t
-	val diff : 'a t -> 'a t -> 'a t
-	val subset : 'a t -> 'a t -> bool
-	val map : ('a -> 'b) -> 'a t -> 'b t
-	val mapi : (int -> 'a -> 'b) -> 'a t -> 'b t
-	val filter : ('a -> bool) -> 'a t -> 'a t
-	val for_all : ('a -> bool) -> 'a t -> bool
-	val exists : ('a -> bool) -> 'a t -> bool
-	val flatten : 'a t t -> 'a t
-	val flatMap : ('a -> 'b t) -> 'a t -> 'b t
-	val iter : ('a -> unit) -> 'a t -> unit
-	val partition : ('a -> bool) -> 'a t -> 'a t * 'a t
-	val combinations : 'a t -> 'b t -> ('a * 'b) t
-	val star : 'a list t -> int -> 'a list t
-	val allDistinct : ('a -> 'b) -> 'a t -> bool
-	val hasDuplicates : 'a t -> bool
-	val validate : 'a list -> string -> 'a t
-	val historicalFixedPoint : ('a t -> 'a t) -> ('a t) -> 'a t
-	val historicalFixedPointTracing : ('a t -> 'a t) -> ('a t) -> 'a t list
-	
-	val proj3_1 : ('a * 'b * 'c) t -> 'a t
-	val proj3_2 : ('a * 'b * 'c) t -> 'b t
-	val proj3_3 : ('a * 'b * 'c) t -> 'c t
-	val proj3_12 : ('a * 'b * 'c) t -> ('a * 'b) t
-	val proj3_23 : ('a * 'b * 'c) t -> ('b * 'c) t
-	
-	val test: unit -> int list list
-end
-
-module Set : SetSig =
-struct
-	type 'a t = 'a list
-	let make (l: 'a list): 'a t = List.sort_uniq compare l
-	let toList (s: 'a t): 'a list = s
-	let cut (s: 'a t) = (List.hd s, List.tl s)
-
-	let empty: 'a t = []
-	let size (s: 'a t): int = List.length s
-	let belongs (v: 'a) (s: 'a t): bool = List.mem v s
-	let union (s1: 'a t) (s2: 'a t): 'a t = make (s1 @ s2)
-	let nth (s: 'a t) (n: int) : 'a = List.nth s n
-	let add (v: 'a) (s: 'a t): 'a t = make (v :: s)
-	let remove (v: 'a) (s: 'a t): 'a t = List.filter (fun x -> x <> v) s
-	let inter (s1: 'a t) (s2: 'a t): 'a t = List.filter (fun x -> belongs x s2) s1
-	let diff (s1: 'a t) (s2: 'a t): 'a t = List.filter (fun x -> not (belongs x s2)) s1
-	let subset (s1: 'a t) (s2: 'a t): bool = List.for_all (fun x -> belongs x s2) s1
-	
-	let map f s = make (List.map f s)
-	let mapi f s = make (List.mapi f s)
-	let filter f s = List.filter f s
-	let for_all f s = List.for_all f s
-	let exists f s = List.exists f s
-	let flatten ss = make (List.flatten ss)
-	let flatMap f s = flatten (List.map f s)
-	let iter f s = List.iter f s
-	let partition f s = let (a, b) = List.partition f s in (a, b)	(* <- already ordered *)
-	let combinations (s1: 'a t) (s2: 'b t): ('a * 'b) t =
-		flatMap (fun x -> List.map (fun y -> (x,y)) s2) s1	(* <- already ordered *)
-	let starOne (s: 'a list t) (n: int) (l:'a list): 'a list t = (* private auxiliary *)
-		let z = n - (List.length l) in
-		let sel = filter (fun k -> List.length k <= z) s in
-			map (fun k -> k @ l) sel
-	let star (s: 'a list t) (n: int): 'a list t =
-		Util.fixedPoint (fun x -> union x (flatMap (starOne x n) s)) [[]]
-
-	let allDistinct f s = size s = size (map f s)
-	let hasDuplicates (s: 'a t): bool = size s <> size (make s)
-	let validate (l: 'a list) (culprit: string): 'a t =
-		if hasDuplicates l
-			then Error.error culprit "Repetitions in set" empty
-			else make l
-
-	let rec acumFixedPoint (f: 'a t -> 'a t) (x: 'a t): 'a t =
-		let next = union x (f x) in
-			if x = next then x
-			else acumFixedPoint f next
-
-	let historicalFixedPoint (f: 'a t -> 'a t) (x: 'a t): 'a t =
-		let rec historicalFixedPointX (f: 'a t -> 'a t) (x: 'a t) (acum: 'a t): 'a t =
-			let next = f x in
-			let newAcum = union x acum in
-			if acum = newAcum then x
-			else historicalFixedPointX f next newAcum
-		in
-			historicalFixedPointX f x empty
-
-	let historicalFixedPointTracing (f: 'a t -> 'a t) (x: 'a t): 'a t list =
-		let rec historicalFixedPointX (f: 'a t -> 'a t) (x: 'a t) (acum: 'a t) (trace: 'a t list): 'a t list =
-			let next = f x in
-			let newTrace = trace@[next] in
-			let newAcum = union x acum in
-			if acum = newAcum then trace
-			else historicalFixedPointX f next newAcum newTrace
-		in
-			historicalFixedPointX f x empty [x]
-
-	let proj3_1 s3 = map ( fun (a,_,_) -> a ) s3
-	let proj3_2 s3 = map ( fun (_,b,_) -> b ) s3
-	let proj3_3 s3 = map ( fun (_,_,c) -> c ) s3
-	let proj3_12 s3 = map (fun (a,b,_) -> (a,b)) s3
-	let proj3_23 s3 = map (fun (_,b,c) -> (b,c)) s3
-
-	let test (): int list list =	(* Set.test ();; *)
-		toList (star (make[ [1]; [2;3]]) 4)
-end
-
-module type UPSetSig = (* unordered pair set *)
-sig
-	type 'a t
-	val make : ('a * 'a) list -> 'a t
-	val toList : 'a t -> ('a * 'a) list
-	val empty : 'a t
-	val size : 'a t -> int
-	val belongs : 'a * 'a -> 'a t -> bool
-	val union : 'a t -> 'a t -> 'a t
-	val add : 'a * 'a -> 'a t -> 'a t
-	val inter : 'a t -> 'a t -> 'a t
-	val diff : 'a t -> 'a t -> 'a t
-	val subset : 'a t -> 'a t -> bool
-	val map : ('a * 'a -> 'b * 'b) -> 'a t -> 'b t
-	val filter : ('a * 'a -> bool) -> 'a t -> ('a * 'a) Set.t
-	val for_all : ('a * 'a -> bool) -> 'a t -> bool
-	val exists : ('a * 'a -> bool) -> 'a t -> bool
-	val flatten : 'a t t -> 'a t
-	val flatMap : ('a -> 'b t) -> 'a t -> 'b t
-	val iter : ('a * 'a -> unit) -> 'a t -> unit
-	val partition : ('a * 'a -> bool) -> 'a t -> ('a * 'a) Set.t * ('a * 'a) Set.t
-	val combinations : 'a t -> 'b t -> ('a * 'b) t
-	val star : 'a list t -> int -> 'a list t
-	val allDistinct : ('a * 'a -> 'b) -> 'a t -> bool
-	val hasDuplicates : 'a t -> bool
-	val validate : ('a * 'a) list -> string -> 'a t
-	val test: unit -> (int * int) list
-end
-
-module UPSet : UPSetSig =
-struct
-	type 'a t = ('a*'a) Set.t
-
-	(* invariant: a < b for all pairs (a,b) *)
-	let ord (a,b) = if a < b then (a, b)		(* keep *)
-					else if a > b then (b, a)	(* swap *)
-					else failwith "UPSet.ord"	(* error *)
-
-	let make (l: ('a*'a) list): 'a t =
-		let l1 = List.filter (fun (a,b) -> a <> b) l in
-		let l2 = List.map ord l1 in
-			Set.make l2
-	let toList (s: 'a t): ('a*'a) list = Set.toList s
-
-	let empty: 'a t = Set.empty
-	let size (s: 'a t): int = Set.size s
-	let belongs (v: 'a*'a) (s: 'a t): bool = Set.belongs (ord v) s
-	let union (s1: 'a t) (s2: 'a t): 'a t = Set.union s1 s2
-	let add (v: 'a*'a) (s: 'a t): 'a t = Set.add (ord v) s
-	let inter (s1: 'a t) (s2: 'a t): 'a t = Set.inter s1 s2
-	let diff (s1: 'a t) (s2: 'a t): 'a t = Set.diff s1 s2
-	let subset (s1: 'a t) (s2: 'a t): bool = Set.subset s1 s2
-
-	let map f (s: 'a t) = make (Set.toList (Set.map f s))
-	let filter f (s: 'a t) = Set.filter f s
-	let for_all f (s: 'a t) = Set.for_all f s
-	let exists f (s: 'a t) = Set.exists f s
-	let flatten (ss: 'a t t) = failwith "UPSet.flatten"
-	let flatMap f (s: 'a t) = failwith "UPSet.flatMap"
-	let iter f (s: 'a t) = Set.iter f s
-	let partition f (s: 'a t) = Set.partition f s
-	let combinations (s1: 'a t) (s2: 'b t): ('a * 'b) t = failwith "UPSet.combinations"
-	let star (s: 'a list t) (n: int): 'a list t = failwith "UPSet.star"
-
-	let allDistinct f (s: 'a t) = Set.allDistinct f s
-	let hasDuplicates (s: 'a t): bool = Set.hasDuplicates s
-	let validate (l: ('a*'a) list) (culprit: string): 'a t = failwith "UPSet.validate"
-	let test () =	(* UPSet.test ();; *)
-		toList (make [(1,1);(1,2);(2,2);(3,2);(3,2);(2,3)])
+		end
 end
 (*
  * Scanner.ml
@@ -740,6 +915,8 @@ end
 (*
  * ChangeLog:
  *
+ * apr/2022 (amd) - Added the "make" family of functions. Required several changes
+ *						all over the code of several modules.
  * may/2021 (amd) - Added a second parser, for OCaml values syntax. The output
  *                  is regular JSon.
  * jan/2021 (amd) - Added a very simple recursive descent parser for JSon.
@@ -750,6 +927,9 @@ end
 (*
  * Description: Very simple JSon parser, plus some JSon handling functions.
  *)
+
+open BasicTypes
+open Scanner
 
 module type JSonSig =
 sig
@@ -768,15 +948,28 @@ sig
 	val show : t -> unit
 	val remove : t -> string list -> t
 
+	val isNull : t -> bool
 	val hasField : t -> string -> bool
+	
+	val fieldSymbol : t -> string -> symbol
+(*	val fieldSymbolList : t -> string -> symbol list *)
+	val fieldSymbolSet : t -> string -> symbol set
+	
 	val fieldString : t -> string -> string
-	val fieldStringList : t -> string -> string list
-	val fieldStringSet : t -> string -> string Set.t
-	val fieldCharList : t -> string -> char list
-	val fieldCharSet : t -> string -> char Set.t
-	val fieldTriplesList : t -> string -> (string * char * string) list
-	val fieldTriplesSet : t -> string -> (string * char * string) Set.t
+(*	val fieldStringList : t -> string -> string list *)
+	val fieldStringSet : t -> string -> string set
+
+(*	val fieldTriplesList : t -> string -> (string * symbol * string) list *)
+	val fieldTriplesSet : t -> string -> (string * symbol * string) set
+
 	val append: t -> t -> t
+	
+    val makeSymbol : symbol -> t
+	val makeSymbolSet : symbol set -> t
+    val makeString : string -> t
+    val makeStringSet : string set -> t
+    val makeTriplesSet : (string * symbol * string) set -> t
+    val makeAssoc : (string * t) list -> t
 end
 
 module JSon : JSonSig =
@@ -787,35 +980,33 @@ struct
 		| JAssoc of (string * t) list
 		| JList of t list
 
+	let parseString delim =
+		skip();	(* skip quotation mark *)
+		let tk = getToken (fun c -> c <> delim) in
+			match curr () with
+				| x when x = delim -> skip(); tk
+				| err -> expecting ("closing '" ^ (Char.escaped delim) ^ "'") err
+				
+	let parseWord () =
+		getToken (fun c -> 'a' <= c && c <= 'z'
+					|| 'A' <= c && c <= 'Z'
+					|| '0' <= c && c <= '9'
+					|| c = '_')
+
+	let parseLabel () =
+		match curr() with
+			| '"' -> parseString '"'
+			| 'a'..'z' -> parseWord ()
+			| err -> expecting "'STRING' or '}'" err
+
+	let checkEOF () =
+		match curr() with
+			| ' ' -> ()
+			| err -> expecting "'EOF'" err
+
+
 	module JSonParsing = (* JSon syntax *)
 	struct
-		open Scanner
-
-		let parseString () =
-			skip();	(* skip quotation mark *)
-			let tk = getToken (fun c -> c <> '"') in
-				match curr () with
-					| '"' -> skip(); tk
-					| err -> expecting "closing '\"'" err
-
-		let parseWord () =
-			getToken (fun c -> 'a' <= c && c <= 'z'
-						|| 'A' <= c && c <= 'Z'
-						|| '0' <= c && c <= '9'
-						|| c = '_')
-
-		let parseLabel () =
-			match curr() with
-				| '"' -> parseString ()
-				| 'a'..'z' -> parseWord ()
-				| err -> expecting "'STRING' or '}'" err
-
-		let checkEOF () =
-			match curr() with
-				| ' ' -> ()
-				| err -> expecting "'EOF'" err
-
-
 		let rec parsePair () =
 			let label = parseLabel () in
 				match curr() with
@@ -852,7 +1043,7 @@ struct
 
 		and parseJSon s =
 			match curr() with
-				| '"' -> JString (parseString ())
+				| '"' -> JString (parseString '"')
 				| '[' -> JList (parseList ())
 				| '{' -> JAssoc (parseAssoc ())
 				| err -> expecting "'JSON'" err
@@ -868,33 +1059,6 @@ struct
 
 	module OCamlValueParsing = (* OCaml value syntax *)
 	struct
-		open Scanner
-
-		let parseString (delim) =
-			skip();	(* skip quotation mark *)
-			let tk = getToken (fun c -> c <> delim) in
-				match curr () with
-					| x when x = delim -> skip(); tk
-					| err -> expecting "closing '\"'" err
-
-		let parseWord () =
-			getToken (fun c -> 'a' <= c && c <= 'z'
-						|| 'A' <= c && c <= 'Z'
-						|| '0' <= c && c <= '9'
-						|| c = '_')
-
-		let parseLabel () =
-			match curr() with
-				| '"' -> parseString ('"')
-				| 'a'..'z' -> parseWord ()
-				| err -> expecting "'STRING' or '}'" err
-
-		let checkEOF () =
-			match curr() with
-				| ' ' -> ()
-				| err -> expecting "'EOF'" err
-
-
 		let rec parsePair () =
 			let label = parseLabel () in
 				match curr() with
@@ -945,8 +1109,8 @@ struct
 
 		and parseOon s =
 			match curr() with
-				| '"' -> JString (parseString ('"'))
-				| '\'' -> JString (parseString ('\''))
+				| '"' -> JString (parseString '"')
+				| '\''-> JString (parseString '\'')
 				| '[' -> JList (parseList ())
 				| '(' -> JList (parseTuple ())
 				| '{' -> JAssoc (parseAssoc ())
@@ -1016,18 +1180,18 @@ struct
 		| JString s ->
 				"\"" ^ s ^ "\""
 		| JList l when List.exists isComplex l ->
-				let elems = List.map (textual (tab2+1) (tab2+1)) l in (
+				let elems = List.map (textualOCaml (tab2+1) (tab2+1)) l in (
 						"[\n"
 						^ String.concat (",\n") elems ^ "\n"
 						^ tab tab2 ^ "]"
 					)
 		| JList l ->
-				let elems = List.map (textual 0 0) l in
+				let elems = List.map (textualOCaml 0 0) l in
 					("[" ^ String.concat ", " elems ^ "]")
 		| JAssoc [] ->
 				"{}"
 		| JAssoc l ->
-				let field (s,j) = tab (tab2+1) ^ s ^ " : " ^ textual 0 (tab2+1) j in
+				let field (s,j) = tab (tab2+1) ^ s ^ " : " ^ textualOCaml 0 (tab2+1) j in
 					let elems = List.map field l in (
 						"{\n"
 						^ String.concat ",\n" elems ^ "\n"
@@ -1052,6 +1216,9 @@ struct
 
 
 (* MEMBERSHIP *)
+	let isNull j =
+		j = JNull
+
 	let hasField j name =
 		match j with
 		| JAssoc obj -> (
@@ -1075,6 +1242,29 @@ struct
 (* MORE *)
 
 	let error = Error.error
+	
+	let dummySymb = symb "#"
+
+	let fieldSymbol (j: t) (field: string): symbol =
+		match j |> getField field with
+		| JNull -> error field "Missing field" dummySymb
+		| JString s -> str2symb s
+		| _ -> error field "Expected symbol" dummySymb
+
+	let asSymbol (j: t) (field: string): symbol =
+		match j with
+		| JString s -> str2symb s
+		| _ -> error field "Expected symbol" dummySymb
+
+	let fieldSymbolList (j: t) (field: string): symbol list =
+		match j |> getField field with
+		| JNull -> error field "Missing field" []
+		| JList l -> List.map (fun j -> asSymbol j field) l
+		| _ -> error field "Expected symbol list" []
+
+	let fieldSymbolSet (j: t) (field: string): symbol set =
+		Set.validate (fieldSymbolList j field) field
+
 
 	let fieldString (j: t) (field: string) =
 		match j |> getField field with
@@ -1096,40 +1286,48 @@ struct
 	let fieldStringSet (j: t) (field: string) =
 		Set.validate (fieldStringList j field) field
 
-	let asChar (j: t) (field: string) =
+	let asStringSymbolString (j: t) (field: string) =
 		match j with
-		| JString s when String.length s = 1 -> String.get s 0
-		| _ -> error field "Expected char" '#'
+		| JList [a; b; c] -> (asString a field, asSymbol b field, asString c field)
+		| _ -> error field "Malformed triple" ("#",dummySymb,"#")
 
-	let fieldCharList (j: t) (field: string) =
-		match j |> getField field with
-		| JNull -> error field "Missing field" []
-		| JList l -> List.map (fun j -> asChar j field) l
-		| _ -> error field "Expected char list" []
-
-	let fieldCharSet (j: t) (field: string) =
-		Set.validate (fieldCharList j field) field
-
-	let asStringCharString (j: t) (field: string) =
-		match j with
-		| JList [a; b; c] -> (asString a field, asChar b field, asString c field)
-		| _ -> error field "Malformed triple" ("#",'#',"#")
 
 	let fieldTriplesList (j: t) (field: string) =
 		match j |> getField field with
 		| JNull -> error field "Missing field" []
-		| JList l -> List.map (fun j -> asStringCharString j field) l
+		| JList l -> List.map (fun j -> asStringSymbolString j field) l
 		| _ -> []
 
 	let fieldTriplesSet (j: t) (field: string) =
 		Set.validate (fieldTriplesList j field) field
+	
 	
 	let append j1 j2 =
 		match j1, j2 with
 		| JAssoc l1, JAssoc l2 -> JAssoc (l1 @ l2)
 		| _, _ -> failwith "JSon.append: not Assoc"
 
+	let makeSymbol s =
+		JString (symb2str s)
+
+	let makeSymbolSet s =
+		JList (List.map makeSymbol (Set.toList s))
+		
+	let makeString s =
+		JString s
+
+	let makeStringSet s =
+		JList (List.map makeString (Set.toList s))
+
+	let makeTriplesSet s =
+		JList (List.map (fun (a,b,c) ->
+				JList [JString a; JString (symb2str b); JString c]) (Set.toList s))
+
+    let makeAssoc l =
+		JAssoc l
 end
+
+
 
 module JSonTests =
 struct
@@ -1175,65 +1373,11 @@ struct
 			JSon.show oon2
 
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "JSonTests";
+		if Util.testing active "JSon" then begin
 			test ()
-		)
+		end
 
 end
-(*
- * BasicTypes.ml
- *
- * This file is part of the OCamlFlat library
- *
- * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
- * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
- *
- * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
- * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
- *
- * This software is distributed under the terms of the GPLv3 license.
- * See the included LICENSE file for details.
- *
- *  Written by Artur Miguel Dias (amd)
- *)
-
-(*
- * ChangeLog:
- *
- * mar/2021 (amd) - New types 'property', 'properties'.
- * jan/2021 (amd) - Module in an independent file.
- * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
- *)
-
-(*
- * Description: Some types and constants used across all the modules.
- *)
-
-module BasicTypes =
-struct
-	type 'a set = 'a Set.t
-
-	type symbol = char
-	type symbols = symbol set
-
-	type variable = char
-	type variables = char set
-
-	let epsilon: symbol = '~' (* used for representing the empty transitions *)
-	let dollar: symbol = '$' (* used for representing input end *)
-	
-	type word = symbol list
-	type words = word set
-
-	type state = string
-	type states = state set
-
-	type property = string
-	type properties = property set
-end
-
-open BasicTypes
 (*
  * RegExpSyntax.ml
  *
@@ -1264,13 +1408,16 @@ open BasicTypes
  * Description: A very simple parser for regular expressions.
  *)
 
+open BasicTypes
+open Scanner
+
 module type RegExpSyntaxSig =
 sig
 	type t =
 		| Plus of t * t
 		| Seq of t * t
 		| Star of t
-		| Symb of char
+		| Symb of symbol
 		| Empty
 		| Zero
  
@@ -1295,11 +1442,9 @@ struct
 		| Plus of t * t
 		| Seq of t * t
 		| Star of t
-		| Symb of char
+		| Symb of symbol
 		| Empty
 		| Zero
-
-	open Scanner
 
 	let rec parseExp () =
 		let t = parseTerm () in
@@ -1326,7 +1471,7 @@ struct
 			| '(' -> skip(); parseParentised ()
 			| '+' | '*' -> invalid "Invalid use of wildcard\n"
 			| ' ' -> invalid "Premature end of expression\n"
-			| c -> skip(); (Symb c)
+			| c -> skip(); (Symb (char2symb c))
 
 	and parseParentised () =
 		let e = parseExp () in (
@@ -1354,7 +1499,7 @@ struct
 					^ (if n > 1 then ")" else "")
 			| Star(r) ->
 					toStringN 2 r ^ "*"
-			| Symb(c) -> String.make 1 c
+			| Symb(c) -> symb2str c
 			| Empty -> "~"
 			| Zero -> "!"
 
@@ -1365,7 +1510,8 @@ struct
 		Util.println [toString re]
 end
 
-module RegExpSyntaxTests = struct
+module RegExpSyntaxTests =
+struct
 	let active = false
 
 	let test0 () =
@@ -1377,11 +1523,10 @@ module RegExpSyntaxTests = struct
 			RegExpSyntax.show re
 
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "RegExpSyntaxTests";
+		if Util.testing active "RegExpSyntax" then begin
 			test0 ();
 			test1 ()
-	)
+		end
 end
 (*
  * CFGSyntax.ml
@@ -1412,34 +1557,36 @@ end
 (*
  * Description: A very simple parser for CFG syntax.
  *)
+ 
+open BasicTypes
+open Scanner
 
 module type CFGSyntaxSig =
 sig
-	type rule = { head : char; body : char list; }
+	type rule = { head : symbol; body : symbol list; }
 	type rules = rule Set.t
 
 	val parse : string Set.t -> rule Set.t
+	val parseLine : string -> rule Set.t
 	val toStringList : rule Set.t -> string list
-	val (-->) : char -> string -> rule
+	val (-->) : symbol -> string -> rule
 	val show : rule Set.t -> unit
 end
 
 module CFGSyntax: CFGSyntaxSig =
 struct
-	type rule = { head : char; body : char list; }
+	type rule = { head : symbol; body : symbol list; }
 	type rules = rule Set.t
-
-	open Scanner
 
 	let isWhite c =
 		List.mem c [' '; '\t']
-
-	let rec parseHead () =
+	
+	let rec parseHead () : symbol =
 		match curr() with
 			| ' ' -> invalid "Premature end of expression\n"
-			| c -> skip() ; c
+			| c -> skip() ; char2symb c
 
-	let rec parseNeck () =
+	let rec parseNeck (): unit =
 		match curr() with
 			| ' ' -> invalid "Premature end of expression\n"
 			| '-' -> skip();
@@ -1447,7 +1594,7 @@ struct
 					else invalid "Bad neck\n"
 			| _ -> invalid "Bad neck\n"
 
-	let rec parseBody () =
+	let rec parseBody (): symbolList list =
 		match curr() with
 			| ' ' -> [[]]
 			| '|' -> skip(); []::parseBody ()
@@ -1455,9 +1602,9 @@ struct
 			| c -> skip();
 					match parseBody () with
 						| [] -> invalid "never happens"
-						| x::xs -> (c::x)::xs
+						| x::xs -> ((char2symb c)::x)::xs
 
-	let parseLine line =
+	let parseLine line: rule Set.t =
 		if String.trim line = "" then
 			Set.empty
 		else (
@@ -1471,25 +1618,25 @@ struct
 				Set.empty
 		)
 
-	let parse rs =
+	let parse rs: rule Set.t =
 		Set.flatMap parseLine rs
 
-	let toString1 r =
+	let toString1 r: string =
 		let h = r.head in
 		let b = if r.body = [] then [epsilon] else r.body in
-		let full = [h; ' '; '-'; '>' ; ' '] @ b in
-			String.concat "" (List.map (String.make 1) full)
+		let full = [symb2str h; " -> "] @ (List.map symb2str b) in
+			String.concat "" full
 
-	let toString rs =
+	let toString rs: string =
 		let rl = Set.toList rs in
 		String.concat "\n" (List.map toString1 rl)
 
-	let toStringList rs =
+	let toStringList rs: string list =
 		let rl = Set.toList rs in
 			List.map toString1 rl
 	
 	let (-->) h b : rule =
-		{ head = h; body = Util.str2word b } ;;
+		{ head = h; body = str2word b } ;;
 
 	let show rs =
 		Util.println [toString rs]
@@ -1510,14 +1657,13 @@ struct
 			CFGSyntax.show rules
 
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "CFGSyntaxTests";
+		if Util.testing active "CFGSyntax" then begin
 			Util.header "test0";
 			test0 ();
 			Util.header "test1";
 			test1 ();
 			Util.header ""
-	)
+		end
 end
 (*
  * Examples.ml
@@ -1711,8 +1857,9 @@ struct
 			rules : [	"S -> 1S0 | P",
 						"P -> 0P1 | ~" ]
 		} |}
-
+		
 	let cfg_balanced = {| {
+
 			kind : "context free grammar",
 			description : "Language of balanced square bracket parentheses",
 			name : "cfg_balanced",
@@ -1822,7 +1969,7 @@ struct
 
 	let jsonExample name =
 		let j = JSon.parse (example name) in
-			if j = JSon.JNull then
+			if JSon.isNull j then
 				Error.show "example" name;
 			j
 
@@ -1883,11 +2030,11 @@ struct
 
 	let fromAlternatives alt =
 		match alt with
-			| JSon j -> j
-			| Text str -> JSon.parse str
-			| File str -> JSon.fromFile str
-			| Predef str -> JSon.parse (Examples.example str)
-			| _ -> JSon.JNull
+		| JSon j -> j
+		| Text str -> JSon.parse str
+		| File str -> JSon.fromFile str
+		| Predef str -> JSon.parse (Examples.example str)
+		| _ -> JSon.JNull
 end
 
 module Entity =
@@ -1906,21 +2053,19 @@ struct
 	}
 
 	let fromJSon (j: JSon.t) (expectedKind: string): t =
-		let open JSon in
-		if j = JNull then
+		if JSon.isNull j then
 			dummyId expectedKind
 		else {
-			kind = fieldString j "kind";
-			description = fieldString j "description";
-			name = fieldString j "name"
+			kind = JSon.fieldString j "kind";
+			description = JSon.fieldString j "description";
+			name = JSon.fieldString j "name"
 		}
 		
 	let toJSon (rep: t): JSon.t =
-		let open JSon in
-		JAssoc [
-			("kind", JString rep.kind);
-			("description", JString rep.description);
-			("name", JString rep.name)
+		JSon.makeAssoc [
+			("kind", JSon.makeString rep.kind);
+			("description", JSon.makeString rep.description);
+			("name", JSon.makeString rep.name)
 		]
 
 	class virtual entity (arg: ('r,'x) Arg.alternatives) (expectedKind: string) =
@@ -1967,9 +2112,9 @@ struct
 		()
 
 	let runAll =
-		if Util.testing(active) then
-			Util.header "EntityTests";
+		if Util.testing active "Entity" then begin
 			test0 ()
+		end
 end
 
 (*
@@ -2002,6 +2147,8 @@ end
  * Description: Support to pedagogical exercises. The solutions are validated
  * using unit tests.
  *)
+
+open BasicTypes
 
 module type ExerciseSig =
 sig
@@ -2039,7 +2186,7 @@ struct
 	}
 	
 	let fromJSon j =
-		if j = JSon.JNull || not (JSon.hasField j "kind") then {
+		if JSon.isNull j || not (JSon.hasField j "kind") then {
 			problem = "_";
 			inside = Set.empty;
 			outside = Set.empty;
@@ -2047,24 +2194,17 @@ struct
 		}
 		else {
 			problem = JSon.fieldString j "problem";
-			inside = Set.map Util.str2word (JSon.fieldStringSet j "inside");
-			outside = Set.map Util.str2word (JSon.fieldStringSet j "outside");
+			inside = Set.map str2word (JSon.fieldStringSet j "inside");
+			outside = Set.map str2word (JSon.fieldStringSet j "outside");
 			properties = JSon.fieldStringSet j "properties"
 		}
 	
 	let toJSon (rep: t): JSon.t =
-		let open JSon in
-		JAssoc [
-			("problem", JString rep.problem );
-			("inside", JList (List.map
-							(fun w -> JString (Util.word2str w))
-							(Set.toList rep.inside)));
-			("outside", JList (List.map
-							(fun w -> JString (Util.word2str w))
-							(Set.toList rep.outside)));
-			("properties", JList (List.map
-							(fun w -> JString w)
-							(Set.toList rep.properties)))
+		JSon.makeAssoc [
+			("problem", JSon.makeString rep.problem);
+			("inside", JSon.makeStringSet (Set.map word2str rep.inside));
+			("outside", JSon.makeStringSet (Set.map word2str rep.outside));
+			("properties", JSon.makeStringSet rep.properties)
 		]
 
 	class exercise (arg: (t,t) Arg.alternatives ) =
@@ -2103,10 +2243,9 @@ struct
 			JSon.show je
 
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "ExercicesTests";
+		if Util.testing active "Exercices" then begin
 			test0 ()
-		)
+		end
 end
 
 
@@ -2143,6 +2282,8 @@ end
  * TODO: Probably add a new method "canonical" to generate a
  * normalized/simplified version of the FLAT model.
  *)
+
+open BasicTypes
 
 module type ModelSig =
 sig
@@ -2252,6 +2393,7 @@ end
  * TODO: More cleanup.
  *)
  
+open BasicTypes
 
 module type FiniteAutomatonSig = sig
 
@@ -2362,7 +2504,7 @@ struct
 	}
 
 	let fromJSon (j: JSon.t): t =
-		if j = JSon.JNull || not (JSon.hasField j "kind") then {
+		if JSon.isNull j || not (JSon.hasField j "kind") then {
 			alphabet = Set.empty;
 			states = Set.make ["_"];
 			initialState = "_";
@@ -2370,7 +2512,7 @@ struct
 			acceptStates = Set.empty
 		}
 		else {
-			alphabet = JSon.fieldCharSet j "alphabet";
+			alphabet = JSon.fieldSymbolSet j "alphabet";
 			states = JSon.fieldStringSet j "states";
 			initialState = JSon.fieldString j "initialState";
 			transitions = JSon.fieldTriplesSet j "transitions";
@@ -2378,14 +2520,12 @@ struct
 		}
 
 	let toJSon (rep: t): JSon.t =
-		let open JSon in
-		JAssoc [
-			("alphabet", JList (List.map (fun c -> JString (Util.ch2str c)) (Set.toList rep.alphabet)));
-			("states", JList (List.map (fun s -> JString s) (Set.toList rep.states)));
-			("initialState", JString rep.initialState);
-			("transitions", JList (List.map (fun (a,b,c) ->
-				JList [JString a; JString (Util.ch2str b); JString c]) (Set.toList rep.transitions)));
-			("acceptStates", JList (List.map (fun s -> JString s) (Set.toList rep.acceptStates)))
+		JSon.makeAssoc [
+			("alphabet", JSon.makeSymbolSet rep.alphabet);
+			("states", JSon.makeStringSet rep.states);
+			("initialState", JSon.makeString rep.initialState);
+			("transitions", JSon.makeTriplesSet rep.transitions);
+			("acceptStates", JSon.makeStringSet rep.acceptStates)
 		]
 
 	(*------Auxiliary functions---------*)
@@ -2436,7 +2576,7 @@ struct
 		}
 		|zzz}
 			(displayHeader name xTypeName)
-			(Util.charList2DisplayString repx.alphabet)
+			(Util.symbolList2DisplayString repx.alphabet)
 			(Util.stringList2DisplayString repx.states)
 			(Util.string2DisplayString repx.initialState)
 			(Util.transitions2DisplayString repx.transitions)
@@ -2588,7 +2728,7 @@ struct
 				let res = acceptX i w representation.transitions in
 
 				let printRes w sts =
-					Util.print ["('"; Util.word2str w; "',["];
+					Util.print ["('"; word2str w; "',["];
 					Set.iter (fun st -> Util.print [st; ";"]) sts;
 					Util.print ["])"];
 
@@ -3086,7 +3226,7 @@ struct
 		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
 		let fa2 = fa#toDeterministic in
 			Util.println ["productive states:"];
-			Util.printStates (Set.toList fa2#productive);
+			Util.printStates fa2#productive;
 			Util.println []
 
 	let faAccept = {| {
@@ -3129,50 +3269,50 @@ struct
 	let testAcceptBF () =
 		let fa = new FiniteAutomaton.model (Arg.Text faAccept) in
 			check fa#acceptBreadthFirst [];
-			check fa#acceptBreadthFirst ['a'];
-			check fa#acceptBreadthFirst ['a';'b'];
-			check fa#acceptBreadthFirst ['b'];
-			check fa#acceptBreadthFirst ['b';'a'];
-			check fa#acceptBreadthFirst ['a';'b';'b'];
-			check fa#acceptBreadthFirst ['a';'b';'a'];
-			check fa#acceptBreadthFirst ['b';'a';'a'];
-			check fa#acceptBreadthFirst ['b';'a';'b'];
+			check fa#acceptBreadthFirst (word "a");
+			check fa#acceptBreadthFirst (word "ab");
+			check fa#acceptBreadthFirst (word "b");
+			check fa#acceptBreadthFirst (word "ba");
+			check fa#acceptBreadthFirst (word "abb");
+			check fa#acceptBreadthFirst (word "aba");
+			check fa#acceptBreadthFirst (word "baa");
+			check fa#acceptBreadthFirst (word "bab");
 			Util.println []
 
 	let testAcceptBF2 () =
 		let fa = new FiniteAutomaton.model (Arg.Text faAccept2) in
 			check fa#acceptBreadthFirst [];
-			check fa#acceptBreadthFirst ['a'];
-			check fa#acceptBreadthFirst ['a';'d'];
-			check fa#acceptBreadthFirst ['a';'b';'a';'d'];
-			check fa#acceptBreadthFirst ['c'];
+			check fa#acceptBreadthFirst (word "a");
+			check fa#acceptBreadthFirst (word "ad");
+			check fa#acceptBreadthFirst (word "abad");
+			check fa#acceptBreadthFirst (word "c");
 			Util.println []
 
 	let testAccept () =
 		let fa = new FiniteAutomaton.model (Arg.Text faAccept) in
 			check fa#accept [];
-			check fa#accept ['a'];
-			check fa#accept ['a';'b'];
-			check fa#accept ['b'];
-			check fa#accept ['b';'a'];
-			check fa#accept ['a';'b';'b'];
-			check fa#accept ['a';'b';'a'];
-			check fa#accept ['b';'a';'a'];
-			check fa#accept ['b';'a';'b'];
+			check fa#accept (word "a");
+			check fa#accept (word "ab");
+			check fa#accept (word "b");
+			check fa#accept (word "ba");
+			check fa#accept (word "abb");
+			check fa#accept (word "aba");
+			check fa#accept (word "baa");
+			check fa#accept (word "bab");
 			Util.println []
 
 	let testAccept2 () =
 		let fa = new FiniteAutomaton.model (Arg.Text faAccept2) in
 			check fa#accept [];
-			check fa#accept ['a'];
-			check fa#accept ['a';'d'];
-			check fa#accept ['a';'b';'a';'d'];
-			check fa#accept ['c'];
+			check fa#accept (word "a");
+			check fa#accept (word "ad");
+			check fa#accept (word "abad");
+			check fa#accept (word "c");
 			Util.println []
 
 	let testAccTrace () =
 		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
-			fa#acceptWithTracing ['a';'b';'e']
+			fa#acceptWithTracing (word "abe")
 
 	let faGenerate = {| {
 		kind : "finite automaton",
@@ -3233,53 +3373,53 @@ struct
 
 	let testGenerate () =
 		let fa = new FiniteAutomaton.model (Arg.Text faGenerate) in
-			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0) );
-			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1) );
-			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (fa#generate 2) );
-			Util.println ["generated words size 100:"]; Util.printWords (Set.toList (fa#generate 100) );
+			Util.println ["generated words size 0:"]; Util.printWords (fa#generate 0);
+			Util.println ["generated words size 1:"]; Util.printWords (fa#generate 1);
+			Util.println ["generated words size 2:"]; Util.printWords (fa#generate 2);
+			Util.println ["generated words size 100:"]; Util.printWords (fa#generate 100);
 			Util.println []
 
 	let testGenerate2 () =
 		let fa = new FiniteAutomaton.model (Arg.Text faGenerate2) in
-			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0));
-			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1));
-			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (fa#generate 2));
-			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (fa#generate 3) );
-			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (fa#generate 4) );
-			Util.println ["generated words size 18:"]; Util.printWords (Set.toList (fa#generate 18) );
+			Util.println ["generated words size 0:"]; Util.printWords (fa#generate 0);
+			Util.println ["generated words size 1:"]; Util.printWords (fa#generate 1);
+			Util.println ["generated words size 2:"]; Util.printWords (fa#generate 2);
+			Util.println ["generated words size 3:"]; Util.printWords (fa#generate 3);
+			Util.println ["generated words size 4:"]; Util.printWords (fa#generate 4);
+			Util.println ["generated words size 18:"]; Util.printWords (fa#generate 18);
 
 			Util.println []
 
 	let testGenerate3 () =
 		let fa = new FiniteAutomaton.model (Arg.Text faGenerate3) in
-			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0));
-			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1));
-			Util.println ["generated words size 10:"]; Util.printWords (Set.toList (fa#generate 10));
-			Util.println ["generated words size 50:"]; Util.printWords (Set.toList (fa#generate 50));
-			Util.println ["generated words size 100:"]; Util.printWords (Set.toList (fa#generate 100));
-			Util.println ["generated words size 1000:"]; Util.printWords (Set.toList (fa#generate 1000));
+			Util.println ["generated words size 0:"]; Util.printWords (fa#generate 0);
+			Util.println ["generated words size 1:"]; Util.printWords (fa#generate 1);
+			Util.println ["generated words size 10:"]; Util.printWords (fa#generate 10);
+			Util.println ["generated words size 50:"]; Util.printWords (fa#generate 50);
+			Util.println ["generated words size 100:"]; Util.printWords (fa#generate 100);
+			Util.println ["generated words size 1000:"]; Util.printWords (fa#generate 1000);
 			Util.println []
 
 	let testGenerate4 () =
 		let fa = new FiniteAutomaton.model (Arg.Text faGenerate4) in
-			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (fa#generate 0));
-			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (fa#generate 1));
-			Util.println ["generated words size 10:"]; Util.printWords (Set.toList (fa#generate 10));
-			Util.println ["generated words size 100:"]; Util.printWords (Set.toList (fa#generate 100));
+			Util.println ["generated words size 0:"]; Util.printWords (fa#generate 0);
+			Util.println ["generated words size 1:"]; Util.printWords (fa#generate 1);
+			Util.println ["generated words size 10:"]; Util.printWords (fa#generate 10);
+			Util.println ["generated words size 100:"]; Util.printWords (fa#generate 100);
 			Util.println []
 
 	let testGenerateUntil () =
 		let fa = new FiniteAutomaton.model (Arg.Text faGenerate) in
-			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
+			Util.println ["generated words size 5:"]; Util.printWords (fa#generateUntil 5);
 			Util.println [];
 		let fa = new FiniteAutomaton.model (Arg.Text faGenerate2) in
-			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
+			Util.println ["generated words size 5:"]; Util.printWords (fa#generateUntil 5);
 			Util.println [];
 		let fa = new FiniteAutomaton.model (Arg.Text faGenerate3) in
-			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
+			Util.println ["generated words size 5:"]; Util.printWords (fa#generateUntil 5);
 			Util.println [];
 		let fa = new FiniteAutomaton.model (Arg.Text faGenerate4) in
-			Util.println ["generated words size 5:"]; Util.printWords (Set.toList (fa#generateUntil 5));
+			Util.println ["generated words size 5:"]; Util.printWords (fa#generateUntil 5);
 			Util.println []
 
 	let faReach = {| {
@@ -3317,14 +3457,14 @@ struct
 			let fa2 = new FiniteAutomaton.model (Arg.Text faReach2) in
 			let start = fa#representation.initialState in
 			let start2 = fa2#representation.initialState in
-				Util.println ["reachable states:"]; Util.printStates (Set.toList (fa#reachable start)); Util.println [];
-				Util.println ["reachable states:"]; Util.printStates (Set.toList (fa#reachable start2)); Util.println []
+				Util.println ["reachable states:"]; Util.printStates (fa#reachable start); Util.println [];
+				Util.println ["reachable states:"]; Util.printStates (fa#reachable start2); Util.println []
 
 	let faProductive = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
-		alphabet : ["a","b"],
+		alphabet : ["a", "b"],
 		states : ["S1","S2","S3","S4"],
 		initialState : "S1",
 		transitions : [
@@ -3338,7 +3478,7 @@ struct
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
-		alphabet : ["a","b"],
+		alphabet : ["a", "b"],
 		states : ["S1","S2","S3","S4","S5","S6","S7"],
 		initialState : "S1",
 		transitions : [
@@ -3355,15 +3495,15 @@ struct
 	let testProductive () =
 		let fa = new FiniteAutomaton.model (Arg.Text faProductive) in
 		let fa2 = new FiniteAutomaton.model (Arg.Text faProductive2) in
-			Util.println ["productive states:"]; Util.printStates (Set.toList (fa#productive)); Util.println [];
-			Util.println ["productive states:"]; Util.printStates (Set.toList (fa2#productive)); Util.println []
+			Util.println ["productive states:"]; Util.printStates fa#productive; Util.println [];
+			Util.println ["productive states:"]; Util.printStates fa2#productive; Util.println []
 
 
 	let faClean = {| {
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
-		alphabet : ["a","b"],
+		alphabet : ["a", "b"],
 		states : ["S1","S2","S3","S4"],
 		initialState : "S1",
 		transitions : [
@@ -3377,7 +3517,7 @@ struct
 		kind : "finite automaton",
 		description : "this is an example",
 		name : "abc",
-		alphabet : ["a","b"],
+		alphabet : ["a", "b"],
 		states : ["S1","S2","S3","S4"],
 		initialState : "S1",
 		transitions : [
@@ -3484,7 +3624,7 @@ struct
 	let testEquivalence () =
 		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
 		let s = fa#equivalencePartition in
-			Set.iter (fun s -> Util.print ["set: "]; Util.printStates (Set.toList s)) s
+			Set.iter (fun s -> Util.print ["set: "]; Util.printStates s) s
 
 
 	let faMinimize = {| {
@@ -3589,49 +3729,33 @@ struct
 		let e = new Exercise.exercise (Arg.Predef "exer_astar") in
 		let fa = new FiniteAutomaton.model (Arg.Predef "dfa_astar") in
 		let (ins,outs,props) = fa#checkExerciseFailures e in	
-			Util.printWords (Set.toList ins);
-			Util.printWords (Set.toList outs);
-			Util.printStrings (Set.toList props)
+			Util.printWords ins;
+			Util.printWords outs;
+			Util.printStrings props
 
-	let testRepresentationX =
-		let xxx: FiniteAutomaton.tx =
-			let open FiniteAutomaton in {
-				alphabet = ['a'; 'b'];
-				states = ["S1"; "S2"; "S3"; "S4"; "S5"];
-				initialState = "S1";
-				transitions =
-				  [("S1", 'a', "S2"); ("S1", 'b', "S3"); ("S2", 'a', "S3");
-				   ("S2", 'b', "S4"); ("S3", 'a', "S2"); ("S3", 'b', "S4");
-				   ("S4", 'a', "S2"); ("S4", 'a', "S5"); ("S4", 'b', "S3")];
-				acceptStates = ["S4"]
-			}
-		in new FiniteAutomaton.model (Arg.RepresentationX xxx)
-
-
-(*
-	let fa_til = {| {
+	let faMinimize4 = {| {
 		kind : "finite automaton",
 		description : "this is an example",
-		name : "til",
-		alphabet : ["a","~"],
-		states : ["A","B"],
-		initialState : "A",
+		name : "abc",
+		alphabet : ["0", "1"],
+		states : ["00","01", "10", "11"],
+		initialState : "00",
 		transitions : [
-				["A","~","A"], ["B","~","A"],
-				["A","~","B"], ["A","a","B"], ["B","~","B"]
+				["00","1","01"], ["00","0","10"],
+				["01","1","00"], ["01","0","11"],
+				["10","0","00"], ["10","1","11"],
+				["11","1","10"], ["11","0","01"]
 			],
-		acceptStates : ["B"]
+		acceptStates : ["01"]
 	} |}
-	
-	let () =
-		let fa = new FiniteAutomaton.model (Arg.Text fa_til) in
-		let fa1 = fa#toDeterministic in
-			JSon.show (fa1#toJSon)	
-	*)
+
+	let testRepresentationX =
+		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
+		let x = fa#representationx in
+			new FiniteAutomaton.model (Arg.RepresentationX x)
 	
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "FiniteAutomatonTests";
+		if Util.testing active "FiniteAutomaton" then begin
 			testExercice ();
 			test0 ();
 			testBug ();
@@ -3641,7 +3765,7 @@ struct
 			testAccept ();
 			testAccept2 ();
 			testAccTrace ()
-		)
+		end
 end
 
 (*
@@ -3676,6 +3800,9 @@ end
  *
  * TODO: More cleanup. Improve the regular expression simplifier.
  *)
+
+open BasicTypes
+open RegExpSyntax
 
 module type RegularExpressionSig =
 sig	
@@ -3722,8 +3849,6 @@ end
 
 module RegularExpression : RegularExpressionSig =
 struct
-	open RegExpSyntax
-
 	type tx = string
 
 	type t = RegExpSyntax.t
@@ -3741,16 +3866,15 @@ struct
 		RegExpSyntax.toString re
 
 	let fromJSon j =
-		if j = JSon.JNull || not (JSon.hasField j "kind") then
+		if JSon.isNull j || not (JSon.hasField j "kind") then
 			RegExpSyntax.Zero
 		else
 			let re = JSon.fieldString j "re" in
 				RegExpSyntax.parse re
 
 	let toJSon (rep: t): JSon.t =
-		let open JSon in
-		JAssoc [
-			("re", JString (RegExpSyntax.toString rep));
+		JSon.makeAssoc [
+			("re", JSon.makeString (RegExpSyntax.toString rep));
 		]
 
 	(* auxiliary functions *)
@@ -3974,7 +4098,7 @@ struct
 
 				let printTreeX w re n =
 					let s = String.make (3*n) ' ' in
-					Util.println [s; Util.word2str w; " -> "; RegExpSyntax.toString re]
+					Util.println [s; word2str w; " -> "; RegExpSyntax.toString re]
 				in
 
 				let rec printTree t n =
@@ -4156,43 +4280,43 @@ struct
 
 	let testAlphabet () =
 		let re = new RegularExpression.model (Arg.Predef "re_abc") in
-			Util.println ["alphabet: "]; Util.printAlphabet (Set.toList (re#alphabet));
+			Util.println ["alphabet: "]; Util.printAlphabet re#alphabet;
 			Util.println []
 
 	let testAlphabet2 () =
 		let re = new RegularExpression.model (Arg.Predef "re_simple") in
-			Util.println ["alphabet: "]; Util.printAlphabet (Set.toList (re#alphabet));
+			Util.println ["alphabet: "]; Util.printAlphabet re#alphabet;
 			Util.println []
 
 	let testAlphabet3 () =
 		let re = new RegularExpression.model (Arg.Predef "re_complex") in
-			Util.println ["alphabet: "]; Util.printAlphabet (Set.toList (re#alphabet));
+			Util.println ["alphabet: "]; Util.printAlphabet re#alphabet;
 			Util.println []
 
 	let testAlphabet4 () =
 		let re = new RegularExpression.model (Arg.Predef "re_convoluted") in
-			Util.println ["alphabet: "]; Util.printAlphabet (Set.toList (re#alphabet));
+			Util.println ["alphabet: "]; Util.printAlphabet re#alphabet;
 			Util.println []
 
 	let testQuasiLang () =
 		let re = new RegularExpression.model (Arg.Predef "re_abc") in
 			let ws = re#quasiLanguage in
-			Util.printWords (Set.toList ws)
+			Util.printWords ws
 
 	let testQuasiLang2 () =
 		let re = new RegularExpression.model (Arg.Predef "re_simple") in
 			let ws = re#quasiLanguage in
-			Util.printWords (Set.toList ws)
+			Util.printWords ws
 
 	let testQuasiLang3 () =
 		let re = new RegularExpression.model (Arg.Predef "re_complex") in
 			let ws = re#quasiLanguage in
-			Util.printWords (Set.toList ws)
+			Util.printWords ws
 
 	let testQuasiLang4 () =
 		let re = new RegularExpression.model (Arg.Predef "re_convoluted") in
 			let ws = re#quasiLanguage in
-			Util.printWords (Set.toList ws)
+			Util.printWords ws
 
 	let check f w =
 		let msg = 
@@ -4201,54 +4325,54 @@ struct
 
 	let testAccept () =
 		let m = new RegularExpression.model (Arg.Predef "re_abc") in
-			check m#accept ['a';'a']
+			check m#accept (word "aa")
 
 	let testAccept2 () =
 		let m = new RegularExpression.model (Arg.Predef "re_simple") in
-			check m#accept ['a';'a']
+			check m#accept (word "aa")
 
 	let testAccept3 () =
 		let m = new RegularExpression.model (Arg.Predef "re_complex") in
-			check m#accept ['a';'a']
+			check m#accept (word "aa")
 
 	let testAccept4 () =
 		let m = new RegularExpression.model (Arg.Predef "re_convoluted") in
-			check m#accept ['a';'a']
+			check m#accept (word "aa")
 
 	let testGenerate () =
 		let re = new RegularExpression.model (Arg.Predef "re_abc") in
-			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (re#generate 0));
-			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (re#generate 1));
-			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (re#generate 2));
-			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (re#generate 3));
-			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (re#generate 4));
+			Util.println ["generated words size 0:"]; Util.printWords (re#generate 0);
+			Util.println ["generated words size 1:"]; Util.printWords (re#generate 1);
+			Util.println ["generated words size 2:"]; Util.printWords (re#generate 2);
+			Util.println ["generated words size 3:"]; Util.printWords (re#generate 3);
+			Util.println ["generated words size 4:"]; Util.printWords (re#generate 4);
 			Util.println []
 
 	let testGenerate2 () =
 		let re = new RegularExpression.model (Arg.Predef "re_simple") in
-			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (re#generate 0));
-			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (re#generate 1));
-			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (re#generate 2));
-			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (re#generate 3));
-			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (re#generate 4));
+			Util.println ["generated words size 0:"]; Util.printWords (re#generate 0);
+			Util.println ["generated words size 1:"]; Util.printWords (re#generate 1);
+			Util.println ["generated words size 2:"]; Util.printWords (re#generate 2);
+			Util.println ["generated words size 3:"]; Util.printWords (re#generate 3);
+			Util.println ["generated words size 4:"]; Util.printWords (re#generate 4);
 			Util.println []
 
 	let testGenerate3 () =
 		let re = new RegularExpression.model (Arg.Predef "re_complex") in
-			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (re#generate 0));
-			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (re#generate 1));
-			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (re#generate 2));
-			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (re#generate 3));
-			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (re#generate 4));
+			Util.println ["generated words size 0:"]; Util.printWords (re#generate 0);
+			Util.println ["generated words size 1:"]; Util.printWords (re#generate 1);
+			Util.println ["generated words size 2:"]; Util.printWords (re#generate 2);
+			Util.println ["generated words size 3:"]; Util.printWords (re#generate 3);
+			Util.println ["generated words size 4:"]; Util.printWords (re#generate 4);
 			Util.println []
 
 	let testGenerate4 () =
 		let re = new RegularExpression.model (Arg.Predef "re_convoluted") in
-			Util.println ["generated words size 0:"]; Util.printWords (Set.toList (re#generate 0));
-			Util.println ["generated words size 1:"]; Util.printWords (Set.toList (re#generate 1));
-			Util.println ["generated words size 2:"]; Util.printWords (Set.toList (re#generate 2));
-			Util.println ["generated words size 3:"]; Util.printWords (Set.toList (re#generate 3));
-			Util.println ["generated words size 4:"]; Util.printWords (Set.toList (re#generate 4));
+			Util.println ["generated words size 0:"]; Util.printWords (re#generate 0);
+			Util.println ["generated words size 1:"]; Util.printWords (re#generate 1);
+			Util.println ["generated words size 2:"]; Util.printWords (re#generate 2);
+			Util.println ["generated words size 3:"]; Util.printWords (re#generate 3);
+			Util.println ["generated words size 4:"]; Util.printWords (re#generate 4);
 			Util.println []
 
 	let testSimplify2 () =
@@ -4264,7 +4388,7 @@ struct
 
 	let testTrace () =
 		let re = new RegularExpression.model (Arg.Predef "re_simple") in
-			re#allTrees ['a';'c';'b';'a';'c';'b']
+			re#allTrees (word "acbacb")
 	
 	let re_more = {| {
 			kind : "regular expression",
@@ -4275,13 +4399,12 @@ struct
 				
 	let testMore () =
 		let re = new RegularExpression.model (Arg.Text re_more) in
-			re#allTrees ['a';'a']
+			re#allTrees (word "aa")
 
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "RegularExpressionTests";
+		if Util.testing active "RegularExpression" then begin
 			testMore ()
-		)
+		end
 end
 
 (*
@@ -4318,6 +4441,8 @@ end
  * TODO: More cleanup.
  *)
 
+open BasicTypes
+
 module type ContextFreeGrammarSig =
 sig
 	type cfgTree = Leaf of char | Root of char * cfgTree list
@@ -4334,6 +4459,11 @@ sig
 		rules : CFGSyntax.rules
 	}
 	val modelDesignation : string
+	
+	val first : word -> bool -> t -> symbol Set.t
+	val follow : symbol -> bool -> t -> symbol Set.t
+	val lookahead : CFGSyntax.rule -> bool -> t -> symbol Set.t
+	
 	class model :
 		(t,tx) Arg.alternatives ->
 			object
@@ -4347,6 +4477,9 @@ sig
 
 				method tracing: unit
 				method isRegular: bool
+				method first: word -> symbol Set.t
+			  method follow: symbol -> symbol Set.t
+			  method lookahead: CFGSyntax.rule -> symbol Set.t
 				method accept: word -> bool
 				method acceptWithTracing: word -> unit
 				method generate: int -> words
@@ -4402,32 +4535,29 @@ struct
 	}
 
 	let fromJSon j =
-		if j = JSon.JNull || not (JSon.hasField j "kind") then {
+		if JSon.isNull j || not (JSon.hasField j "kind") then {
 			alphabet = Set.empty;
-			variables = Set.make ['_'];
-			initial = '_';
+			variables = Set.make [draftVar];
+			initial = draftVar;
 			rules = Set.empty;
 		}
 		else {
-			alphabet = JSon.fieldCharSet j "alphabet";
-			variables = JSon.fieldCharSet j "variables";
-			initial = (JSon.fieldString j "initial").[0];
-			rules = CFGSyntax.parse (Set.make (JSon.fieldStringList j "rules"));
+			alphabet = JSon.fieldSymbolSet j "alphabet";
+			variables = JSon.fieldSymbolSet j "variables";
+			initial = JSon.fieldSymbol j "initial";
+			rules = CFGSyntax.parse (JSon.fieldStringSet j "rules");
 		}
 	
-	let ruleToJSon {head=h; body=b} =
-		let open JSon in
-		let aa = String.concat "" (List.map (fun x -> Util.ch2str x) b) in
-		let hh = Util.ch2str h in
-			JString (hh^" -> "^aa)
+	let rule2str {head=h; body=b} =
+		let bb = if b = [] then [epsilon] else b in
+			(symb2str h) ^ " -> " ^ (word2str bb)
 
 	let toJSon (rep: t): JSon.t =
-		let open JSon in
-		JAssoc [
-			("alphabet", JList (List.map (fun s -> JString (Util.ch2str s)) (Set.toList rep.alphabet)));
-			("variables", JList (List.map (fun s -> JString (Util.ch2str s)) (Set.toList rep.variables)));
-			("initial", JString (Util.ch2str rep.initial) );
-			("rules", JList (List.map ruleToJSon (Set.toList rep.rules)));
+		JSon.makeAssoc [
+			("alphabet", JSon.makeSymbolSet rep.alphabet);
+			("variables", JSon.makeSymbolSet rep.variables);
+			("initial", JSon.makeSymbol rep.initial);
+			("rules", JSon.makeStringSet (Set.map rule2str rep.rules))
 		]
 
 	(*------Auxiliary functions---------*)
@@ -4492,13 +4622,114 @@ struct
 		}
 		|zzz}
 			(displayHeader name xTypeName)
-			(Util.charList2DisplayString repx.alphabet)
-			(Util.charList2DisplayString repx.variables)
-			(Util.char2DisplayString repx.initial)
+			(Util.symbolList2DisplayString repx.alphabet)
+			(Util.symbolList2DisplayString repx.variables)
+			(Util.symbol2DisplayString repx.initial)
 			(Util.stringList2DisplayString repx.rules)
+
+
+  let removeEpsilonFromWord w =
+    List.filter (fun c -> c <> epsilon) w
+
+  let removeDollarFromWord w =
+    List.filter (fun c -> c <> dollar) w
+
+  let rec doWordGenerateEmptyX w seen (rep:t) =
+    let rec doGenerateEmpty x =
+      if List.mem x seen
+      then false
+      else(
+		    let bodies = bodiesOfHead x rep.rules in
+		    Set.exists (fun b -> doWordGenerateEmptyX b (x::seen) rep) bodies 
+		  )
+		in      
+      List.for_all doGenerateEmpty w
+
+  let doWordGenerateEmpty w (rep:t) =
+    doWordGenerateEmptyX (removeDollarFromWord w) [] rep
+
+  let rec firstX testWord seen simple (rep:t) =
+    match testWord with
+		  | [] -> Set.empty
+			| [x] when Set.belongs x rep.variables -> 
+					let bodies = bodiesOfHead x rep.rules in
+					if Set.belongs x seen 
+					  then Set.empty
+					  else let result = Set.flatMap ( fun b ->
+					          let result = firstX b (Set.add x seen) simple rep in
+                    let empty = if b = []
+                                then Set.make [epsilon]
+                                else Set.empty in
+					          Set.union empty result
+					        ) bodies
+					        in
+                  if Set.exists (fun b -> doWordGenerateEmpty b rep) bodies 
+                    then Set.union result (Set.make [epsilon])
+                    else Set.make (removeEpsilonFromWord (Set.toList result))
+			| x::xs when Set.belongs x rep.alphabet -> 
+					Set.make [x]
+			| x::xs -> Set.union 
+		  						(firstX [x] seen simple rep) 
+									(if doWordGenerateEmpty [x] rep then firstX xs seen simple rep else Set.empty)  
+
+  let first2 (testWord:word) simple (rep:t) =
+    firstX testWord Set.empty simple rep
+
+  let rec first (testWord:word) simple (rep:t) =
+    let first = first2 testWord simple rep in
+    if simple then Set.filter (fun c -> c <> epsilon) first else first
+
+	let getFollowRules (testSymbol:symbol) (rep:t) =
+	  Set.filter (fun r -> Set.belongs testSymbol (Set.make r.body) ) rep.rules
+
+  let rec getFollowInfo2 testSymbol h b =
+    match b with
+      | [] -> []
+      | x::xs when x = testSymbol -> (h, xs) :: getFollowInfo2 testSymbol h xs
+      | x::xs -> getFollowInfo2 testSymbol h xs
+
+  (* given a variable X, returns the pairs (Y,w2) *)
+  let getFollowInfo testSymbol rep =
+    let rules = Set.toList (getFollowRules testSymbol rep) in
+    List.flatten (List.map (fun r -> getFollowInfo2 testSymbol r.head r.body) rules )
+
+    
+  let rec followX (testSymbol:symbol) seen simple (rep:t) =
+    let pairs = Set.make (getFollowInfo testSymbol rep) in
+    let dollar = if testSymbol = rep.initial
+                  then Set.make [dollar]
+                  else Set.empty
+    in
+    let set = Set.flatMap (fun (y,w) -> 
+          Set.union 
+            (Set.filter (fun s -> s <> epsilon) (first w simple rep))
+            (if (not (Set.belongs y seen) && doWordGenerateEmpty w rep) 
+              then followX y (Set.add testSymbol seen) simple rep
+              else Set.empty
+            )
+    ) pairs 
+    in
+    Set.union set dollar
+    
+  let follow2 testSymbol simple rep =
+    followX testSymbol (Set.make []) simple rep
+  
+  let follow testSymbol simple rep =
+    let follow = follow2 testSymbol simple rep in
+    if simple then Set.filter (fun c -> c <> dollar) follow else follow
+
+
+  let lookahead rule simple (rep:t) =
+    let x = rule.head in
+    let w = rule.body in
+      Set.filter (
+        fun c -> c <> epsilon 
+      ) (Set.union (first2 w simple rep) (if doWordGenerateEmpty w rep then follow2 x simple rep else Set.empty))
 
 	class model (arg: (t,tx) Arg.alternatives) =
 		object(self) inherit Model.model arg modelDesignation as super
+
+      val mutable simplified = false
 
 			val representation: t =
 				match arg with
@@ -4557,7 +4788,7 @@ struct
 				;
 
 				if not isInitialValid then
-					Error.error (Util.ch2str representation.initial)
+					Error.error (symb2str representation.initial)
 						"Symbol initial does not belong to the set of all variables" ()
 				;
 
@@ -4603,9 +4834,12 @@ struct
 					in
 						Set.for_all (fun b -> isLeftLinearX b) bs
 				in
-
 					isRightLinear bs || isLeftLinear bs
 
+
+      method first testWord = first testWord simplified self#representation
+      method follow testSymbol = follow testSymbol simplified self#representation
+      method lookahead rule = lookahead rule simplified self#representation
 
 			(* This method checks if the given word is accepted by the grammar
 			*
@@ -4780,7 +5014,7 @@ struct
 
 				let printWset ws =
 					Util.print ["["];
-					Set.iter (fun w -> Util.print [Util.word2str w; ";"]) ws;
+					Set.iter (fun w -> Util.print [word2str w; ";"]) ws;
 					Util.println ["]"];
 				in
 
@@ -4857,7 +5091,7 @@ end
 module ContextFreeGrammarTests: sig end =
 struct
 	let active = false
-
+	
 	let test0 () =
 		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
 		let j = m#toJSon in
@@ -4867,7 +5101,7 @@ struct
 		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_balanced") in
 		let e = new Exercise.exercise (Arg.Predef "exer_balanced") in
 		let result = m#checkExercise e in
-			if result then Util.print ["it works"] else Util.print ["it does not work"]
+			if result then Util.println ["it works"] else Util.println ["it does not work"]
 
 	let testRegular () =
 		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
@@ -4884,19 +5118,26 @@ struct
 
 	let testTrace () =
 		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
-			m#acceptWithTracing ['0';'1']
+			m#acceptWithTracing (word "01")
 
 	let testGen () =
 		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_simple") in
 		let ws = m#generate 4 in
-			Util.printWords (Set.toList ws)
+			Util.printWords ws
 
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "ContextFreeGrammarTests";
+		if Util.testing active "ContextFreeGrammar" then begin
+			test0 ();
 			test1 ();
-		)
+			testRegular ();
+			testAcc ();
+			testTrace ();
+			testGen ()
+		end
 end
+
+
+open BasicTypes
 
 module RDParser =
 struct
@@ -4966,7 +5207,7 @@ struct
         (self#printFunctions xs rep)
  
     (**Method that prints the programs main function.**)
-    method virtual mainFunction : string -> string
+    method virtual mainFunction : symbol -> string
     
 
     method virtual createFun : string -> string -> string
@@ -4976,8 +5217,8 @@ struct
     method createFunCalls funs (rep:ContextFreeGrammar.t) =
       match funs with
       | [] -> []
-      | x::xs when Set.belongs x rep.alphabet -> [matchCharFun ^ functionArgsOpen ^ "\'" ^ String.make 1 x ^ "\'" ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
-      | x::xs when Set.belongs x rep.variables -> [String.make 1 x ^ functionArgsOpen ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
+      | x::xs when Set.belongs x rep.alphabet -> [matchCharFun ^ functionArgsOpen ^ "\'" ^ symb2str x ^ "\'" ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
+      | x::xs when Set.belongs x rep.variables -> [symb2str x ^ functionArgsOpen ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
       | x::xs -> []
 
     (*TODO Move to lower level*)
@@ -4985,8 +5226,8 @@ struct
       let p = String.make 1 '\'' in
       match conditions with
       | [] -> ""
-      | [x] -> currentCharVar ^ equality ^ p ^ (String.make 1 x) ^ p
-      | x::xs -> currentCharVar ^ equality ^ p ^ (String.make 1 x) ^ p ^ " " ^ orOp ^ " " ^ self#createIfConds xs
+      | [x] -> currentCharVar ^ equality ^ p ^ symb2str x ^ p
+      | x::xs -> currentCharVar ^ equality ^ p ^ symb2str x ^ p ^ " " ^ orOp ^ " " ^ self#createIfConds xs
       
     (*TODO Move to lower level*)
     method createIf ifList tabLevel = 
@@ -5026,19 +5267,21 @@ struct
       let nEmptyTerminalSet = Set.map (getNextTerminals) nEmptyRules in
 (*      let equalityStrings = Set.toList (Set.map (fun t -> currentCharVar() ^ equality() ^ (String.make 1 t)) nEmptyTerminalSet) in*)
       let mergedMap = List.map2 (fun a b -> (self#createIfConds (Set.toList a),b)) (Set.toList nEmptyTerminalSet) nEmptyRules2 in
-      Printf.printf "Current Var: %c\n" s;
+      Printf.printf "Current Var: %s\n" (symb2str s);
       List.iter (fun (a,b) -> Printf.printf "\t%s" a;
                               Printf.printf "\n";
                               List.iter (fun c -> Printf.printf "\t\t%s\n" c) b
       ) mergedMap;
       let mergedMap = mergedMap @ [("",[if Set.size emptyRules = 0 then (parseErrorFun ^ functionArgsOpen ^ functionArgsClose ^  expressionTermination) else (return ^ expressionTermination)])] in
-      self#createFun (String.make 1 s) (self#createIf mergedMap 1)
+      self#createFun (symb2str s) (self#createIf mergedMap 1)
 
 
     method virtual build : ContextFreeGrammar.t -> string
 
   end
 end
+
+
 module RDParserWithDeclarations =
 struct
 
@@ -5048,6 +5291,8 @@ struct
   end
 
 end
+
+
 module RDParserWithoutDeclarations =
 struct
 
@@ -5061,10 +5306,12 @@ struct
         self#errorFunction ^
         self#matchFunction ^
         (self#printFunctions rep.variables rep) ^
-        (self#mainFunction (String.make 1 rep.initial))
+        (self#mainFunction rep.initial)
     
   end
 end
+
+
 module RDParserNeedFunDeclaration =
 struct
 
@@ -5076,7 +5323,7 @@ struct
         let rec printDecl vars =
           if vars = Set.empty then ""
           else let (x,xs) = Set.cut vars in
-            Printf.sprintf {|void %c();|} x ^ "\n" ^ printDecl xs
+            Printf.sprintf {|void %s();|} (symb2str x) ^ "\n" ^ printDecl xs
           in
       printDecl vars ^ "\n"
     
@@ -5088,11 +5335,13 @@ struct
         self#errorFunction ^
         self#matchFunction ^
         (self#printFunctions rep.variables rep) ^
-        (self#mainFunction (String.make 1 rep.initial)))
+        (self#mainFunction rep.initial))
     
   end
 
 end
+
+
 module RDParserNeedRecursiveFunDeclaration =
 struct
 
@@ -5117,15 +5366,15 @@ struct
         self#errorFunction ^
         self#matchFunction ^
         (self#printFunctions rep.variables rep) ^
-        (self#mainFunction (String.make 1 rep.initial)))
+        (self#mainFunction rep.initial))
     
   end
 
 end
+
+
 module RDParserC =
 struct
-
-include RDParser
 
   class parser =
     object(self) inherit RDParserNeedFunDeclaration.parser as super
@@ -5203,7 +5452,7 @@ include RDParser
 			}
 			return 0;
 		}
-    |} (arrayVar) (currentCharVar) (getCharFun) (initialVar) (currentCharVar) (parseErrorFun)
+    |} (arrayVar) (currentCharVar) (getCharFun) (symb2str initialVar) (currentCharVar) (parseErrorFun)
     
 
     method createFun name contents =
@@ -5215,10 +5464,12 @@ include RDParser
 
   end
 end
+
+
 module RDParserOCaml =
 struct
 
-include RDParser
+	let tabCreator = RDParser.tabCreator
 
   class parser =
     object(self) inherit RDParserNeedRecursiveFunDeclaration.parser as super
@@ -5260,8 +5511,8 @@ include RDParser
     method createFunCalls funs (rep:ContextFreeGrammar.t) =
       match funs with
       | [] -> []
-      | x::xs when Set.belongs x rep.alphabet -> [matchCharFun ^ functionArgsOpen ^ "\'" ^ String.make 1 x ^ "\'" ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
-      | x::xs when Set.belongs x rep.variables -> [String.lowercase_ascii (String.make 1 x) ^ functionArgsOpen ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
+      | x::xs when Set.belongs x rep.alphabet -> [matchCharFun ^ functionArgsOpen ^ "\'" ^ (symb2str x) ^ "\'" ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
+      | x::xs when Set.belongs x rep.variables -> [String.lowercase_ascii (symb2str x) ^ functionArgsOpen ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
       | x::xs -> []
 
 
@@ -5286,8 +5537,8 @@ include RDParser
       let p = String.make 1 '\'' in
       match conditions with
       | [] -> ""
-      | [x] -> "!" ^ currentCharVar ^ equality ^ p ^ (String.make 1 x) ^ p
-      | x::xs -> "!" ^ currentCharVar ^ equality ^ p ^ (String.make 1 x) ^ p ^ " " ^ orOp ^ " " ^ self#createIfConds xs
+      | [x] -> "!" ^ currentCharVar ^ equality ^ p ^ symb2str x ^ p
+      | x::xs -> "!" ^ currentCharVar ^ equality ^ p ^ symb2str x ^ p ^ " " ^ orOp ^ " " ^ self#createIfConds xs
       
 
     method createIf ifList tabLevel = 
@@ -5325,7 +5576,7 @@ include RDParser
 		let _ = main()
 	  |} arrayVar arrayVar arrayVar
                   currentCharVar arrayVar
-                  (String.lowercase_ascii i)
+                  (String.lowercase_ascii (symb2str i))
                   currentCharVar
                   parseErrorFun
 
@@ -5341,8 +5592,6 @@ end
 
 module RDParserJava =
 struct
-
-include RDParser
 
   class parser =
     object(self) inherit RDParserWithoutDeclarations.parser as super
@@ -5405,7 +5654,7 @@ include RDParser
 				System.out.println("Parsing OK!");
 			else %s();
 		}
-    |} currentIndexVar arrayVar (currentCharVar) (getCharFun) (initialVar) (currentCharVar) (parseErrorFun)
+    |} currentIndexVar arrayVar (currentCharVar) (getCharFun) (symb2str initialVar) (currentCharVar) (parseErrorFun)
 
 
     method createFun name contents =
@@ -5422,12 +5671,15 @@ include RDParser
 
   end
 end
+
+open BasicTypes
+
 module type LL1GrammarSig =
 sig
 
   open ContextFreeGrammar  
   
-  type cfgTree = Leaf of char | Root of char * cfgTree list
+  type cfgTree = Leaf of symbol | Root of symbol * cfgTree list
   type t = ContextFreeGrammar.t
   type tx = ContextFreeGrammar.tx
 	
@@ -5525,7 +5777,7 @@ struct
   open RDParserOCaml
   open RDParserJava
   
-	type cfgTree = Leaf of char | Root of char * cfgTree list
+	type cfgTree = Leaf of symbol | Root of symbol * cfgTree list
 
   type t = ContextFreeGrammar.t
   type tx = ContextFreeGrammar.tx
@@ -5541,6 +5793,8 @@ struct
     accepted: bool option;
     nodes: cfgTree list
   }
+  
+  let bodiesOfHead = RDParser.bodiesOfHead
   
   let leftRecursionRemovalTransform () = "Remove left recursion"
   let leftFactoringTransform () = "Left factoring"
@@ -5594,25 +5848,11 @@ struct
     doWordGenerateEmptyX (removeDollarFromWord w) [] rep
     
   let printRepresentation (rep:t) =
-    Printf.printf "Alphabet = "; Util.printAlphabet (Set.toList rep.alphabet);
-    Printf.printf "Variables = "; Util.printAlphabet (Set.toList rep.variables);
-    Printf.printf "Initial = %c\n" rep.initial;
-    Printf.printf "Rules {\n"; Set.iter (fun {head=h; body=b} -> Printf.printf "\t%c -> %s\n" h (Util.word2str b)) rep.rules;
+    Printf.printf "Alphabet = "; Util.printAlphabet rep.alphabet;
+    Printf.printf "Variables = "; Util.printAlphabet rep.variables;
+    Printf.printf "Initial = %s\n" (symb2str rep.initial);
+    Printf.printf "Rules {\n"; Set.iter (fun {head=h; body=b} -> Printf.printf "\t%s -> %s\n" (symb2str h) (word2str b)) rep.rules;
     Printf.printf "}\n\n"
-
-	let getFollowRules (testSymbol:symbol) (rep:t) =
-	  Set.filter (fun r -> Set.belongs testSymbol (Set.make r.body) ) rep.rules
-
-  let rec getFollowInfo2 testSymbol h b =
-    match b with
-      | [] -> []
-      | x::xs when x = testSymbol -> (h, xs) :: getFollowInfo2 testSymbol h xs
-      | x::xs -> getFollowInfo2 testSymbol h xs
-
-  (* given a variable X, returns the pairs (Y,w2) *)
-  let getFollowInfo testSymbol rep =
-    let rules = Set.toList (getFollowRules testSymbol rep) in
-    List.flatten (List.map (fun r -> getFollowInfo2 testSymbol r.head r.body) rules )
 
   let rec print_tuples = (*TEST*)
     function
@@ -5627,74 +5867,7 @@ struct
     | [] -> Printf.printf "";
     | x::xs ->
       Printf.printf "%c" x;
-      print_list xs
-
-  let rec firstX testWord seen simple (rep:t) =
-    match testWord with
-		  | [] -> Set.empty
-			| [x] when Set.belongs x rep.variables -> 
-					let bodies = bodiesOfHead x rep.rules in
-					if Set.belongs x seen 
-					  then Set.empty
-					  else let result = Set.flatMap ( fun b ->
-					          let result = firstX b (Set.add x seen) simple rep in
-                    let empty = if b = []
-                                then Set.make [epsilon]
-                                else Set.empty in
-					          Set.union empty result
-					        ) bodies
-					        in
-                  if Set.exists (fun b -> doWordGenerateEmpty b rep) bodies 
-                    then Set.union result (Set.make [epsilon])
-                    else Set.make (removeEpsilonFromWord (Set.toList result))
-			| x::xs when Set.belongs x rep.alphabet -> 
-					Set.make [x]
-			| x::xs -> Set.union 
-		  						(firstX [x] seen simple rep) 
-									(if doWordGenerateEmpty [x] rep then firstX xs seen simple rep else Set.empty)  
-
-  let first2 (testWord:word) simple (rep:t) =
-    firstX testWord Set.empty simple rep
-
-  let rec first (testWord:word) simple (rep:t) =
-    let first = first2 testWord simple rep in
-    if simple then Set.filter (fun c -> c <> epsilon) first else first
-
-    
-  let rec followX (testSymbol:symbol) seen simple (rep:t) =
-    let pairs = Set.make (getFollowInfo testSymbol rep) in
-    let dollar = if testSymbol = rep.initial
-                  then Set.make [dollar]
-                  else Set.empty
-    in
-    let set = Set.flatMap (fun (y,w) -> 
-          Set.union 
-            (Set.filter (fun s -> s <> epsilon) (first w simple rep))
-            (if (not (Set.belongs y seen) && doWordGenerateEmpty w rep) 
-              then followX y (Set.add testSymbol seen) simple rep
-              else Set.empty
-            )
-    ) pairs 
-    in
-    Set.union set dollar
-    
-  let follow2 testSymbol simple rep =
-    followX testSymbol (Set.make []) simple rep
-  
-  let follow testSymbol simple rep =
-    let follow = follow2 testSymbol simple rep in
-    if simple then Set.filter (fun c -> c <> dollar) follow else follow
-
-
-  let lookahead rule simple (rep:t) =
-    let x = rule.head in
-    let w = rule.body in
-      Set.filter (
-        fun c -> c <> epsilon 
-      ) (Set.union (first2 w simple rep) (if doWordGenerateEmpty w rep then follow2 x simple rep else Set.empty))
-        
-  
-  
+      print_list xs  
   
   (*Given a variable, returns all rules with variable as head*)
   let sameHeadRules (testSymbol:symbol) (rep:t) =
@@ -5829,73 +6002,45 @@ struct
     match entry with
     | [] -> [] (*Not supposed to happen*)
     | x::xs when x = dollar ->
-(*        if doWordGenerateEmpty stack rep*)
-(*        then *)
           (match stack with
           | [] -> [] (*Not supposed to happen*)
           | x::xs -> if doWordGenerateEmpty [x] rep
                       then
                         (
                           if x = dollar
-                          then [newStep ~acceptedString:(Util.word2str currPerm)
-                               ~input:(Util.word2str entry)
-                               ~stack:(Util.word2str stack)
-                               ~recog:(Util.word2str (currPerm))
+                          then [newStep ~acceptedString:(word2str currPerm)
+                               ~input:(word2str entry)
+                               ~stack:(word2str stack)
+                               ~recog:(word2str (currPerm))
                                ~accepted:(Some true)
                                 simple]
                           else (newStep ~var:(Some (List.hd stack))
                               ~term:(Some dollar)
                               ~rBody:(Some [])
-                              ~acceptedString:(Util.word2str currPerm)
-                              ~input:(Util.word2str entry)
-                              ~stack:(Util.word2str stack) 
-                              ~production:(String.make 1 (List.hd stack) ^ " -> " ^ "") 
-                              ~recog:(Util.word2str currPerm)
+                              ~acceptedString:(word2str currPerm)
+                              ~input:(word2str entry)
+                              ~stack:(word2str stack) 
+                              ~production:(symb2str (List.hd stack) ^ " -> " ^ "") 
+                              ~recog:(word2str currPerm)
                               ~nodes:(word2tree [] rep)
                               simple) :: acceptX entry xs parsingTable currPerm simple rep
                         )
                       else [newStep ~var:(Some (List.hd stack))
                       ~term:(Some dollar)
                       ~rBody:(Some [])
-                      ~acceptedString:(Util.word2str currPerm) 
-                      ~input:(Util.word2str entry)
-                      ~stack:(Util.word2str stack)
-                      ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                      ~acceptedString:(word2str currPerm) 
+                      ~input:(word2str entry)
+                      ~stack:(word2str stack)
+                      ~recog:(word2str currPerm) ~left:(word2str (removeDollarFromWord stack))
                       ~accepted:(Some false)
                       simple]
              )
-(*          | x::xs when x = dollar ->*)
-(*                  [newStep ~acceptedString:(Util.word2str currPerm)*)
-(*                           ~input:(Util.word2str entry)*)
-(*                           ~stack:(Util.word2str stack)*)
-(*                           ~recog:(Util.word2str (currPerm))*)
-(*                           ~accepted:(Some true)*)
-(*                            simple]*)
-(*          | x::xs -> (newStep ~var:(Some (List.hd stack))*)
-(*                              ~term:(Some dollar)*)
-(*                              ~rBody:(Some [])*)
-(*                              ~acceptedString:(Util.word2str currPerm)*)
-(*                              ~input:(Util.word2str entry)*)
-(*                              ~stack:(Util.word2str stack) *)
-(*                              ~production:(String.make 1 (List.hd stack) ^ " -> " ^ "") *)
-(*                              ~recog:(Util.word2str currPerm)*)
-(*                              ~nodes:(word2tree [] rep)*)
-(*                              simple) :: acceptX entry xs parsingTable currPerm simple rep*)
-(*        else [newStep ~var:(Some (List.hd stack))*)
-(*                      ~term:(Some dollar)*)
-(*                      ~rBody:(Some [])*)
-(*                      ~acceptedString:(Util.word2str currPerm) *)
-(*                      ~input:(Util.word2str entry)*)
-(*                      ~stack:(Util.word2str stack)*)
-(*                      ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))*)
-(*                      ~accepted:(Some false)*)
-(*                      simple]*)
     | x::xs -> match stack with
                 | [] -> [] (*Not supposed to happen*)
-                | [epsilon] -> [newStep ~acceptedString:(Util.word2str currPerm)
-                                ~input:(Util.word2str entry)
-                                ~stack:(Util.word2str stack)
-                                ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                | [epsilon] -> [newStep ~acceptedString:(word2str currPerm)
+                                ~input:(word2str entry)
+                                ~stack:(word2str stack)
+                                ~recog:(word2str currPerm) ~left:(word2str (removeDollarFromWord stack))
                                 ~accepted:(Some false)
                                 simple]
                 | x2::xs2 -> if Set.belongs x2 rep.variables
@@ -5906,9 +6051,9 @@ struct
                                 let substitution = List.assoc_opt (stackChar, entryChar) parsingTableList in
                                 match substitution with
                                   | None -> [newStep ~term:(Some entryChar) ~var:(Some stackChar)
-                                                     ~acceptedString:(Util.word2str currPerm)
-                                                     ~input:(String.make 1 entryChar) ~stack:(Util.word2str stack)
-                                                     ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                                                     ~acceptedString:(word2str currPerm)
+                                                     ~input:(symb2str entryChar) ~stack:(word2str stack)
+                                                     ~recog:(word2str currPerm) ~left:(word2str (removeDollarFromWord stack))
                                                      ~accepted:(Some false)
                                                      simple]
                                   | Some s -> let newStack = 
@@ -5917,21 +6062,21 @@ struct
                                                 | x::xs -> s@xs 
                                               in
                                               (newStep ~term:(Some entryChar) ~var:(Some stackChar) ~rBody:(Some s)
-                                                       ~acceptedString:(Util.word2str currPerm)
-                                                       ~input:(Util.word2str entry) ~stack:(Util.word2str stack) ~production:(String.make 1 (List.nth stack 0) ^ " -> " ^ Util.word2str s)
-                                                       ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                                                       ~acceptedString:(word2str currPerm)
+                                                       ~input:(word2str entry) ~stack:(word2str stack) ~production:(symb2str (List.nth stack 0) ^ " -> " ^ word2str s)
+                                                       ~recog:(word2str currPerm) ~left:(word2str (removeDollarFromWord stack))
                                                        ~nodes:(word2tree s rep)
                                                        simple) :: acceptX entry newStack parsingTable currPerm simple rep
                               else if x=x2 
                                   then
                                     let newCurrPerm = currPerm @ [x] in
-                                    (newStep ~acceptedString:(Util.word2str newCurrPerm)
-                                             ~input:(Util.word2str entry) ~stack:(Util.word2str stack)
-                                             ~recog:(Util.word2str newCurrPerm) ~left:(Util.word2str (List.tl (removeDollarFromWord stack)))
+                                    (newStep ~acceptedString:(word2str newCurrPerm)
+                                             ~input:(word2str entry) ~stack:(word2str stack)
+                                             ~recog:(word2str newCurrPerm) ~left:(word2str (List.tl (removeDollarFromWord stack)))
                                              simple) :: acceptX xs xs2 parsingTable newCurrPerm simple rep 
-                                  else [newStep ~acceptedString:(Util.word2str currPerm)
-                                                ~input:(Util.word2str entry) ~stack:(Util.word2str stack) 
-                                                ~recog:(Util.word2str currPerm) ~left:(Util.word2str (removeDollarFromWord stack))
+                                  else [newStep ~acceptedString:(word2str currPerm)
+                                                ~input:(word2str entry) ~stack:(word2str stack) 
+                                                ~recog:(word2str currPerm) ~left:(word2str (removeDollarFromWord stack))
                                                 ~accepted:(Some false)
                                                 simple]
   
@@ -5939,7 +6084,7 @@ struct
     let word = word @ [dollar] in
     let initial = [rep.initial] @ [dollar] in
     let parsingTable = createParsingTable simple rep in
-      (newStep ~input:(Util.word2str word) ~stack:(Util.word2str initial) ~nodes:[Root(rep.initial,[])] simple)
+      (newStep ~input:(word2str word) ~stack:(word2str initial) ~nodes:[Root(rep.initial,[])] simple)
       ::acceptX word initial parsingTable [] simple rep
 
   let rec acumFixedPoint (f: 'a Set.t -> 'a Set.t) (x: 'a Set.t): 'a Set.t =
@@ -5952,7 +6097,7 @@ struct
   (*given a rule and a set of productive variables, verifies if given*)
   (*rule is productive*)
   let isRuleProductive r prodVars (rep:t) =
-(*    Printf.printf "\t\t\tisRuleProductive - Prod = %s   prodVars = %s\n" (Util.word2str r) (Util.word2str (Set.toList prodVars));*)
+(*    Printf.printf "\t\t\tisRuleProductive - Prod = %s   prodVars = %s\n" (word2str r) (word2str (Set.toList prodVars));*)
     List.for_all (fun c -> (*Printf.printf "\t\t\t\tc = %c %b\n" c (Set.belongs c rep.alphabet || Set.belongs c prodVars);*) Set.belongs c rep.alphabet || Set.belongs c prodVars) r
       
   (*given a variable and a set of productive variables, verifies if given *)
@@ -5960,7 +6105,7 @@ struct
   let isSymbolProductive h prodVars (rep:t) =
     let rules = bodiesOfHead h rep.rules in
       Set.exists (fun r -> 
-(*                          Printf.printf "\t\tProduction = %c -> %s\n" h (Util.word2str r);*)
+(*                          Printf.printf "\t\tProduction = %c -> %s\n" h (word2str r);*)
                           isRuleProductive r prodVars rep
                   ) rules
       
@@ -5985,7 +6130,7 @@ struct
 (*    Printf.printf "\n";*)
     let newRules = Set.filter (fun r -> Set.belongs r.head prodSyms && List.for_all (fun c -> not (Set.belongs c unprodSyms)) r.body) rep.rules in
 (*    Printf.printf "New productions:\n";*)
-(*    Set.iter (fun {head=h;body=b} -> Printf.printf "\t%c -> %s\n" h (Util.word2str b)) newRules;*)
+(*    Set.iter (fun {head=h;body=b} -> Printf.printf "\t%c -> %s\n" h (word2str b)) newRules;*)
       new ContextFreeGrammar.model (Arg.Representation {
 								alphabet = rep.alphabet; (*TODO Get productive alphabet*)
 								variables = prodSyms;
@@ -6033,17 +6178,18 @@ struct
 (*    accessibleGrammarRewrite (productiveGrammarRewrite rep)#representation*)
 
   let isCFGFullyProductive (rep:t) =
-    productiveSymbols rep = rep.variables
+    Set.equals (productiveSymbols rep) (rep.variables)
 
   let isCFGFullyAccessible (rep:t) =
-    accessibleSymbols rep = Set.union rep.variables rep.alphabet
+    Set.equals (accessibleSymbols rep) (Set.union rep.variables rep.alphabet)
     
   let isClean (rep:t) =
     isCFGFullyProductive rep && isCFGFullyAccessible rep
   
   let getNewVar vs =
     let chars = Set.make ['A'; 'B'; 'C'; 'D'; 'E'; 'F'; 'G'; 'H'; 'I'; 'J'; 'K'; 'L'; 'M'; 'N'; 'O'; 'P'; 'Q'; 'R'; 'S'; 'T'; 'U'; 'V'; 'W'; 'X'; 'Y'; 'Z'] in
-    let acceptableVars = Set.diff chars vs in
+    let symbs = Set.map char2symb chars in
+    let acceptableVars = Set.diff symbs vs in
       Set.nth acceptableVars 0
 
 
@@ -6274,7 +6420,7 @@ struct
   let rec createLargeList size =
     match size with
     | 0 -> []
-    | _ -> ['a'] @ createLargeList (size-1)
+    | _ -> [symb "a"] @ createLargeList (size-1)
       
   let rec perVarFactoring pair allVars (rep:t) = (* pair = ('A', ['a']) *)
     if pair = Set.empty then Set.empty
@@ -6334,16 +6480,16 @@ struct
       | x::xs -> let res = combi vars xs in
                   (*Printf.printf "Current body symbol is %c\n" x;
                   Printf.printf "res = \n";
-                  Set.iter (fun l -> Printf.printf "\t%s\n" (Util.word2str l)) res;*)
+                  Set.iter (fun l -> Printf.printf "\t%s\n" (word2str l)) res;*)
                   Set.flatMap (fun v ->
                                 (*(if x = v
                                 then (
                                   Printf.printf "\tx = v (%c = %c)\n" x v;
-                                  Set.iter (fun p -> Printf.printf "\t\t{%s}\n" (Util.word2str p)) (Set.union res (Set.map (fun l -> v::l) res))
+                                  Set.iter (fun p -> Printf.printf "\t\t{%s}\n" (word2str p)) (Set.union res (Set.map (fun l -> v::l) res))
                                 )
                                 else (
                                   Printf.printf "\tx =/= v (%c =/= %c)\n" x v;
-                                  Set.iter (fun p -> Printf.printf "\t\t{%s}\n" (Util.word2str p)) (Set.map (fun l -> x::l) res)
+                                  Set.iter (fun p -> Printf.printf "\t\t{%s}\n" (word2str p)) (Set.map (fun l -> x::l) res)
                                 ));*)
                                 if x = v
                                 then Set.union res (Set.map (fun l -> v::l) res)
@@ -6379,7 +6525,7 @@ struct
                             fun p -> List.length p.body >= 1
                            ) (Set.diff rep.rules toChangeProds) in
       let newProds = Set.flatMap (changeProds nullableVars) toChangeProds in
-(*      Set.iter (fun p -> Printf.printf "{%c;%s}\n" p.head (Util.word2str p.body) ) newProds;*)
+(*      Set.iter (fun p -> Printf.printf "{%c;%s}\n" p.head (word2str p.body) ) newProds;*)
 (*      if Set.belongs rep.initial nullableVars
       then (
         let newInitial = getNewVar rep.variables in
@@ -6475,7 +6621,7 @@ struct
   let getNonUnitProductions var (rep:t) = 
     let prods = bodiesOfHead var rep.rules in
 (*    Printf.printf "var = %c\n" var;*)
-(*    Set.iter (fun p -> Printf.printf "\tIs %c -> %s unit? %b\n" var (Util.word2str p) (isUnitProd p rep)) prods;*)
+(*    Set.iter (fun p -> Printf.printf "\tIs %c -> %s unit? %b\n" var (word2str p) (isUnitProd p rep)) prods;*)
 (*    Printf.printf "\n";*)
     Set.filter (fun p -> not (isUnitProd p rep)) prods
 
@@ -6483,7 +6629,7 @@ struct
     let perVarPair pair (rep:t) =
       let (h,b) = pair in
       let nUnitProds = getNonUnitProductions b rep in
-(*      Set.iter (fun p -> Printf.printf "%c -> %s\n" h (Util.word2str p)) nUnitProds;*)
+(*      Set.iter (fun p -> Printf.printf "%c -> %s\n" h (word2str p)) nUnitProds;*)
       Set.toList (Set.map (fun p -> {head = h; body = p}) nUnitProds)
     in
     let perVar pairs (rep:t) =
@@ -6536,7 +6682,6 @@ struct
     method toggleSimplified = Printf.printf "simplified is %b toggling to %b\n" simplified (not simplified);
                               simplified <- not simplified
     
-    method first testWord = first testWord simplified self#representation
     method follow testSymbol = follow testSymbol simplified self#representation
     method lookahead rule = lookahead rule simplified self#representation
     method isLL1 = isLL1 simplified self#representation
@@ -6913,9 +7058,20 @@ struct
     rules : ["S -> AB", "A -> aAA | ", "B -> bBB | "]
   } |}
 
-  let firstPairConversion l = Set.make (List.map (fun (a,b) -> (a, Set.make b)) l)
-  let followPairConversion l = Set.make (List.map (fun (a,b) -> (a, Set.make b)) l)
-  let lookaheadPairConversion l = Set.make (List.map (fun (a,b) -> ((Set.nth (CFGSyntax.parse (Set.make[a])) 0), Set.make b)) l)
+  let firstPairConversion_old l = Set.make (List.map (fun (a,b) -> (a, Set.make b)) l)
+  let followPairConversion_old l = Set.make (List.map (fun (a,b) -> (a, Set.make b)) l)
+  let lookaheadPairConversion_old l = Set.make (List.map (fun (a,b) -> parseLine a, Set.make b) l)
+
+  let firstPairConversion l = Set.make (List.map (fun (a,b) -> (symb a, Set.make (List.map char2symb b))) l)
+  let followPairConversion l = Set.make (List.map (fun (a,b) -> (char2symb a, Set.make (List.map char2symb b))) l)
+  let lookaheadPairConversion l = Set.make (List.map (fun (a,b) -> (Set.nth (parseLine a) 0), Set.make (List.map char2symb b)) l)
+
+  let printRepresentation (rep:ContextFreeGrammar.t) =
+    Printf.printf "Alphabet = "; Util.printAlphabet rep.alphabet;
+    Printf.printf "Variables = "; Util.printAlphabet rep.variables;
+    Printf.printf "Initial = %s\n" (symb2str rep.initial);
+    Printf.printf "Rules {\n"; Set.iter (fun {head=h; body=b} -> Printf.printf "\t%s -> %s\n" (symb2str h) (word2str b)) rep.rules;
+    Printf.printf "}\n\n"
 
   let rec testFunction2 f l c =
     if l = Set.empty then ()
@@ -6923,11 +7079,20 @@ struct
       if (f t = r) then () else Printf.printf "\t\tTest %i fails!\n" c;
       testFunction2 f xs (c+1)
 
+
+	let colorRed = "\027[31m"
+	let colorGreen = "\027[32m"
+	let colorOff = "\027[0m"
+
+(*	let colorRed = ""*)
+(*	let colorGreen = ""*)
+(*	let colorOff = ""*)
+
   let failPrint str =
-    Printf.printf "%s" ("\027[31m" ^ str ^ "\027[0m")
+    Printf.printf "%s" (colorRed ^ str ^ colorOff)
     
   let okPrint str =
-    Printf.printf "%s" ("\027[32m" ^ str ^ "\027[0m")
+    Printf.printf "%s" (colorGreen ^ str ^ colorOff)
 
   let printResult r =
     if r
@@ -6940,14 +7105,31 @@ struct
       Set.iter (fun v -> Printf.printf "%c " v) s;
       Printf.printf "%s" "]) "
     ) t
-  
+    
+  let compareTheseSets s1 s2 =
+    Set.for_all (fun (h1,r1) ->
+      Set.exists (fun (h2,r2) -> h1 = h2 && Set.equals r1 r2) s2
+    ) s1
+
   let testFirst g r =
-    let allResults = Set.map (fun v -> (String.make 1 v, g#first [v])) (g#representation : LL1Grammar.t).variables in
-    r = allResults
+    let allResults = Set.map (fun v -> (v, g#first [v])) (g#representation : LL1Grammar.t).variables in
+(*    Printf.printf "\n\tComparing:";*)
+(*    Set.iter (fun (v,b) -> Printf.printf "\n\t\t%s->\t" (symb2str v); Set.iter (fun s ->  Printf.printf " %s " (symb2str s)) b) r;*)
+(*    Printf.printf "\n\twith:";*)
+(*    Set.iter (fun (v,b) -> Printf.printf "\n\t\t%s->\t" (symb2str v); Set.iter (fun s ->  Printf.printf " %s " (symb2str s)) b) allResults;*)
+(*    Printf.printf "\n";*)
+(*    r = allResults*)
+    compareTheseSets r allResults
 
   let testFollow g r =
     let allResults = Set.map (fun v -> (v, g#follow v)) (g#representation : LL1Grammar.t).variables in
-    r = allResults
+(*    Printf.printf "\n\tComparing:";*)
+(*    Set.iter (fun (v,b) -> Printf.printf "\n\t\t%s->\t" (symb2str v); Set.iter (fun s ->  Printf.printf " %s " (symb2str s)) b) r;*)
+(*    Printf.printf "\n\twith:";*)
+(*    Set.iter (fun (v,b) -> Printf.printf "\n\t\t%s->\t" (symb2str v); Set.iter (fun s ->  Printf.printf " %s " (symb2str s)) b) allResults;*)
+(*    Printf.printf "\n";*)
+(*    r = allResults*)
+    compareTheseSets r allResults
     
   let testLookahead g r =
     let rep = (g#representation : LL1Grammar.t) in
@@ -6959,10 +7141,17 @@ struct
         ) rules
       ) rep.variables 
     in
-    r = allResults
+(*    Printf.printf "\n\tComparing:";*)
+(*    Set.iter (fun ({head=h;body=b},r) -> Printf.printf "\n\t\t%s->%s\t" (symb2str h) (word2str b); Set.iter (fun s ->  Printf.printf " %s " (symb2str s)) r) r;*)
+(*    Printf.printf "\n\twith:";*)
+(*    Set.iter (fun ({head=h;body=b},r) -> Printf.printf "\n\t\t%s->%s\t" (symb2str h) (word2str b); Set.iter (fun s ->  Printf.printf " %s " (symb2str s)) r) allResults;*)
+(*    Printf.printf "\n";*)
+(*    r = allResults*)
+    compareTheseSets r allResults
 
   let testFunction1 f r =
     f = r
+
 
 
 (*	let test0 () =*)
@@ -6970,11 +7159,14 @@ struct
 (*		let j = m#toJSon in*)
 (*			JSon.show j*)
 
+	let dollar = '$'
+	let epsilon = '~'
+
   let testExample1 () =
     Printf.printf "Example1 test: [";
-    let first = [ ("S", ['a'; 'b'; 'c']); ("A", ['a'; epsilon]); ("B", ['b'; epsilon]); ("C", ['c']); ("D", ['d'; epsilon]); ("E", ['e'; epsilon]) ] in
+    let first = [ ("S", ['a'; 'b'; 'c']); ("A", ['a'; '~']); ("B", ['b'; '~']); ("C", ['c']); ("D", ['d'; '~']); ("E", ['e'; '~']) ] in
     let first2 = firstPairConversion first in
-    let follow = [ ('S', [dollar]); ('A', ['b'; 'c']); ('B', ['c']); ('C', ['d'; 'e'; dollar]); ('D', ['e'; dollar]); ('E', [dollar]) ] in
+    let follow = [ ('S', ['$']); ('A', ['b'; 'c']); ('B', ['c']); ('C', ['d'; 'e'; '$']); ('D', ['e'; '$']); ('E', ['$']) ] in
     let follow2 = followPairConversion follow in
     let lookahead = [ ("S->ABCDE", ['a'; 'b'; 'c']); 
                       ("A->a", ['a']); ("A->", ['b'; 'c']);
@@ -7147,6 +7339,8 @@ struct
       printResult (testFunction1 m#isLL1 false);
       printResult (testFunction1 m#isFullyAccessible false);
     let transformed = new LL1Grammar.model (Arg.Representation m#accessibleRewrite#representation) in
+(*      printRepresentation m#representation;*)
+(*      printRepresentation transformed#representation;*)
       printResult (testFunction1 transformed#isFullyAccessible true);
     Printf.printf "]\n"
     
@@ -7659,47 +7853,137 @@ struct
     let transformed = new LL1Grammar.model (Arg.Representation m#removeEmptyProductions.grammar#representation) in
       printResult (testFunction1 transformed#hasEmptyProductions false);
     Printf.printf "]\n"
-    
+    ;;
     
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "LL1GrammarTests";
-      testExample1 ();
-      testExample2 ();
-      testExample3 ();
-      testExample4 ();
-      testExample5 ();
-      testExample6 ();
-      testDissertation ();
-      testNFGrammar ();
-      testAccessible1 ();
-      testAccessible2 ();
-      testProductive1 ();
-      testProductive2 ();
-      cleanGrammar1 ();
-      testDirectRecursion1 ();
-      testDirectRecursion2 ();
-      testIndirectRecursion1 ();
-      testIndirectRecursion2 ();
-      testIndirectRecursion3 ();
-      testIndirectRecursion4 ();
-      testIndirectRecursion5 ();
-      testLeftFactoring1 ();
-      testLeftFactoring2 ();
-      testLeftFactoring3 ();
-      testLeftFactoring4 ();
-      testLeftFactoring5 ();
-      testLeftFactoring6 ();
-      testUnitRemoval1 ();
-      testUnitRemoval2 ();
-      testUnitRemoval3 ();
-      testUnitRemoval4 ();
-      testUnitRemoval5 ();
-      testEmptyRemoval1 ();
-      testEmptyRemoval2 ();
-      testEmptyRemoval3 ()
-		)
+		if Util.testing active "LL1Grammar" then begin
+			testExample1 ();
+			testExample2 ();
+			testExample3 ();
+			testExample4 ();
+			testExample5 ();
+			testExample6 ();
+			testDissertation ();
+			testNFGrammar ();
+			testAccessible1 ();
+			testAccessible2 ();
+			testProductive1 ();
+			testProductive2 ();
+			cleanGrammar1 ();
+			testDirectRecursion1 ();
+			testDirectRecursion2 ();
+			testIndirectRecursion1 ();
+			testIndirectRecursion2 ();
+			testIndirectRecursion3 ();
+			testIndirectRecursion4 ();
+			testIndirectRecursion5 ();
+			testLeftFactoring1 ();
+			testLeftFactoring2 ();
+			testLeftFactoring3 ();
+			testLeftFactoring4 ();
+			testLeftFactoring5 ();
+			testLeftFactoring6 ();
+			testUnitRemoval1 ();
+			testUnitRemoval2 ();
+			testUnitRemoval3 ();
+			testUnitRemoval4 ();
+			testUnitRemoval5 ();
+			testEmptyRemoval1 ();
+			testEmptyRemoval2 ();
+			testEmptyRemoval3 ()
+		end
 end
+open BasicTypes
+open CFGSyntax
+open ContextFreeGrammar
+
+module type LRGrammarSig =
+sig
+	type t = ContextFreeGrammar.t
+	type tx = ContextFreeGrammar.tx
+	class model :
+		(t,tx) Arg.alternatives ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon: JSon.t
+				method representation: t
+				method representationx : tx
+				method validate : unit
+
+				method tracing: unit
+				method isRegular: bool
+				method first: word -> symbol Set.t
+			  method follow: symbol -> symbol Set.t
+			  method lookahead: CFGSyntax.rule -> symbol Set.t
+				method accept: word -> bool
+				method acceptWithTracing: word -> unit
+				method generate: int -> words
+
+				method checkProperty : string -> bool
+				method checkExercise: Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+			
+			(* Learn-OCaml support *)
+				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
+				method toDisplayString : string -> string
+				method example : JSon.t
+								
+			(* LR parsing *)
+				method startRules : rules
+
+			end
+end
+
+module LRGrammar: LRGrammarSig  =
+struct
+	type t = ContextFreeGrammar.t
+	type tx = ContextFreeGrammar.tx
+	
+	(* only a random example *)
+	let startRules (cfg: t): rules =
+		let initial = cfg.initial in
+		let rules = cfg.rules in
+			Set.filter (fun {head=h; body=_} -> h = initial) rules
+ 
+ 
+	class model (arg: (t,tx) Arg.alternatives) =
+		object(self) inherit ContextFreeGrammar.model arg as super
+
+	(* only a random example *)
+			method startRules : rules =
+				startRules (self#representation)
+	end
+end
+
+
+module LRGrammarTests: sig end =
+struct
+	let active = false
+
+	let test0 () =
+		let m = new LRGrammar.model (Arg.Predef "cfg_simple") in
+		let j = m#toJSon in
+			JSon.show j
+
+	let test1 () =
+		let m = new LRGrammar.model (Arg.Predef "cfg_simple") in
+		let r = m#startRules in
+			Util.println ["*** Rules for the start symbol:"];
+			CFGSyntax.show r
+
+	let runAll =
+		if Util.testing active "LRGrammar" then begin
+			test0 ();
+			test1 ()	
+		end
+end
+
+
 (*
  * FiniteEnumeration.ml
  *
@@ -7729,6 +8013,7 @@ end
  * Description: Finite language, directly defined as a set of words.
  *)
 
+open BasicTypes
 
 module FiniteEnumeration =
 struct
@@ -7740,24 +8025,22 @@ struct
 	let modelDesignation = "finite enumeration"
 
 	let internalize (fe: tx): t =
-		Set.make (Util.strings2words fe)
+		Set.make (strings2words fe)
 
 	let externalize (fe: t): tx =
-		Util.words2strings (Set.toList fe)
+		words2strings (Set.toList fe)
 
 	let fromJSon j =
-		if j = JSon.JNull || not (JSon.hasField j "kind") then
+		if JSon.isNull j || not (JSon.hasField j "kind") then
 			Set.empty
 		else
 			let strings = JSon.fieldStringSet j "words" in
-			let words = Set.map Util.str2word strings in
+			let words = Set.map str2word strings in
 				words
 	
 	let toJSon (rep: t): JSon.t =
-		let open JSon in
-		let strings = Util.words2strings (Set.toList rep) in
-		JAssoc [
-			("words", JList (List.map (fun s -> JString s) strings))
+		JSon.makeAssoc [
+			("words", JSon.makeStringSet (Set.map word2str rep))
 		]
 
 	let displayHeader (name: string) (xTypeName: string) =
@@ -7867,16 +8150,14 @@ struct
 		let fe = new FiniteEnumeration.model (Arg.Text fe_colors) in
 		let e = new Exercise.exercise (Arg.Text exer_colors) in
 		let (ins,outs,props) = fe#checkExerciseFailures e in	
-			Util.printWords (Set.toList ins);
-			Util.printWords (Set.toList outs);
-			Util.printStrings (Set.toList props)
+			Util.printWords ins;
+			Util.printWords outs;
+			Util.printStrings props
 		
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "FiniteEnumerationTests";
+		if Util.testing active "FiniteEnumeration" then begin
 			test0 ();
-
-		)
+		end
 end
 
 (*
@@ -7912,6 +8193,8 @@ end
  *
  * TODO: Cleanup.
  *)
+ 
+open BasicTypes
 
 module type PolyModelSig =
 sig
@@ -8144,8 +8427,9 @@ struct
 			let n = !k in
 			let () = k:= n + 1 in
 			let ascii = 65 + n in
-			if ascii < 65 || ascii > 90 then 'A'
-				else Char.chr ascii
+			if ascii < 65 || ascii > 90
+			then char2symb 'A'
+			else char2symb (Char.chr ascii)
 		in
 
 		(*
@@ -8309,7 +8593,7 @@ struct
 
 		let alp = rep.alphabet in
 		let vrs = rep.variables in
-		let toStr = Util.ch2str in
+		let toStr = symb2str in
 
 		(* This name will always be unique in the generated automaton *)
 		let accSt = "AccSt" in
@@ -8425,10 +8709,9 @@ struct
 			JSon.show res#toJSon
 
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "PolyModelTests";
+		if Util.testing active "PolyModel" then begin
 			testSimplify ()
-		)
+		end
 end
 (*
  * TopLevel.ml
@@ -8462,19 +8745,20 @@ end
  * TODO: Improve.
  *)
 
+open BasicTypes
+open Exercise
+open FiniteAutomaton
+open RegularExpression
+open ContextFreeGrammar
+open LL1Grammar
+open PolyModel
+
 module TopLevel =
 struct
-	open Exercise
-	open FiniteAutomaton
-	open RegularExpression
-	open ContextFreeGrammar
-  open LL1Grammar
-	open PolyModel
-
 (* Toplevel types *)
 
 	type finiteAutomaton = {
-			alphabet: char list;
+			alphabet: symbol list;
 			states: state list;
 			initialState: state;
 			transitions: FiniteAutomaton.transition list;
@@ -8484,9 +8768,9 @@ struct
 	type regularExpression = string
 
 	type contextFreeGrammar = {
-			alphabet: char list;
-			variables: char list;
-			initial: char;
+			alphabet: symbol list;
+			variables: symbol list;
+			initial: symbol;
 			rules: string list
 		}
 
@@ -8542,8 +8826,8 @@ struct
 			}
 
 	let exer_convertTo (exer: Exercise.t): exercise =
-		let inws = Set.map (fun w -> Util.word2str w) exer.inside in
-		let outws = Set.map (fun w -> Util.word2str w) exer.outside in
+		let inws = Set.map (fun w -> word2str w) exer.inside in
+		let outws = Set.map (fun w -> word2str w) exer.outside in
 			{
 				inside = Set.toList inws;
 				outside = Set.toList outws;
@@ -8551,8 +8835,8 @@ struct
 			}
 
 	let exer_convertFrom (exer: exercise) : Exercise.t =
-		let inws = List.map (fun s -> Util.str2word s) exer.inside in
-		let outws = List.map (fun s -> Util.str2word s) exer.outside in
+		let inws = List.map (fun s -> str2word s) exer.inside in
+		let outws = List.map (fun s -> str2word s) exer.outside in
 			{
 				problem = "";
 				inside = Set.make inws;
@@ -8561,8 +8845,8 @@ struct
 			}
 
 	let exer_convertFailures ins outs props =
-		let ins = Set.map (fun w -> Util.word2str w) ins in
-		let outs = Set.map (fun w -> Util.word2str w) outs in
+		let ins = Set.map (fun w -> word2str w) ins in
+		let outs = Set.map (fun w -> word2str w) outs in
 			(Set.toList ins, Set.toList outs, Set.toList props)
 
 
@@ -8586,19 +8870,19 @@ struct
 	let fa_accept fa w =
 		let fa = fa_convertFrom fa in
 		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let w = Util.str2word w in
+		let w = str2word w in
 			a#accept w
 
 	let fa_traceAccept fa w =
 		let fa = fa_convertFrom fa in
 		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let w = Util.str2word w in
+		let w = str2word w in
 			a#acceptWithTracing w
 
 	let fa_generate fa l =
 		let fa = fa_convertFrom fa in
 		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let b = Set.map (fun w -> Util.word2str w) (a#generate l) in
+		let b = Set.map (fun w -> word2str w) (a#generate l) in
 			Set.toList b
 
 	let fa_reachable fa =
@@ -8673,19 +8957,19 @@ struct
 	let re_accept re w =
 		let re = re_convertFrom re in
 		let a = new RegularExpression.model (Arg.Representation re) in
-		let w = Util.str2word w in
+		let w = str2word w in
 			a#accept w
 
 	let re_trace re w =
 		let re = re_convertFrom re in
 		let a = new RegularExpression.model (Arg.Representation re) in
-		let w = Util.str2word w in
+		let w = str2word w in
 			a#allTrees w
 
 	let re_generate re l =
 		let re = re_convertFrom re in
 		let a = new RegularExpression.model (Arg.Representation re) in
-		let b = Set.map (fun w -> Util.word2str w) (a#generate l) in
+		let b = Set.map (fun w -> word2str w) (a#generate l) in
 			Set.toList b
 
 	let re_simplify re =
@@ -8722,19 +9006,19 @@ struct
 	let cfg_accept cfg w =
 		let cfg = cfg_convertFrom cfg in
 		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let w = Util.str2word w in
+		let w = str2word w in
 			a#accept w
 
 	let cfg_trace cfg w =
 		let cfg = cfg_convertFrom cfg in
 		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let w = Util.str2word w in
+		let w = str2word w in
 			a#acceptWithTracing w
 
 	let cfg_generate cfg l =
 		let cfg = cfg_convertFrom cfg in
 		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let b = Set.map (fun w -> Util.word2str w) (a#generate l) in
+		let b = Set.map (fun w -> word2str w) (a#generate l) in
 			Set.toList b
 
 	let cfg_toFA cfg =
@@ -8759,7 +9043,7 @@ struct
   let ll1_first cfg w =
     let cfg = cfg_convertFrom cfg in
     let a = new LL1Grammar.model (Representation cfg) in
-    let w = Util.str2word w in
+    let w = str2word w in
 		  Set.toList (a#first w)
 
   let ll1_follow cfg w =
@@ -8794,7 +9078,7 @@ struct
 
   let ll1_accept w cfg =
     let cfg = cfg_convertFrom cfg in
-    let w = Util.str2word w in
+    let w = str2word w in
     let a = new LL1Grammar.model (Representation cfg) in
       a#acceptZ w
 
@@ -9003,6 +9287,8 @@ end
  *   the usual files: "template.ml", "solution.ml", "meta.json", etc.
  *)
 
+open BasicTypes
+
 module type LearnOCamlSig =
 sig
 	val setOCamlFlatDir : string -> unit
@@ -9066,7 +9352,7 @@ struct
 	
 	(* ----- Utility functions ----- *)
 	let processUnitTest m expected w =
-			(Util.word2str w, expected, m#accept w = expected)
+			(word2str w, expected, m#accept w = expected)
 
 	let semanticValidation (m: Model.model) =
 		m#errors
@@ -9143,9 +9429,9 @@ struct
 	let completeJSon kind j  =
 		match kind with
 		| "regularExpression" | "RegularExpression.tx" ->
-			JSon.JAssoc [("re", j)]
+			JSon.makeAssoc [("re", j)]
 		| "finiteEnumeration" | "FiniteEnumeration.tx" ->
-			JSon.JAssoc [("words", j)]
+			JSon.makeAssoc [("words", j)]
 		| _ ->
 			j
 
@@ -9371,7 +9657,7 @@ end
 
 module LearnOCamlTests =
 struct
-	let active = true
+	let active = false
 
 	let prepare () =
 		LearnOCaml.setOCamlFlatDir "~/work/OCamlFlat";
@@ -9414,7 +9700,7 @@ struct
 		let solution = JSon.parse fe_colors in
 			LearnOCaml.generateExerciseDir exercise solution false
 
-	let decl = {|
+	let decl1 = {|
 		let solution: finiteAutomaton =
 		{
 			alphabet = ['a'];
@@ -9446,14 +9732,13 @@ struct
 	|}
 
 	let test4 () =
-		let j = LearnOCaml.decl2json decl4 in
+		let j = LearnOCaml.decl2json decl1  in
 			JSon.show j
  
 	let runAll =
-		if Util.testing(active) then (
-			Util.header "LearnOCamlTests";
-			test0 ()
-		)
+		if Util.testing active "LearnOCaml" then begin
+			test4 ()
+		end
 end
 
 (*
@@ -9512,20 +9797,21 @@ Learnocaml_report.t:
  * tests in several modules and this stuff needs to be reviewed.
  *)
 
+open TopLevel
+open Examples
+
 module Tests : sig end =
 struct
-	open TopLevel
-	open Examples
-
-	let active = true
+	let active = false
 
 	let test1 () =
 		let a = fa_predef "dfa_1" in
 			Util.println [if fa_accept a "ab" then "OK" else "ERROR"]
 
 	let runAll =
-		if Util.testing(active) then
+		if Util.testing active "Tests" then begin
 			test1 ()
+		end
 end
 open FiniteAutomaton
 open ContextFreeGrammar

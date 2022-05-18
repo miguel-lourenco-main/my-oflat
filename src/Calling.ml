@@ -20,6 +20,7 @@
  *)
 
 open OCamlFlat
+open BasicTypes
 open Js_of_ocaml
 open Graphics
 open Controller
@@ -29,6 +30,7 @@ open Listeners
 open RegularExpressionGraphics
 open JS
 open FiniteAutomatonGraphics
+open ContextFreeGrammarGraphics
 open Lang
 
 let explode s =
@@ -38,61 +40,36 @@ let explode s =
     else (exp (i - 1) (s.[i] :: l)) in
   exp (String.length s - 1) []   
 
+let stepSentence () =
+  (if !ctrlL#model#id.kind = ContextFreeGrammarGraphics.modelDesignation()
+  then ()
+  else (
+    let element = Dom_html.getElementById "regExp" in
+    let sentence = !ctrlL#getNewSentence in 
+    element##.innerHTML := sentence
+  ))
+
 module JSCallingOCaml =
       struct
         Js.Unsafe.global##.jscode :=
             object%js
+            
+              method newModel =
+                !Listeners.createModelListener()
+              
+              method editModel =
+                !Listeners.editModelListener()
+                
               method getModel =
                 let automaton = !ctrlL#getModel in
                 Graphics.bcSend automaton
-
-              method createAutomaton info =
-                HtmlPageClient.clearBox1 ();
-                let st = Js.to_string info in 
-                let j = LearnOCaml.decl2json st in
-                if j = JSon.JNull then
-                  JS.alertStr "Invalid format"
-                else 
-                  let kind = JSon.fieldString j "kind" in
-                    if FiniteAutomaton.modelDesignation = kind then
-                      (let fa = new FiniteAutomatonGraphics.model (JSon j) in 
-                      createFAController fa false;
-                      !ctrlL#defineExample)
-                    else
-                      (let re = new RegularExpressionGraphics.model (JSon j) in 
-                        createREController re false;
-                        !ctrlL#defineExample);
-                Controller.setTitle ()
-
-              method startGraph =
-                HtmlPageClient.clearBox1 ();
-                let example = new FiniteAutomatonGraphics.model (Representation {
-                  alphabet = Set.empty;
-                  states = Set.make ["START"]; 
-                  initialState = "START";
-                  transitions = Set.empty;
-                  acceptStates = Set.empty
-                  }) in 
-                createFAController example false;
-                !ctrlL#startGraph;
-                Controller.setTitle ()
-              
-              method startRegex =
-                let text = JS.prompt (Lang.i18nTextRegex ()) "ab" in 
-                match Js.Opt.to_option text with
-                | None -> ()
-                | Some v -> 
-                    let re = new RegularExpressionGraphics.model (Representation (RegExpSyntax.parse (Js.to_string v))) in 
-                    HtmlPageClient.clearBox1 ();
-                    createREController re false;
-                    !ctrlL#defineExample
     
               method fitGraph =
                 Cytoscape.fit !ctrlL#getCy_opt
               
               method generateWords =
                 let text = JS.prompt (i18nTextMaximumSize ()) "4" in 
-                HtmlPageClient.twoBoxes ();
+                twoBoxes !ctrlL#getCy_opt;
                 changeCtrlR (zeroCtrl);
                 match Js.Opt.to_option text with
                 | None -> ()
@@ -107,51 +84,25 @@ module JSCallingOCaml =
                 match Js.Opt.to_option text with
                 | None -> Lwt.return_false
                 | Some v -> !ctrlL#accept (Js.to_string v)
-              
+                
               method stepbystep =
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
-(*                let element = Dom_html.getElementById "regExp" in*)
-(*                let sentence = !ctrlL#getNewSentence in *)
-(*                element##.innerHTML := sentence *)
+                stepSentence();
                 match Js.Opt.to_option text with
                 | None -> ()
                 | Some v -> !ctrlL#startStep (Js.to_string v);
-                              (*TODO Uncommenting this makes CFG step by step fail. However, it makes it so the word does not appear on FA step by step. Need fix*)
-(*                            let element = Dom_html.getElementById "regExp" in*)
-(*                            let sentence = !ctrlL#getNewSentence in *)
-(*                            element##.innerHTML := sentence *)
+                            stepSentence()
 
               method backwards =
                 !ctrlL#backStep;
-(*                let element = Dom_html.getElementById "regExp" in*)
-(*                  let sentence = !ctrlL#getNewSentence in *)
-(*                  element##.innerHTML := sentence*)
+                stepSentence()
               
               method forward =
                 !ctrlL#nextStep;
-(*                let element = Dom_html.getElementById "regExp" in*)
-(*                  let sentence = !ctrlL#getNewSentence in *)
-(*                  element##.innerHTML := sentence*)
-
-              method cleanAuto =
-                let element = Dom_html.getElementById "regExp" in
-                  element##.innerHTML := Js.string "";
-                 HtmlPageClient.closeBoxRegex ();
-                  Graphics.resetStyle ()
+                stepSentence()
 
               method selectConversions n =
-                HtmlPageClient.clearBox2 ();
-                if n = 1 then
-                  (let re = !ctrlL#automatonToRegExp in 
-                    createREController re true;
-                    !ctrlR#defineExample2)
-                else 
-                  (if n = 2 then
-                  let aut = !ctrlL#fromExpressionToAutomaton in
-                    createFAController aut true;
-                    !ctrlR#defineExample2;
-                    Cytoscape.fit !ctrlR#getCy_opt);
-                  Cytoscape.fit !ctrlL#getCy_opt
+                Controller.conversionTo n
 
               method selectLang n =
                 if n = 1 then
@@ -180,13 +131,13 @@ module JSCallingOCaml =
                 changeCtrlL (textCtrl :> controller);
                 !ctrlL#about
 
-              method tooltipRegex =
-                let textBox = Dom_html.getElementById "tooltipDefine" in
-                textBox##.innerHTML := Js.string (Lang.i18nTooltipDefine ())
-              
-              method tooltipStartGraph =
-                let textBox = Dom_html.getElementById "tooltipStartGraph" in
-                textBox##.innerHTML := Js.string (Lang.i18nTooltipStartGraph ())
+              method tooltipNewModel =
+                let textBox = Dom_html.getElementById "tooltipNewModel" in
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipNewModel ())
+
+              method tooltipEditModel =
+                let textBox = Dom_html.getElementById "tooltipEditModel" in
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipEditModel ())
               
               method tooltipFitGraph =
                 let textBox = Dom_html.getElementById "tooltipFitGraph" in
@@ -260,11 +211,11 @@ module JSCallingOCaml =
                     match Js.Opt.to_option text with
                     | None -> ()
                     | Some v -> 
-                      let charFromString = String.get (Js.to_string v) 0 in 
-                      !ctrlL#eliminateTransition (name1, charFromString, name2)
+                      let symbFromString = BasicTypes.symb (Js.to_string v) in 
+                      !ctrlL#eliminateTransition (name1, symbFromString, name2)
                     )
                   else 
-                  (let c4 = String.get s 0 in
+                  (let c4 = BasicTypes.symb s in
                   !ctrlL#eliminateTransition (name1, c4, name2))
     
                 method m15 text =
