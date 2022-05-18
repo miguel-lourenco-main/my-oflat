@@ -271,7 +271,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let tool = div2 idtool classTool txt1 in
       Dom.appendChild element tool
 
-  let listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "clearAuto"; "selectRegex"]
+  let listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "selectRegex"]
   let listOnlyExpressionButtons = ["selectAutomaton"]
   let listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
   let listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"]
@@ -523,7 +523,13 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" !ListenersFA.paintAllUsefulListener in
       Dom.appendChild divButtons u;
       let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ()) in
-        Dom.appendChild u tool
+        Dom.appendChild u tool;
+    let divButtons3 = div "clear" in
+      Dom.appendChild buttonBox divButtons3;
+    let clearAuto = button1 (Lang.i18nClearAuto ()) "clearAuto" "tooltip3" !ListenersFA.clearAutoListener in
+      Dom.appendChild divButtons3 clearAuto;
+      let tool = div2 "tooltipClearAuto" "tooltiptext3" (Lang.i18nTooltipClear ()) in
+        Dom.appendChild clearAuto tool
 
   let showModal () =
     let modalC = Dom_html.getElementById "modal-content" in 
@@ -1128,7 +1134,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     putInnerHtml "testing" (Lang.i18nTesting ());
     putInnerHtml "step" (Lang.i18nStep ());
     putInnerHtml "start" (Lang.i18nStart ());
-    putInnerHtml "clearAuto" (Lang.i18nClearAuto ());
         
     putInnerHtml "selectRegex" (Lang.i18nSelectRegex ());
     putInnerHtml "selectAutomaton" (Lang.i18nSelectAutomaton ());

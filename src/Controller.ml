@@ -54,7 +54,7 @@ open Random
       val mutable layoutDir = None
       val virtual cy : Cytoscape.cytoscape Js_of_ocaml.Js.t option
 
-      val listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "clearAuto"; "selectRegex"]
+      val listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "selectRegex"]
       val listOnlyExpressionButtons = ["selectAutomaton"]
       val listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
       val listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"]
@@ -273,9 +273,11 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       self#operationFA "add final node";
       if (Set.belongs node myFA#representation.states) then
         (JS.alertStr (Lang.i18nAlertExists ()))
-      else 
+      else (
+        myFA <- myFA#addFinalNode node false false;
         Cytoscape.addNode self#getCy node false true;
-      !Listeners.defineInformationBoxListener()
+        !Listeners.defineInformationBoxListener()
+      )
 
     method addInitialNode node =
       self#operationFA "make node initial";
@@ -1245,5 +1247,8 @@ module Controller
       fun () -> createModelPrepCFG (grammar2Str !ctrlL#getCFG#representation) (fun () -> !ListenersCFG.createModelListener());;
     
     ListenersFA.renameNodeListener :=
-      fun (state) -> !ctrlL#renameState state
+      fun (state) -> !ctrlL#renameState state;;
+      
+    ListenersFA.clearAutoListener :=
+      fun () -> Cytoscape.resetStyle !ctrlL#getCy Cytoscape.faStyle
   end

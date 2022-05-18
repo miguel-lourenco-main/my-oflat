@@ -484,7 +484,7 @@ hr{
 
 #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful,
 #cleanCFG, #rLeftRecursion, #leftFactorization, #rEpsilon, #rUnit, #transformLL1, #setTables,
-#acceptCFG, #rdparserCFG, #toggle {
+#acceptCFG, #rdparserCFG, #toggle, #clearAuto {
   width: 30%;
   margin-left: 3px;
   margin-right: 0px;
@@ -672,7 +672,7 @@ display: flex;
 justify-content: center;
 }
 
-#min, #prod {
+#min, #prod, #clear {
   padding-left: 7%;
   height: 28px;
 }
@@ -861,7 +861,7 @@ justify-content: center;
 		  font-size: 12px;
 	  }
 
-    #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+    #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful, #clearAuto {
       width: 29%;
       margin-left: 3px;
       margin-right: 0px;
@@ -895,7 +895,7 @@ justify-content: center;
 
 @media only screen and (max-width: 1067px) {
 
-  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful, #clearAuto {
     width: 29%;
     margin-left: 3px;
     margin-right: 0px;
@@ -932,7 +932,7 @@ justify-content: center;
     font-size: 11px;
   }
 
-  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful, #clearAuto {
     width: 28%;
     margin-left: 3px;
     margin-right: 0px;
@@ -970,7 +970,7 @@ justify-content: center;
     font-size: 10px;
   }
 
-  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful {
+  #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful, #clearAuto {
     width: 28%;
     margin-left: 3px;
     margin-right: 0px;
@@ -1026,7 +1026,7 @@ justify-content: center;
 top: -9px;
   }
 
-  #min, #prod {
+  #min, #prod, #clear {
     padding-left: 7%;
     height: 23px;
   }

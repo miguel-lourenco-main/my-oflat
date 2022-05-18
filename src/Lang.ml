@@ -59,7 +59,7 @@ module Lang =
     i18n ["OFLAT"; "OFLAT"; "OFLAT"]
 
   let i18nVersion () = 
-    i18n ["Version 2.0"; "Versão 2.0"; "Version 2.0"]
+    i18n ["Version 2.1"; "Versão 2.1"; "Version 2.1"]
     
   let i18nNewModel () =
     i18n ["New model"; "Novo modelo"; "Nouveau modèle"]

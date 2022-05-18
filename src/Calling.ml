@@ -101,12 +101,6 @@ module JSCallingOCaml =
                 !ctrlL#nextStep;
                 stepSentence()
 
-              method cleanAuto =
-                let element = Dom_html.getElementById "regExp" in
-                  element##.innerHTML := Js.string "";
-                 HtmlPageClient.closeBoxRegex ();
-                  Cytoscape.resetStyle !ctrlL#getCy Cytoscape.faStyle
-
               method selectConversions n =
                 Controller.conversionTo n
 

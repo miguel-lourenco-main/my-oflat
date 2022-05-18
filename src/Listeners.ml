@@ -62,6 +62,7 @@ open OCamlFlat.BasicTypes
       let getDeterministicListener = ref (fun () -> ())
       let defineMinimizedListener = ref (fun () -> ())
       let renameNodeListener = ref (fun (state : state) -> ())
+      let clearAutoListener = ref (fun () -> ())
     end
 
   module ListenersRE =
