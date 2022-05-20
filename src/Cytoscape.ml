@@ -371,6 +371,7 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Left FA style**)
         val textValign = Js.string "bottom"
         val width = Js.string "40px"
         val height = Js.string "40px"
+        val textMarginY = Js.string "2"
       end)
   end in
   let edge_symbol_style = Js.Unsafe.coerce @@ object%js
@@ -398,6 +399,7 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Left FA style**)
       val borderWidth = Js.string "7px"
       val borderColor = Js.string "black"
       val borderStyle = Js.string "double"
+      val textMarginY = Js.string "5"
     end)
   end in
   let eh_handle_style = Js.Unsafe.coerce @@ object%js
