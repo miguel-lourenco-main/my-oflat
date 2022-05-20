@@ -76,7 +76,7 @@
       </div>
       <div class="tooltip" onmouseover="jscode.tooltipNewModel ()">
         <select name="selectNewModel" id="selectNewModel" class="selectBoxes" onchange="jscode.newModel()">
-          <option id="optionNewDefault" value="optionNewDefault"></option>
+          <option id="optionNewDefault" value="optionNewDefault" hidden></option>
           <option id="optionNewAutomaton" value="optionNewAutomaton"></option>
           <option id="optionNewRegularExpression" value="optionNewRegularExpression"></option>
           <option id="optionNewContextFreeGrammar" value="optionNewContextFreeGrammar"></option>
@@ -109,14 +109,10 @@
         <button id="forward" onclick="jscode.forward ()" disabled>▶︎</button> 
         <div id = "tooltipStep" class = "tooltiptext"></div>
       </div>
-<!--      <div class="tooltip" onmouseover="jscode.tooltipClear ()">-->
-<!--        <button id="clearAuto" onclick="jscode.cleanAuto ()" disabled></button> -->
-<!--        <div id = "tooltipClear" class = "tooltiptext"></div>-->
-<!--      </div>-->
       <hr>
       <div class="tooltip" onmouseover="jscode.tooltipConvert ()">
         <select name="selectConversion" id="selectConversion" class="selectBoxes" onchange="selectConversion()">
-          <option id="selectConv" value="selectConv"></option>
+          <option id="selectConv" value="selectConv" hidden></option>
           <option id="selectRegex" value="selectRegex" disabled></option>
           <option id="selectAutomaton" value="selectAutomaton" disabled></option>
         </select>
