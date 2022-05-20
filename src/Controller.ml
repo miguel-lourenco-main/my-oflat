@@ -994,7 +994,7 @@ module Controller
 
   ListenersFA.removeNode := fun () -> !ctrlL#eliminateNode !Listeners.elementId;;
 
-  ListenersFA.turnFinal := fun () -> JS.log ("Veio mais à frente"); !ctrlL#turnFinalNode !Listeners.elementId;;
+  ListenersFA.turnFinal := fun () -> !ctrlL#turnFinalNode !Listeners.elementId;;
 
   ListenersFA.addNode := fun () -> !ctrlL#addNode !Listeners.elementId;;
 
