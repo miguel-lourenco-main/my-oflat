@@ -179,10 +179,6 @@ module JSCallingOCaml =
               let textBox = Dom_html.getElementById "tooltipLang" in
               textBox##.innerHTML := Js.string (Lang.i18nTooltipLang ())
 
-              method m16 text =
-                let name = Js.to_string text in
-                !ctrlL#removeFinalNode name
-
               method start =
               if (!Lang.lang <> "en" && !Lang.lang <> "pt" && !Lang.lang <> "fr") then
                 Lang.lang := "en";
