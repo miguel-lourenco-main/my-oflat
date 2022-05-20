@@ -178,22 +178,6 @@ module JSCallingOCaml =
               method tooltipLang =
               let textBox = Dom_html.getElementById "tooltipLang" in
               textBox##.innerHTML := Js.string (Lang.i18nTooltipLang ())
-              
-                method m8 node1 node2 symb = 
-                let name1 = Js.to_string node1 in
-                let name2 = Js.to_string node2 in
-                let s = Js.to_string symb in
-                  if String.length s > 1 then
-                    (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
-                    match Js.Opt.to_option text with
-                    | None -> ()
-                    | Some v -> 
-                      let symbFromString = BasicTypes.symb (Js.to_string v) in 
-                      !ctrlL#eliminateTransition (name1, symbFromString, name2)
-                    )
-                  else 
-                  (let c4 = BasicTypes.symb s in
-                  !ctrlL#eliminateTransition (name1, c4, name2))
     
                 method m15 text =
                 let name = Js.to_string text in
