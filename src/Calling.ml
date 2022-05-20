@@ -178,10 +178,6 @@ module JSCallingOCaml =
               method tooltipLang =
               let textBox = Dom_html.getElementById "tooltipLang" in
               textBox##.innerHTML := Js.string (Lang.i18nTooltipLang ())
-
-                method m6 node =
-                let name = Js.to_string node in
-                !ctrlL#addInitialNode name
               
                 method m8 node1 node2 symb = 
                 let name1 = Js.to_string node1 in
