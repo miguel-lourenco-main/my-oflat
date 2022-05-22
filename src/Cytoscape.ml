@@ -107,7 +107,7 @@ class type cytoscape =
     method edgehandles: 'a Js.t -> 'res meth
     method getElementById: js_string t -> DataItem.t t meth
     method cxtmenu : 'b t  -> unit meth
-    method style : 'a style Js.t Js.meth
+    method style : Unsafe.any style Js.t Js.meth
     method style_n : Unsafe.any style t js_array t -> unit meth
     method destroy: unit -> unit meth
     method autolock: bool -> unit Js.meth
@@ -597,12 +597,11 @@ let applyStyle cy style =
   
 let resetStyle cy style = (*TODO Port from original resetStyle and especific for FA. Make for any model?*)
   let styles = Js.to_array style in
-  (Js.Unsafe.coerce cy)##style##resetToDefault;
+  cy##style##resetToDefault;
   Array.iter (fun s -> let s = Js.Unsafe.coerce s in
                        (Js.Unsafe.coerce cy)##style##(selector(s##.selector))##style(s##.style)
              ) styles;
-  (Js.Unsafe.coerce cy)##style##update;
-  ()
+  cy##style##update
 
 let removeAllElements cy = 
   cy##remove_fromSelector (Js.string "node")
