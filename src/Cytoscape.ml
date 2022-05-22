@@ -606,7 +606,6 @@ let getEdges cy selector =
   Array.to_list (Js.to_array (cy##edges (Js.string selector)))
 
 let data_fromName element name =
-  JS.log ("Getting from " ^ name ^ " value " ^ (Js.to_string (element##data_fromName (Js.string name))));
   Js.to_string (element##data_fromName (Js.string name))
   
 let data_update element name value =
@@ -668,13 +667,11 @@ let initFaCy cyContainer =
   cy##cxtmenu(menu3);
   add_node cy ~pos:(0,200) "transparent" "" "transparent" "transparent";
   cy##autolock( false );
-  JS.log (cy);
   cy
 
 let startTree cyContainer =
   let props = mk_graph ~style:reStyle cyContainer in
     let cy = display props in
-    JS.log (cy);
     Js.Unsafe.global##.cy := cy; 
     run_layout (cy##layout reLayout);
     cy
