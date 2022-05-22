@@ -98,6 +98,7 @@ class type cytoscape =
   object
     method add : DataItem.t t -> unit meth
     method remove : DataItem.t t -> unit meth
+    method remove_fromSelector : js_string t -> unit meth
     method mount : Dom_html.element t -> unit meth
     method layout : layout_options t -> layout t meth
     method resize : unit meth
@@ -604,10 +605,10 @@ let resetStyle cy style = (*TODO Port from original resetStyle and especific for
   ()
 
 let removeAllElements cy = 
-  ignore ((Js.Unsafe.coerce cy)##remove (Js.string "node"))
+  cy##remove_fromSelector (Js.string "node")
 
 let resetFaElems cy = 
-  ignore ((Js.Unsafe.coerce cy)##remove (Js.string "node"));
+  removeAllElements cy;
   add_node cy "transparent" ~pos:(0,200) "" "transparent" "transparent"
   
 
