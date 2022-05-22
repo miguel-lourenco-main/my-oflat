@@ -102,7 +102,7 @@ class type cytoscape =
     method mount : Dom_html.element t -> unit meth
     method layout : layout_options t -> layout t meth
     method resize : unit meth
-    method on_4 : js_string t -> js_string t opt -> ((< > t) Js.t -> (DataItem.t t) Js.t -> (DataItem.t) Js.t -> (DataItem.t t) Js.t -> unit) -> unit meth
+    method on_4 : js_string t -> js_string t opt -> ((< > t) Js.t -> (DataItem.t) Js.t -> (DataItem.t) Js.t -> (DataItem.t) Js.t -> unit) -> unit meth
     method on : js_string t -> js_string t -> (Dom_html.event Js.t -> unit) -> unit meth
     method edgehandles: 'a Js.t -> 'res meth
     method getElementById: js_string t -> DataItem.t t meth
@@ -588,6 +588,30 @@ let cfgStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**CFG style**)
               node_child_selected_style;
               node_child_epsilon_syle |]
 
+
+let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =
+  cy##getElementById (Js.string node)
+
+let getIncomers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(incomers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getOutgoers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(outgoers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getEdges cy selector =
+  Array.to_list (Js.to_array (cy##edges (Js.string selector)))
+
+let data_fromName element name =
+  JS.log ("Getting from " ^ name ^ " value " ^ (Js.to_string (element##data_fromName (Js.string name))));
+  Js.to_string (element##data_fromName (Js.string name))
+  
+let data_update element name value =
+  element##data_update (Js.string name) (Js.string value)
+
 let applyStyle cy style =
   cy##style##resetToDefault;
   Array.iter (fun s -> let s = Js.Unsafe.coerce s in
@@ -632,11 +656,10 @@ let initFaCy cyContainer =
   Js.Unsafe.global##.cy := cy;
   let eh = (Js.Unsafe.coerce cy)##edgehandles edgehandlesOptions in
   on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
-    let source = Js.to_string ((Js.Unsafe.coerce sourceNode)##data##.id) in 
-    let target = Js.to_string ((Js.Unsafe.coerce targetNode)##data##.id) in
-    let element = Js.Unsafe.coerce addedEles in 
-    let ele = element##data##.id in 
-    let getElement = cy##getElementById (ele) in 
+    let source = data_fromName sourceNode "id" in 
+    let target = data_fromName targetNode "id" in
+    let ele = data_fromName addedEles "id" in 
+    let getElement = elementId cy ele in 
       cy##remove (getElement);
       !ListenersFA.addTransition source target
   );
@@ -661,9 +684,6 @@ let initLL1Cy cyContainer =
   let cy = display props in
   run_layout (cy##layout cfglayout);
   cy
-
-let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =
-  cy##getElementById (Js.string node)
 
 let addEdge cy (first, symb, second) =
   let nId = first ^ second in
@@ -738,26 +758,6 @@ let fit cy =
   match cy with
   | None -> ()
   | Some c -> c##resize; c##fit
-
-let getIncomers cy nodeId selector =
-  let node = elementId cy nodeId in
-  let elements = node##(incomers (Js.string selector)) in
-    Array.to_list (Js.to_array elements)
-    
-let getOutgoers cy nodeId selector =
-  let node = elementId cy nodeId in
-  let elements = node##(outgoers (Js.string selector)) in
-    Array.to_list (Js.to_array elements)
-    
-let getEdges cy selector =
-  Array.to_list (Js.to_array (cy##edges (Js.string selector)))
-
-let data_fromName element name =
-  JS.log ("Getting from " ^ name ^ " value " ^ (Js.to_string (element##data_fromName (Js.string name))));
-  Js.to_string (element##data_fromName (Js.string name))
-  
-let data_update element name value =
-  element##data_update (Js.string name) (Js.string value)
 
 let makeTreeNode cy id node =
   add_node cy id "" "" node;
