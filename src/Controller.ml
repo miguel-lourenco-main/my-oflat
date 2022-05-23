@@ -335,7 +335,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     method renameState state =
       self#operationFA "rename node";
-      let newName = JS.prompt (Lang.i18nRenameStateQuestion()) "A" in
+      let newName = JS.prompt (Lang.i18nRenameStateQuestion()) state in
       match Js.Opt.to_option newName with
       | None -> ()
       | Some n -> myFA <- myFA#renameState state (Js.to_string n);
