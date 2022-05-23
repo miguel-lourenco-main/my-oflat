@@ -438,11 +438,8 @@ open Lang
   let paintWord step =
     let elem = Dom_html.getElementById "cfgAcceptWord" in
     let accepted = step.recognized.recog in
-    Firebug.console##log ("accepted = " ^ accepted);
     let input = step.acceptTable.input in
-    Firebug.console##log ("input = " ^ input);
     let prod = step.acceptTable.production in
-    Firebug.console##log ("prod = " ^ prod);
     let toAccept =
       match step.accepted with
       | None -> if String.length accepted > 0 && String.length input > 0 && String.length prod = 0 
@@ -453,7 +450,6 @@ open Lang
           | true -> ""
           | false -> input
     in
-    Firebug.console##log ("toAccept = " ^ toAccept);
       elem##.innerHTML := Js.string (accepted ^ "|" ^ toAccept);
     match step.accepted with
       | None -> elem##.className := (Js.string "")
@@ -737,9 +733,6 @@ open Lang
                               let baseElems = 
                                 cy##nodes (Js.string "node[nodeType = \'leaf\']")
                               in
-(*                              Firebug.console##log baseElems;*)
-(*                              Firebug.console##log (string_of_bool (Js.Optdef.test ((Js.Unsafe.coerce baseElems)##union)));*)
-(*                              Firebug.console##log ((Js.Unsafe.coerce baseElems)##.length);*)
                               baseElems##
                               (difference (Js.string ("node[label = \'" ^ htmlEpsilon ^ "\']")))##
                               addClass (Js.string "childrenSelected");
@@ -894,47 +887,36 @@ open Lang
       val mutable transformationIndex = 0
       val mutable transformations = [||]
 
-
       method nSteps = 
         List.length acceptList2
-
 
       method first1 =
         first super#first super#representation
 
-
       method follow1 =
         follow super#follow super#representation
 
-
       method createFirstAndFollowTableHtml =
         createFirstAndFollowTableHtml super#representation (super#first) (super#follow)
-
 
       method lookahead1 r =
         let lookaheadSet = super#lookahead r in
           setToHtmlString lookaheadSet
 
-
       method createGrammarTableHtml id =
         createGrammarTableHtml super#representation id
-
 
       method createParsingTableHtml =
         createParsingTableHtml super#representation self#createParsingTable
 
-
       method private paintParsingTableHtml term var =
-        paintParsingTableHtml term var
-        
+        paintParsingTableHtml term var 
         
       method createParsingTableGuideHtml =                
-        createParsingTableGuideHtml ()
-      
+        createParsingTableGuideHtml () 
       
       method accept1 w = 
         acceptList <- self#acceptZ w;
-
 
       method startAccept cy word =
         let initListeners =
@@ -956,7 +938,6 @@ open Lang
                   else 
                     Js.to_string b##data##.id
                 ) in
-                Firebug.console##log id;
                 let row = Dom_html.getElementById_opt id in
                   match row with
                   | None -> () (*Row may not exist yet*)
@@ -993,7 +974,6 @@ open Lang
         self#createParsingTableGuideHtml;
         self#updateElements cy true
       
-      
       method next cy =
         (if currPos = List.length acceptList2 - 1
           then (currPos <- currPos; isOver <- true)
@@ -1002,21 +982,17 @@ open Lang
         then (maxPos <- currPos; self#updateElements cy true)
         else self#updateElements cy false
         
-        
       method back cy = 
         (if currPos <= 0
           then currPos <- currPos
           else currPos <- currPos - 1);
         self#updateElements cy false
 
-
       method private paintWord step =
         paintWord step
       
-      
       method private paintGrammarTable step =
         paintGrammarTable step                     
-      
       
       method private updateElements (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) insert =
         let step = List.nth acceptList2 currPos in
@@ -1060,12 +1036,9 @@ open Lang
             { tType = x.tType; grammar = newModel }
              :: toGraphics xs
         in
-        Firebug.console##log (Printf.sprintf "new transformations size = %d" (List.length t));
         transformationIndex <- List.length t - 1;
         let t = toGraphics t in
-        transformations <- Array.of_list t;
-        Firebug.console##log transformations;
-
+        transformations <- Array.of_list t
 
       method clean1 =
         let newGrammars = super#clean in
@@ -1073,46 +1046,36 @@ open Lang
         let pos = (List.length newGrammars - 1) in
           transformations.(pos)
 
-
       method removeLeftRecursion1 =
         let newGrammar = super#removeLeftRecursion in
         self#newTransformation [newGrammar];
           transformations.(0)
-
 
       method leftFactoring1 =
         let newGrammar = super#leftFactoring in
         self#newTransformation [newGrammar];
           transformations.(0)
 
-      
-
       method removeEmptyProductions1 =
         let newGrammar = super#removeEmptyProductions in
         self#newTransformation [newGrammar];
           transformations.(0)
-
-
 
       method removeUnitProductions1 =
         let newGrammar = super#removeUnitProductions in
         self#newTransformation [newGrammar];
           transformations.(0)
 
-
-
       method getPreviousTransformed =
         (if transformationIndex <= 0
           then transformationIndex <- transformationIndex
           else transformationIndex <- transformationIndex - 1);
-        Firebug.console##log (Printf.sprintf "transformationIndex = %d" transformationIndex);
         transformations.(transformationIndex)
       
       method getNextTransformed =
         (if transformationIndex = Array.length transformations - 1
           then transformationIndex <- transformationIndex
           else transformationIndex <- transformationIndex + 1);
-        Firebug.console##log (Printf.sprintf "transformationIndex = %d" transformationIndex);
         transformations.(transformationIndex)
 
       method transformToLL1X =
