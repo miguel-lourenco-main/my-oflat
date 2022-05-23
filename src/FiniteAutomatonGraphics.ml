@@ -561,6 +561,7 @@ struct
         let initial = if state = rep.initialState then name else rep.initialState in
         let newStates = Set.remove state (Set.add name rep.states) in
         let newTransitions = Set.map (fun (s,n,t) -> 
+          if s = state && t = state then (name,n,name) else
           if s = state then (name,n,t) else
           if t = state then (s,n,name) else (s,n,t)
         ) rep.transitions in
