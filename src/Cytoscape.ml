@@ -136,28 +136,6 @@ end
 let position x y : position t =
   object%js val x = x val y = y end
 
-(*let node ?pos id name classes: DataItem.t t =*)
-(*  let data : DataItem.data t = Unsafe.obj [||] in*)
-(*  data##.id := string id;*)
-(*  data##.name := string name;*)
-(*  let node : DataItem.t t = Unsafe.obj [||] in*)
-(*  node##.data := data;*)
-(*  node##.group := string "nodes";*)
-(*  node##.classes := string classes;*)
-(*  (match pos with None -> () | Some (x, y) -> node##.position := position x y);*)
-(*  node*)
-  
-(*  let node id nType label : DataItem.t Js.t =*)
-(*    let data : DataItem.data Js.t = Js.Unsafe.obj [||] in*)
-(*    data##.id := Js.string id;*)
-(*    data##.nodeType := Js.string nType;*)
-(*    data##.label := Js.string label;*)
-(*    let node : DataItem.t Js.t = Js.Unsafe.obj [||] in*)
-(*    node##.data := data;*)
-(*    node##.group := Js.string "nodes";*)
-(*    node*)
-
-
 let node id pos nodeType classes label : DataItem.t t =
   let data : DataItem.data t = Unsafe.obj [||] in
   let node : DataItem.t t = Unsafe.obj [||] in
@@ -197,11 +175,6 @@ let display props = new%js cytoscape_cs props
 let add_node cy id ?pos nodeType classes label =
 (*  Firebug.console##log ("Adding node with id: " ^ id);*)
   cy##add (node id pos nodeType classes label)
-
-(*let add_node g nodename nodeType label =*)
-(*  let newN = node nodename nodeType label in*)
-(*  let res = g##add newN in*)
-(*  res*)
 
 let add_edge cy ?id source target label =
 (*  Firebug.console##log ("Adding edge with id: '" ^ (match id with |None -> "" | Some a -> a) ^ "' from: '" ^ source ^ "' to: '" ^ target ^ "' with symbol: '" ^ label ^ "'.");*)
