@@ -891,7 +891,7 @@ module Controller
                   JS.alertStr (Lang.i18nAlertNeedsDeterministic ());;
 
     Listeners.createTextListener :=
-      fun () -> (let txt = !Listeners.text in
+      fun (txt) -> (
         let j = JSon.parse txt in
           let kind = JSon.fieldString j "kind" in
             if FiniteAutomaton.modelDesignation = kind then
