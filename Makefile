@@ -7,10 +7,10 @@ OUTFILE = $(APP)
 FLAGS = -w -8
 PACKAGES = js_of_ocaml,js_of_ocaml-ppx,js_of_ocaml-lwt,js_of_ocaml-tyxml
 OCAMLFLATLIB = OCamlFlat
-OFLATFILES = 	Lang.ml JS.ml Graphics.ml Listeners.ml Cytoscape.ml FiniteAutomatonGraphics.ml \
-				RegularExpressionGraphics.ml 				\
-				StateVariables.ml HtmlPageClient.ml Controller.ml		\
-				Calling.ml Start.ml
+OFLATFILES = 	Lang.ml JS.ml Graphics.ml Listeners.ml Cytoscape.ml \
+        FiniteAutomatonGraphics.ml RegularExpressionGraphics.ml \
+        ContextFreeGrammarGraphics.ml	StateVariables.ml HtmlPageClient.ml \
+        Controller.ml Calling.ml Start.ml
 
 OS = $(shell uname -s)
 ifeq ($(OS),Linux)
