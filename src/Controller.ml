@@ -925,11 +925,10 @@ module Controller
       setTitle () );;
            
     Listeners.showModelListener := 
-      fun () -> HtmlPageClient.twoBoxes ();
+      fun () -> twoBoxes !ctrlL#getCy_opt;
                 changeCtrlR (textCtrl :> controller);
                 let getInfo = JSon.toString ((!ctrlL#model)#toJSon) in
-                HtmlPageClient.showModelInfo getInfo;
-                Cytoscape.fit !ctrlL#getCy_opt;;
+                HtmlPageClient.showModelInfo getInfo;;
 
     ListenersRE.resultCountListener := 
       fun () -> 
