@@ -14,7 +14,7 @@ OFLATFILES = 	Lang.ml JS.ml Graphics.ml Listeners.ml Cytoscape.ml FiniteAutomato
 
 OS = $(shell uname -s)
 ifeq ($(OS),Linux)
-	OPEN = "x-www-browser"
+	OPEN = "xdg-open"
 else
 	OPEN = "open"
 endif
@@ -61,6 +61,10 @@ git3:
 .PHONY: git4
 git4:
 	git push origin master
+
+.PHONY: gitp
+gitp:
+	git pull
 
 .PHONY: update
 update:
