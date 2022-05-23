@@ -992,19 +992,19 @@ module Controller
     let newDir = (Cytoscape.changeDirection !ctrlL#getCy !ctrlL#getLayoutDir) in
     !ctrlL#changeLayoutDir newDir;;
 
-  ListenersFA.removeNode := fun () -> !ctrlL#eliminateNode !Listeners.elementId;;
+  ListenersFA.removeNode := fun node -> !ctrlL#eliminateNode node;;
 
-  ListenersFA.turnFinal := fun () -> !ctrlL#turnFinalNode !Listeners.elementId;;
+  ListenersFA.turnFinal := fun node -> !ctrlL#turnFinalNode node;;
 
-  ListenersFA.addNode := fun () -> !ctrlL#addNode !Listeners.elementId;;
+  ListenersFA.addNode := fun node -> !ctrlL#addNode node;;
 
-  ListenersFA.removeTypeFinal := fun () -> !ctrlL#removeFinalNode !Listeners.elementId;;
+  ListenersFA.removeTypeFinal := fun node -> !ctrlL#removeFinalNode node;;
 
-  ListenersFA.turnNodeInitial := fun () -> !ctrlL#addInitialNode !Listeners.elementId;;
+  ListenersFA.turnNodeInitial := fun node -> !ctrlL#addInitialNode node;;
 
-  ListenersFA.addInitialNode := fun () -> !ctrlL#addInitialNode !Listeners.elementId;;
+  ListenersFA.addInitialNode := fun node -> !ctrlL#addInitialNode node;;
 
-  ListenersFA.addFinalNode := fun () -> !ctrlL#addFinalNode !Listeners.elementId;;
+  ListenersFA.addFinalNode := fun node -> !ctrlL#addFinalNode node;;
 
   ListenersFA.addTransition := fun src trg -> !ctrlL#createTransition src trg ;;
   
@@ -1113,17 +1113,17 @@ module Controller
                             cfg#createFirstAndFollowTableHtml;
                             cfg#createParsingTableHtml;;
 
-    ListenersFA.removeTransition := fun () -> 
-      (if String.length !Listeners.symb > 1 then
+    ListenersFA.removeTransition := fun srcId trgId symbol -> 
+      (if String.length symbol > 1 then
         (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
         match Js.Opt.to_option text with
         | None -> ()
         | Some v -> let symbFromString = symb (Js.to_string v)  in 
-                    !ctrlL#eliminateTransition (!Listeners.startId, symbFromString, !Listeners.endId)
+                    !ctrlL#eliminateTransition (srcId, symbFromString, trgId)
         )
       else 
-        (let c4 = symb !Listeners.symb in
-          !ctrlL#eliminateTransition (!Listeners.startId, c4, !Listeners.endId)));;
+        (let c4 = symb symbol in
+          !ctrlL#eliminateTransition (srcId, c4, trgId)));;
 
     let createModelPrep titleTxt otherTxt textAreaString okAction =
       let modelContent = HtmlPageClient.editModelContent titleTxt otherTxt textAreaString okAction in

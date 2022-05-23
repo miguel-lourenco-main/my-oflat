@@ -221,6 +221,28 @@ let on cy event selector cb =
     | "" -> cy##on_4 (string event) Js.null cb
     | _ -> cy##on_4 (string event) (Js.some (string selector)) cb
 
+let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =
+  cy##getElementById (Js.string node)
+
+let getIncomers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(incomers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getOutgoers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(outgoers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getEdges cy selector =
+  Array.to_list (Js.to_array (cy##edges (Js.string selector)))
+
+let data_fromName element name =
+  Js.to_string (element##data_fromName (Js.string name))
+  
+let data_update element name value =
+  element##data_update (Js.string name) (Js.string value)
+
 let faLayout : layout_options Js.t = (**Layout for finite automata**)
   object%js val name = Js.string "grid"
             val rankDir = Js.string "LR"
@@ -255,43 +277,23 @@ let menu cy eh=
     val commands = 
       let menu1 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRemove())
-        val select = fun element -> 
-          (let name = element##id() in 
-          let name1 = Js.to_string name in
-          Listeners.elementId := name1;
-          !ListenersFA.removeNode ())
+        val select = fun element -> !ListenersFA.removeNode (data_fromName element "id")
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnFinal())
-        val select = fun element -> 
-          (let name = element##id() in
-          let name1 = Js.to_string name in
-          Listeners.elementId := name1;
-          JS.log (name1);
-          !ListenersFA.turnFinal())
+        val select = fun element -> !ListenersFA.turnFinal (data_fromName element "id")
       end) in
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRemoveFinal())
-        val select = fun element -> 
-          (let name = element##id() in
-            let name1 = Js.to_string name in
-            Listeners.elementId := name1;
-            !ListenersFA.removeTypeFinal())
+        val select = fun element -> !ListenersFA.removeTypeFinal (data_fromName element "id")
       end) in 
       let menu4 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnInitial())
-        val select = fun element ->
-          (let name = element##id() in
-          let name1 = Js.to_string name in
-          Listeners.elementId := name1;
-          !ListenersFA.turnNodeInitial())
+        val select = fun element -> !ListenersFA.turnNodeInitial (data_fromName element "id")
       end) in
       let menu5 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRenameState())
-        val select = fun element -> (
-          let name = element##id() in
-          !ListenersFA.renameNodeListener (Js.to_string name)
-        )
+        val select = fun element -> !ListenersFA.renameNodeListener (data_fromName element "id")
       end) in
       let menu6 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddTransition())
@@ -310,8 +312,7 @@ let menu2 =
           (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
           match Js.Opt.to_option promptResult with
           | None -> ()
-          | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !ListenersFA.addNode())
+          | Some v -> !ListenersFA.addNode (Js.to_string v)
           )
       end) in
       let menu2 = Js.def (object%js
@@ -320,8 +321,7 @@ let menu2 =
           (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
           match Js.Opt.to_option promptResult with
           | None -> ()
-          | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !ListenersFA.addInitialNode())
+          | Some v -> !ListenersFA.addInitialNode (Js.to_string v)
           )
       end) in 
       let menu3 = Js.def (object%js
@@ -330,8 +330,7 @@ let menu2 =
           (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
           match Js.Opt.to_option promptResult with
           | None -> ()
-          | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !ListenersFA.addFinalNode())
+          | Some v -> !ListenersFA.addFinalNode (Js.to_string v)
           )
       end) in 
       Js.array [|menu1; menu2; menu3|]
@@ -344,12 +343,12 @@ let menu2 =
         let menu1 = Js.def (object%js
           val content = Js.string (Lang.i18nTextRemove ())
           val select = fun element -> 
-            (let source = element##source() in 
-              Listeners.startId := (Js.to_string (source##id()));
-              let target = element##target() in 
-              Listeners.endId := (Js.to_string (target##id()));
-              Listeners.symb := (Js.to_string (element##data##.label));
-              !ListenersFA.removeTransition ())
+            (let source = element##source in 
+              let srcId = data_fromName source "id" in
+              let target = element##target in 
+              let trgId = data_fromName target "id" in
+              let symb = data_fromName element "label" in
+                !ListenersFA.removeTransition srcId trgId symb)
         end) in
         Js.array [|menu1|]
     end
@@ -587,29 +586,6 @@ let cfgStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**CFG style**)
               node_selected_style;
               node_child_selected_style;
               node_child_epsilon_syle |]
-
-
-let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =
-  cy##getElementById (Js.string node)
-
-let getIncomers cy nodeId selector =
-  let node = elementId cy nodeId in
-  let elements = node##(incomers (Js.string selector)) in
-    Array.to_list (Js.to_array elements)
-    
-let getOutgoers cy nodeId selector =
-  let node = elementId cy nodeId in
-  let elements = node##(outgoers (Js.string selector)) in
-    Array.to_list (Js.to_array elements)
-    
-let getEdges cy selector =
-  Array.to_list (Js.to_array (cy##edges (Js.string selector)))
-
-let data_fromName element name =
-  Js.to_string (element##data_fromName (Js.string name))
-  
-let data_update element name value =
-  element##data_update (Js.string name) (Js.string value)
 
 let applyStyle cy style =
   cy##style##resetToDefault;
