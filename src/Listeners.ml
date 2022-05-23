@@ -25,10 +25,6 @@ open OCamlFlat.BasicTypes
   module Listeners = 
     struct
       let text = ref ""
-      let elementId = ref ""
-      let startId = ref ""
-      let symb = ref ""
-      let endId = ref ""
       
       let closeLeftListener = ref (fun () -> ())
       let closeRightListener = ref (fun () -> ())
@@ -50,15 +46,15 @@ open OCamlFlat.BasicTypes
       let paintAllReachableListener = ref (fun () -> ())
       let paintAllUsefulListener = ref (fun () -> ())
       let cleanUselessListener = ref (fun () -> ())
-      let removeNode = ref (fun () -> ())
-      let turnFinal = ref (fun () -> ())
-      let addNode = ref (fun () -> ())
-      let removeTypeFinal = ref (fun () -> ())
-      let turnNodeInitial = ref (fun () -> ())
-      let addInitialNode = ref (fun () -> ())
-      let addFinalNode = ref (fun () -> ())
+      let removeNode = ref (fun (node : state) -> ())
+      let turnFinal = ref (fun (node : state) -> ())
+      let addNode = ref (fun (node : state) -> ())
+      let removeTypeFinal = ref (fun (node : state) -> ())
+      let turnNodeInitial = ref (fun (node : state) -> ())
+      let addInitialNode = ref (fun (node : state) -> ())
+      let addFinalNode = ref (fun (node : state) -> ())
       let addTransition = ref (fun (src : state) (trg : state) -> ())
-      let removeTransition = ref (fun () -> ())
+      let removeTransition = ref (fun (srcId : state) (trgId : state) (symb : state) -> ())
       let getDeterministicListener = ref (fun () -> ())
       let defineMinimizedListener = ref (fun () -> ())
       let renameNodeListener = ref (fun (state : state) -> ())

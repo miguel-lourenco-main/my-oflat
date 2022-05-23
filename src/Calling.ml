@@ -178,53 +178,6 @@ module JSCallingOCaml =
               method tooltipLang =
               let textBox = Dom_html.getElementById "tooltipLang" in
               textBox##.innerHTML := Js.string (Lang.i18nTooltipLang ())
-    
-              method m3 n =
-                let name = Js.to_string n in
-                !ctrlL#eliminateNode name
-    
-              method m4 node =
-                let name = Js.to_string node in
-                !ctrlL#addNode name
-              
-                method m5 node = 
-                let name = Js.to_string node in
-                !ctrlL#addFinalNode name
-              
-                method m6 node =
-                let name = Js.to_string node in
-                !ctrlL#addInitialNode name
-    
-                method m7 node1 node2 symbol = 
-                let name1 = Js.to_string node1 in
-                let name2 = Js.to_string node2 in
-                let s = Js.to_string symbol in
-                  let c4 = String.get s 0 in
-                  !ctrlL#createTransition  
-              
-                method m8 node1 node2 symb = 
-                let name1 = Js.to_string node1 in
-                let name2 = Js.to_string node2 in
-                let s = Js.to_string symb in
-                  if String.length s > 1 then
-                    (let text = JS.prompt (Lang.i18nWhichTransition ()) "c" in 
-                    match Js.Opt.to_option text with
-                    | None -> ()
-                    | Some v -> 
-                      let symbFromString = BasicTypes.symb (Js.to_string v) in 
-                      !ctrlL#eliminateTransition (name1, symbFromString, name2)
-                    )
-                  else 
-                  (let c4 = BasicTypes.symb s in
-                  !ctrlL#eliminateTransition (name1, c4, name2))
-    
-                method m15 text =
-                let name = Js.to_string text in
-                !ctrlL#turnFinalNode name
-              
-              method m16 text =
-                let name = Js.to_string text in
-                !ctrlL#removeFinalNode name
 
               method start =
               if (!Lang.lang <> "en" && !Lang.lang <> "pt" && !Lang.lang <> "fr") then

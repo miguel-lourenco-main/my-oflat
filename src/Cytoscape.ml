@@ -98,15 +98,16 @@ class type cytoscape =
   object
     method add : DataItem.t t -> unit meth
     method remove : DataItem.t t -> unit meth
+    method remove_fromSelector : js_string t -> unit meth
     method mount : Dom_html.element t -> unit meth
     method layout : layout_options t -> layout t meth
     method resize : unit meth
-    method on_4 : js_string t -> js_string t opt -> ((< > t) Js.t -> (DataItem.t t) Js.t -> (DataItem.t) Js.t -> (DataItem.t t) Js.t -> unit) -> unit meth
+    method on_4 : js_string t -> js_string t opt -> ((< > t) Js.t -> (DataItem.t) Js.t -> (DataItem.t) Js.t -> (DataItem.t) Js.t -> unit) -> unit meth
     method on : js_string t -> js_string t -> (Dom_html.event Js.t -> unit) -> unit meth
     method edgehandles: 'a Js.t -> 'res meth
     method getElementById: js_string t -> DataItem.t t meth
     method cxtmenu : 'b t  -> unit meth
-    method style : 'a style Js.t Js.meth
+    method style : Unsafe.any style Js.t Js.meth
     method style_n : Unsafe.any style t js_array t -> unit meth
     method destroy: unit -> unit meth
     method autolock: bool -> unit Js.meth
@@ -220,6 +221,28 @@ let on cy event selector cb =
     | "" -> cy##on_4 (string event) Js.null cb
     | _ -> cy##on_4 (string event) (Js.some (string selector)) cb
 
+let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =
+  cy##getElementById (Js.string node)
+
+let getIncomers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(incomers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getOutgoers cy nodeId selector =
+  let node = elementId cy nodeId in
+  let elements = node##(outgoers (Js.string selector)) in
+    Array.to_list (Js.to_array elements)
+    
+let getEdges cy selector =
+  Array.to_list (Js.to_array (cy##edges (Js.string selector)))
+
+let data_fromName element name =
+  Js.to_string (element##data_fromName (Js.string name))
+  
+let data_update element name value =
+  element##data_update (Js.string name) (Js.string value)
+
 let faLayout : layout_options Js.t = (**Layout for finite automata**)
   object%js val name = Js.string "grid"
             val rankDir = Js.string "LR"
@@ -254,43 +277,23 @@ let menu cy eh=
     val commands = 
       let menu1 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRemove())
-        val select = fun element -> 
-          (let name = element##id() in 
-          let name1 = Js.to_string name in
-          Listeners.elementId := name1;
-          !ListenersFA.removeNode ())
+        val select = fun element -> !ListenersFA.removeNode (data_fromName element "id")
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnFinal())
-        val select = fun element -> 
-          (let name = element##id() in
-          let name1 = Js.to_string name in
-          Listeners.elementId := name1;
-          JS.log (name1);
-          !ListenersFA.turnFinal())
+        val select = fun element -> !ListenersFA.turnFinal (data_fromName element "id")
       end) in
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRemoveFinal())
-        val select = fun element -> 
-          (let name = element##id() in
-            let name1 = Js.to_string name in
-            Listeners.elementId := name1;
-            !ListenersFA.removeTypeFinal())
+        val select = fun element -> !ListenersFA.removeTypeFinal (data_fromName element "id")
       end) in 
       let menu4 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnInitial())
-        val select = fun element ->
-          (let name = element##id() in
-          let name1 = Js.to_string name in
-          Listeners.elementId := name1;
-          !ListenersFA.turnNodeInitial())
+        val select = fun element -> !ListenersFA.turnNodeInitial (data_fromName element "id")
       end) in
       let menu5 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRenameState())
-        val select = fun element -> (
-          let name = element##id() in
-          !ListenersFA.renameNodeListener (Js.to_string name)
-        )
+        val select = fun element -> !ListenersFA.renameNodeListener (data_fromName element "id")
       end) in
       let menu6 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddTransition())
@@ -309,8 +312,7 @@ let menu2 =
           (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
           match Js.Opt.to_option promptResult with
           | None -> ()
-          | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !ListenersFA.addNode())
+          | Some v -> !ListenersFA.addNode (Js.to_string v)
           )
       end) in
       let menu2 = Js.def (object%js
@@ -319,8 +321,7 @@ let menu2 =
           (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
           match Js.Opt.to_option promptResult with
           | None -> ()
-          | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !ListenersFA.addInitialNode())
+          | Some v -> !ListenersFA.addInitialNode (Js.to_string v)
           )
       end) in 
       let menu3 = Js.def (object%js
@@ -329,8 +330,7 @@ let menu2 =
           (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
           match Js.Opt.to_option promptResult with
           | None -> ()
-          | Some v -> (Listeners.elementId := (Js.to_string v);
-                    !ListenersFA.addFinalNode())
+          | Some v -> !ListenersFA.addFinalNode (Js.to_string v)
           )
       end) in 
       Js.array [|menu1; menu2; menu3|]
@@ -343,12 +343,12 @@ let menu2 =
         let menu1 = Js.def (object%js
           val content = Js.string (Lang.i18nTextRemove ())
           val select = fun element -> 
-            (let source = element##source() in 
-              Listeners.startId := (Js.to_string (source##id()));
-              let target = element##target() in 
-              Listeners.endId := (Js.to_string (target##id()));
-              Listeners.symb := (Js.to_string (element##data##.label));
-              !ListenersFA.removeTransition ())
+            (let source = element##source in 
+              let srcId = data_fromName source "id" in
+              let target = element##target in 
+              let trgId = data_fromName target "id" in
+              let symb = data_fromName element "label" in
+                !ListenersFA.removeTransition srcId trgId symb)
         end) in
         Js.array [|menu1|]
     end
@@ -371,6 +371,7 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Left FA style**)
         val textValign = Js.string "bottom"
         val width = Js.string "40px"
         val height = Js.string "40px"
+        val textMarginY = Js.string "2"
       end)
   end in
   let edge_symbol_style = Js.Unsafe.coerce @@ object%js
@@ -398,6 +399,7 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Left FA style**)
       val borderWidth = Js.string "7px"
       val borderColor = Js.string "black"
       val borderStyle = Js.string "double"
+      val textMarginY = Js.string "5"
     end)
   end in
   let eh_handle_style = Js.Unsafe.coerce @@ object%js
@@ -594,18 +596,17 @@ let applyStyle cy style =
   
 let resetStyle cy style = (*TODO Port from original resetStyle and especific for FA. Make for any model?*)
   let styles = Js.to_array style in
-  (Js.Unsafe.coerce cy)##style##resetToDefault;
+  cy##style##resetToDefault;
   Array.iter (fun s -> let s = Js.Unsafe.coerce s in
                        (Js.Unsafe.coerce cy)##style##(selector(s##.selector))##style(s##.style)
              ) styles;
-  (Js.Unsafe.coerce cy)##style##update;
-  ()
+  cy##style##update
 
 let removeAllElements cy = 
-  ignore ((Js.Unsafe.coerce cy)##remove (Js.string "node"))
+  cy##remove_fromSelector (Js.string "node")
 
 let resetFaElems cy = 
-  ignore ((Js.Unsafe.coerce cy)##remove (Js.string "node"));
+  removeAllElements cy;
   add_node cy "transparent" ~pos:(0,200) "" "transparent" "transparent"
   
 
@@ -630,11 +631,10 @@ let initFaCy cyContainer =
   Js.Unsafe.global##.cy := cy;
   let eh = (Js.Unsafe.coerce cy)##edgehandles edgehandlesOptions in
   on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
-    let source = Js.to_string ((Js.Unsafe.coerce sourceNode)##data##.id) in 
-    let target = Js.to_string ((Js.Unsafe.coerce targetNode)##data##.id) in
-    let element = Js.Unsafe.coerce addedEles in 
-    let ele = element##data##.id in 
-    let getElement = cy##getElementById (ele) in 
+    let source = data_fromName sourceNode "id" in 
+    let target = data_fromName targetNode "id" in
+    let ele = data_fromName addedEles "id" in 
+    let getElement = elementId cy ele in 
       cy##remove (getElement);
       !ListenersFA.addTransition source target
   );
@@ -643,13 +643,11 @@ let initFaCy cyContainer =
   cy##cxtmenu(menu3);
   add_node cy ~pos:(0,200) "transparent" "" "transparent" "transparent";
   cy##autolock( false );
-  JS.log (cy);
   cy
 
 let startTree cyContainer =
   let props = mk_graph ~style:reStyle cyContainer in
     let cy = display props in
-    JS.log (cy);
     Js.Unsafe.global##.cy := cy; 
     run_layout (cy##layout reLayout);
     cy
@@ -659,9 +657,6 @@ let initLL1Cy cyContainer =
   let cy = display props in
   run_layout (cy##layout cfglayout);
   cy
-
-let elementId (cy: cytoscape Js_of_ocaml.Js.t) (node : string) =
-  cy##getElementById (Js.string node)
 
 let addEdge cy (first, symb, second) =
   let nId = first ^ second in
@@ -736,26 +731,6 @@ let fit cy =
   match cy with
   | None -> ()
   | Some c -> c##resize; c##fit
-
-let getIncomers cy nodeId selector =
-  let node = elementId cy nodeId in
-  let elements = node##(incomers (Js.string selector)) in
-    Array.to_list (Js.to_array elements)
-    
-let getOutgoers cy nodeId selector =
-  let node = elementId cy nodeId in
-  let elements = node##(outgoers (Js.string selector)) in
-    Array.to_list (Js.to_array elements)
-    
-let getEdges cy selector =
-  Array.to_list (Js.to_array (cy##edges (Js.string selector)))
-
-let data_fromName element name =
-  JS.log ("Getting from " ^ name ^ " value " ^ (Js.to_string (element##data_fromName (Js.string name))));
-  Js.to_string (element##data_fromName (Js.string name))
-  
-let data_update element name value =
-  element##data_update (Js.string name) (Js.string value)
 
 let makeTreeNode cy id node =
   add_node cy id "" "" node;
