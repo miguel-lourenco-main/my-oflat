@@ -156,7 +156,11 @@ open Random
   class textController = 
     object(self) inherit controller as super
 
-    val cy = None
+    val cy = 
+      let cyElement = Dom_html.getElementById_opt "cy2" in
+      match cyElement with
+      | None -> None
+      | Some a -> Some (Cytoscape.initCy "cy2")
 
     method hasModel = false
 
@@ -421,7 +425,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     val mutable resultTree = false
     val mutable wordAsList : word = []
 
-    method hasModel = if s then false else true
+    method hasModel = true
 
     method model: Model.model = 
       (re1 :> Model.model) 
@@ -501,7 +505,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         twoBoxes self#getCy_opt;
         re1#startAllTrees w;
         resultTree <- re1#accept w;
-        changeCtrlR ((new reController (self#getRE) true) :> controller );
+        changeCtrlR ((new textController) :> controller );
+        Cytoscape.resetStyle !ctrlR#getCy Cytoscape.reStyle;
         if (resultTree) then
           (!ListenersRE.resultCountListener ();
           let right = re1#getRightTrees in 
