@@ -183,25 +183,24 @@ open Random
       HtmlPageClient.about()
 
   end
-	   
-let zeroCtrl s = new textController s
+
 let textCtrl s = new textController s
 
-let ctrlL = ref (zeroCtrl false)
-let ctrlR = ref (zeroCtrl true)
-  
+let ctrlL = ref (textCtrl false)
+let ctrlR = ref (textCtrl true)
+
 let changeCtrlL (nc: controller) =
 	ctrlL := nc;;
 
 let changeCtrlR (nc: controller) =
   ctrlR := nc;;
 
-let _ = changeCtrlL (zeroCtrl false);
-        changeCtrlR (zeroCtrl true);;
+let _ = changeCtrlL (textCtrl false);
+        changeCtrlR (textCtrl true);;
 
-changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl true:> controller));;
-changeToControllerCtrlRight := fun () -> (changeCtrlR (zeroCtrl true));;
-changeToControllerCtrlLeft := fun () -> (changeCtrlL (zeroCtrl false));;
+changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl true :> controller));;
+changeToControllerCtrlRight := fun () -> (changeCtrlR (textCtrl true));;
+changeToControllerCtrlLeft := fun () -> (changeCtrlL (textCtrl false));;
 
 class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
   object(self) inherit controller as super
