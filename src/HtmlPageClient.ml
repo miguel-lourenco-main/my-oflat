@@ -358,9 +358,11 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let buttonBox1 = div "buttonBox1" in
       let textBox = div "textBox" in
       let cy2 = div "cy2" in
+      let infoBox2 = div "infoBox2" in
         Dom.appendChild box2 buttonBox1;
         Dom.appendChild box2 textBox;
-        Dom.appendChild box2 cy2
+        Dom.appendChild box2 cy2;
+        Dom.appendChild box2 infoBox2
 
   let clearBox1 () =
     putInnerHtml "Box1" "";
