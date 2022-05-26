@@ -184,24 +184,24 @@ open Random
 
   end
 	   
-let zeroCtrl = new textController false
-let textCtrl = new textController false
+let zeroCtrl s = new textController s
+let textCtrl s = new textController s
 
-let ctrlL = ref zeroCtrl
-let ctrlR = ref zeroCtrl
+let ctrlL = ref (zeroCtrl false)
+let ctrlR = ref (zeroCtrl true)
   
 let changeCtrlL (nc: controller) =
 	ctrlL := nc;;
 
 let changeCtrlR (nc: controller) =
-    ctrlR := nc;;
+  ctrlR := nc;;
 
-let _ = changeCtrlL (zeroCtrl);
-        changeCtrlR (zeroCtrl);;
+let _ = changeCtrlL (zeroCtrl false);
+        changeCtrlR (zeroCtrl true);;
 
-changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl :> controller));;
-changeToControllerCtrlRight := fun () -> (changeCtrlR (zeroCtrl));;
-changeToControllerCtrlLeft := fun () -> (changeCtrlL (zeroCtrl));;
+changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl true:> controller));;
+changeToControllerCtrlRight := fun () -> (changeCtrlR (zeroCtrl true));;
+changeToControllerCtrlLeft := fun () -> (changeCtrlL (zeroCtrl false));;
 
 class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
   object(self) inherit controller as super
@@ -934,7 +934,7 @@ module Controller
            
     Listeners.showModelListener := 
       fun () -> twoBoxes !ctrlL#getCy_opt;
-                changeCtrlR (textCtrl :> controller);
+                !changeToControllerCtrlRight();
                 let getInfo = JSon.toString ((!ctrlL#model)#toJSon) in
                 HtmlPageClient.showModelInfo getInfo;;
 
@@ -989,7 +989,7 @@ module Controller
         HtmlPageClient.oneBox ();
         let element = Dom_html.getElementById "cy2" in
           element##.innerHTML := Js.string "";
-        changeCtrlR (zeroCtrl);
+        !changeToControllerCtrlRight();
         JS.log ("antes");
         setTitle ();
         JS.log ("depois")

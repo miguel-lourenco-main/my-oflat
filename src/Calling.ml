@@ -70,7 +70,7 @@ module JSCallingOCaml =
               method generateWords =
                 let text = JS.prompt (i18nTextMaximumSize ()) "4" in 
                 twoBoxes !ctrlL#getCy_opt;
-                changeCtrlR (zeroCtrl);
+                !changeToControllerCtrlRight();
                 match Js.Opt.to_option text with
                 | None -> ()
                 | Some v -> 
@@ -122,12 +122,12 @@ module JSCallingOCaml =
 
               method feedback =
                 HtmlPageClient.clearBox1 ();
-                changeCtrlL (textCtrl :> controller);
+                !changeToControllerCtrlLeft();
                 !ctrlL#feedback
               
               method about  =
                 HtmlPageClient.clearBox1 ();
-                changeCtrlL (textCtrl :> controller);
+                !changeToControllerCtrlLeft();
                 !ctrlL#about
 
               method tooltipNewModel =
