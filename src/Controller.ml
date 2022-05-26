@@ -153,14 +153,17 @@ open Random
       method renameState (s : state) : unit = failwith "rename state"
     end
 
-  class textController = 
+  class textController (s : bool) = 
     object(self) inherit controller as super
-
+    
+    val side = s
+    
     val cy = 
-      let cyElement = Dom_html.getElementById_opt "cy2" in
+      let cyString = if s then "cy2" else "cy" in
+      let cyElement = Dom_html.getElementById_opt cyString in
       match cyElement with
       | None -> None
-      | Some a -> Some (Cytoscape.initCy "cy2")
+      | Some a -> Some (Cytoscape.initCy cyString)
 
     method hasModel = false
 
@@ -181,8 +184,8 @@ open Random
 
   end
 	   
-let zeroCtrl = new textController
-let textCtrl = new textController
+let zeroCtrl = new textController false
+let textCtrl = new textController false
 
 let ctrlL = ref zeroCtrl
 let ctrlR = ref zeroCtrl
@@ -505,7 +508,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         twoBoxes self#getCy_opt;
         re1#startAllTrees w;
         resultTree <- re1#accept w;
-        changeCtrlR ((new textController) :> controller );
+        changeCtrlR ((new textController true) :> controller );
         Cytoscape.resetStyle !ctrlR#getCy Cytoscape.reStyle;
         if (resultTree) then
           (!ListenersRE.resultCountListener ();
