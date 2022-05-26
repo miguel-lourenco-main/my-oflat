@@ -372,25 +372,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     putInnerHtml "Box2" "";
     createBox2 ()
 
-(*  let clearBox1 cy = *)
-(*    putInnerHtml "regExp" "";*)
-(*    match cy with *)
-(*      | None -> ()*)
-(*      | Some  cy -> Cytoscape.destroyGraph cy*)
-
-(*  let clearBox2 cy2 = *)
-(*    putInnerHtml "buttonBox1" "";*)
-(*    putInnerHtml "textBox" ""; *)
-(*    Cytoscape.destroyGraph2 cy2*)
-
-(*  let clearBox2_1 cy2 = *)
-(*    putInnerHtml "buttonBox1" "";*)
-(*    putInnerHtml "textBox" "";*)
-(*    match cy2 with *)
-(*      | None -> ()*)
-(*      | Some  cy2 -> Cytoscape.destroyGraph2 cy2*)
-
-
   let putCy2Buttons () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in
       let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
