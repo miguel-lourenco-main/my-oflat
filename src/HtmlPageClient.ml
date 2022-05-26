@@ -358,9 +358,11 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let buttonBox1 = div "buttonBox1" in
       let textBox = div "textBox" in
       let cy2 = div "cy2" in
+      let infoBox2 = div "infoBox2" in
         Dom.appendChild box2 buttonBox1;
         Dom.appendChild box2 textBox;
-        Dom.appendChild box2 cy2
+        Dom.appendChild box2 cy2;
+        Dom.appendChild box2 infoBox2
 
   let clearBox1 () =
     putInnerHtml "Box1" "";
@@ -369,25 +371,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let clearBox2 () =
     putInnerHtml "Box2" "";
     createBox2 ()
-
-(*  let clearBox1 cy = *)
-(*    putInnerHtml "regExp" "";*)
-(*    match cy with *)
-(*      | None -> ()*)
-(*      | Some  cy -> Cytoscape.destroyGraph cy*)
-
-(*  let clearBox2 cy2 = *)
-(*    putInnerHtml "buttonBox1" "";*)
-(*    putInnerHtml "textBox" ""; *)
-(*    Cytoscape.destroyGraph2 cy2*)
-
-(*  let clearBox2_1 cy2 = *)
-(*    putInnerHtml "buttonBox1" "";*)
-(*    putInnerHtml "textBox" "";*)
-(*    match cy2 with *)
-(*      | None -> ()*)
-(*      | Some  cy2 -> Cytoscape.destroyGraph2 cy2*)
-
 
   let putCy2Buttons () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in

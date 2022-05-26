@@ -153,10 +153,17 @@ open Random
       method renameState (s : state) : unit = failwith "rename state"
     end
 
-  class textController = 
+  class textController (s : bool) = 
     object(self) inherit controller as super
-
-    val cy = None
+    
+    val side = s
+    
+    val cy = 
+      let cyString = if s then "cy2" else "cy" in
+      let cyElement = Dom_html.getElementById_opt cyString in
+      match cyElement with
+      | None -> None
+      | Some a -> Some (Cytoscape.initCy cyString)
 
     method hasModel = false
 
@@ -176,25 +183,24 @@ open Random
       HtmlPageClient.about()
 
   end
-	   
-let zeroCtrl = new textController
-let textCtrl = new textController
 
-let ctrlL = ref zeroCtrl
-let ctrlR = ref zeroCtrl
-  
+let textCtrl s = new textController s
+
+let ctrlL = ref (textCtrl false)
+let ctrlR = ref (textCtrl true)
+
 let changeCtrlL (nc: controller) =
 	ctrlL := nc;;
 
 let changeCtrlR (nc: controller) =
-    ctrlR := nc;;
+  ctrlR := nc;;
 
-let _ = changeCtrlL (zeroCtrl);
-        changeCtrlR (zeroCtrl);;
+let _ = changeCtrlL (textCtrl false);
+        changeCtrlR (textCtrl true);;
 
-changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl :> controller));;
-changeToControllerCtrlRight := fun () -> (changeCtrlR (zeroCtrl));;
-changeToControllerCtrlLeft := fun () -> (changeCtrlL (zeroCtrl));;
+changeToTextCtrlRight := fun () -> (changeCtrlR (textCtrl true :> controller));;
+changeToControllerCtrlRight := fun () -> (changeCtrlR (textCtrl true));;
+changeToControllerCtrlLeft := fun () -> (changeCtrlL (textCtrl false));;
 
 class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
   object(self) inherit controller as super
@@ -421,7 +427,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     val mutable resultTree = false
     val mutable wordAsList : word = []
 
-    method hasModel = if s then false else true
+    method hasModel = true
 
     method model: Model.model = 
       (re1 :> Model.model) 
@@ -501,7 +507,8 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         twoBoxes self#getCy_opt;
         re1#startAllTrees w;
         resultTree <- re1#accept w;
-        changeCtrlR ((new reController (self#getRE) true) :> controller );
+        changeCtrlR ((new textController true) :> controller );
+        Cytoscape.resetStyle !ctrlR#getCy Cytoscape.reStyle;
         if (resultTree) then
           (!ListenersRE.resultCountListener ();
           let right = re1#getRightTrees in 
@@ -926,7 +933,7 @@ module Controller
            
     Listeners.showModelListener := 
       fun () -> twoBoxes !ctrlL#getCy_opt;
-                changeCtrlR (textCtrl :> controller);
+                !changeToControllerCtrlRight();
                 let getInfo = JSon.toString ((!ctrlL#model)#toJSon) in
                 HtmlPageClient.showModelInfo getInfo;;
 
@@ -981,7 +988,7 @@ module Controller
         HtmlPageClient.oneBox ();
         let element = Dom_html.getElementById "cy2" in
           element##.innerHTML := Js.string "";
-        changeCtrlR (zeroCtrl);
+        !changeToControllerCtrlRight();
         JS.log ("antes");
         setTitle ();
         JS.log ("depois")
