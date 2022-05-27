@@ -822,7 +822,7 @@ module Controller
 
     Listeners.defineInformationBoxListener :=
       fun () -> ( let automaton = !ctrlL#getFA in 
-      HtmlPageClient.defineInformationBoxAutomaton();
+      HtmlPageClient.defineInformationBox();
       let deter = automaton#isDeterministic in 
         HtmlPageClient.getDeterminim deter;
       let min = automaton#isMinimized in 
@@ -1016,7 +1016,7 @@ module Controller
   
   ListenersCFG.defineCFGInformationBoxListener :=
     fun () -> (let cfg = !ctrlL#getCFG in 
-    HtmlPageClient.defineInformationBoxAutomaton();
+    HtmlPageClient.defineInformationBox();
     let ll1 = cfg#isLL1 in 
       HtmlPageClient.getIsLL1 ll1;
     let lr = cfg#isLeftRecursive in 

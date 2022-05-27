@@ -77,7 +77,7 @@ module HtmlPageClient: sig
   val getHasUselessStates: bool -> states -> unit
   val getNumberStates: int -> unit
   val getNumberTransitions: int -> unit
-  val defineInformationBoxAutomaton: unit -> unit
+  val defineInformationBox: unit -> unit
   val defineRE: string -> unit
 
   val putWords: words -> unit
@@ -887,7 +887,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
           let sentence1 = span "numbertransitions" sentence in
             Dom.appendChild infoBox sentence1
     
-  let defineInformationBoxAutomaton () =
+  let defineInformationBox () =
     putInnerHtml "infoBox" ""
 
   let createServerExampleButton name =
