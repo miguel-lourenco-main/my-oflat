@@ -78,8 +78,7 @@ module JSCallingOCaml =
                       !ctrlL#getWords size
               
               method testComplete =
-                HtmlPageClient.clearBox2 ();
-                HtmlPageClient.oneBox ();
+                oneBox !ctrlL#getCy_opt;
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
                 match Js.Opt.to_option text with
                 | None -> Lwt.return_false
