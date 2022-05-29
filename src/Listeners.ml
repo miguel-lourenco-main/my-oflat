@@ -79,8 +79,6 @@ open OCamlFlat.BasicTypes
       let cleanCFGListener = ref (fun () -> ())
       let removeLeftRecursionListener = ref (fun () -> ())
       let leftFactoringListener = ref (fun () -> ())
-      let defineCFGInformationBoxListener = ref (fun () -> ())
-      let defineCFGInformationBox2Listener = ref (fun () -> ())
       let tablesListener = ref (fun () -> ())
       let parsingTableListener = ref (fun () -> ())
       let generateCFGListener = ref (fun () -> ())

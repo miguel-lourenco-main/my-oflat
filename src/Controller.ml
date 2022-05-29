@@ -148,8 +148,7 @@ open Random
 
       method editModel : unit = failwith "edit model"
       
-      method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) = ()
-      method getCFGInfo (g : ContextFreeGrammarGraphics.model) = ""
+      method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) : unit = failwith "show cfg transformation box 2"
       
       method renameState (s : state) : unit = failwith "rename state"
     end
@@ -617,30 +616,30 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       HtmlPageClient.cfgCyClose();
       HtmlPageClient.defineCFG();
       myCFG#createGrammarTableHtml "";
-      !ListenersCFG.defineCFGInformationBoxListener()
+      self#defineInformationBox
+
+    method defineInformationBox =
+      let infoBox = HtmlPageClient.defineInformationBox side in
+      if side then HtmlPageClient.cfgCy2Close();
+      let ll1 = myCFG#isLL1 in 
+        HtmlPageClient.getIsLL1 ll1 infoBox;
+      let lr = myCFG#isLeftRecursive in 
+        HtmlPageClient.getIsLeftRecursive lr infoBox;
+      let lf = myCFG#isLeftFactoring in 
+        HtmlPageClient.getIsLeftFactoring lf infoBox;
+      let pConf = myCFG#hasParsingTableConflict in
+        HtmlPageClient.getHasParsingTableConflict pConf infoBox;
+      let c = myCFG#isClean in
+      let prod = myCFG#isFullyProductive in
+      let access = myCFG#isFullyAccessible in
+        HtmlPageClient.getIsCFGClean c prod access infoBox
 
     method box2CFGShow (f : ContextFreeGrammarGraphics.transformation) =
       self#operationCFG "create example2";
       twoBoxes self#getCy_opt;
-      HtmlPageClient.printCFG2Grammar (self#getCFGInfo f.grammar) f.tType (ContextFreeGrammarGraphics.productionsTableId2());
-      f.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2())
-
-    (*TODO Code with same result but this time for box2*)
-    method getCFGInfo cfg =
-      let ll1 = cfg#isLL1 in
-      let lr = cfg#isLeftRecursive in
-      let lf = cfg#isLeftFactoring in
-      let pConf = cfg#hasParsingTableConflict in
-      let c = cfg#isClean in
-      let prod = cfg#isFullyProductive in
-      let access = cfg#isFullyAccessible in
-        "<span id=\"isLL1\">" ^ (if ll1 then Lang.i18nIsLL1 () else Lang.i18nIsNotLL1 ()) ^ "</span>" ^
-        "<span id=\"isLeftRecursive\">" ^ (if lr then Lang.i18nIsLeftRecursive () else Lang.i18nIsNotLeftRecursive ()) ^ "</span>" ^
-        "<span id=\"isLeftFactoring\">" ^ (if lf then Lang.i18nIsLeftFactoring () else Lang.i18nIsNotLeftFactoring ()) ^ "</span>" ^
-        "<span id=\"hasParsingTableConflict\">" ^ (if pConf then Lang.i18nHasParsingTableConflict () else Lang.i18nHasNotParsingTableConflict ()) ^ "</span>" ^
-        "<span id=\"isCFGClean\">" ^ (if c then Lang.i18nIsCFGClean () else Lang.i18nIsNotCFGClean()
-                        ^ (if not prod then Lang.i18nNotProd() else "")
-                        ^ (if not access then Lang.i18nNotAccess() else "")) ^ "</span>"
+      HtmlPageClient.printCFG2Grammar f.tType (ContextFreeGrammarGraphics.productionsTableId2());
+      f.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2());
+      !ctrlR#defineInformationBox
 
     method accept word =
       self#operationCFG "accept";
@@ -1013,23 +1012,6 @@ module Controller
   ListenersFA.addFinalNode := fun node -> !ctrlL#addFinalNode node;;
 
   ListenersFA.addTransition := fun src trg -> !ctrlL#createTransition src trg ;;
-  
-(*  ListenersCFG.defineCFGInformationBoxListener :=*)
-(*    fun () -> (let cfg = !ctrlL#getCFG in *)
-(*    HtmlPageClient.defineInformationBox();*)
-(*    let ll1 = cfg#isLL1 in *)
-(*      HtmlPageClient.getIsLL1 ll1;*)
-(*    let lr = cfg#isLeftRecursive in *)
-(*      HtmlPageClient.getIsLeftRecursive lr;*)
-(*    let lf = cfg#isLeftFactoring in *)
-(*      HtmlPageClient.getIsLeftFactoring lf;*)
-(*    let pConf = cfg#hasParsingTableConflict in*)
-(*      HtmlPageClient.getHasParsingTableConflict pConf;*)
-(*    let c = cfg#isClean in*)
-(*    let prod = cfg#isFullyProductive in*)
-(*    let access = cfg#isFullyAccessible in*)
-(*      HtmlPageClient.getIsCFGClean c prod access);;*)
-
       
     ListenersCFG.cleanCFGListener :=
       fun () -> let cfg = !ctrlL#getCFG in
@@ -1042,14 +1024,12 @@ module Controller
     ListenersCFG.previousNewCFGListener :=
       fun () -> let newCFG = (!ctrlL#getCFG)#getPreviousTransformed in
                 createCFGController newCFG.grammar true;
-                HtmlPageClient.printCFG2Grammar (!ctrlL#getCFGInfo newCFG.grammar) newCFG.tType (ContextFreeGrammarGraphics.productionsTableId2());
-                newCFG.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2());;
+                !ctrlL#box2CFGShow newCFG;;
 
     ListenersCFG.nextNewCFGListener :=
       fun () -> let newCFG = (!ctrlL#getCFG)#getNextTransformed in
                 createCFGController newCFG.grammar true;
-                HtmlPageClient.printCFG2Grammar (!ctrlL#getCFGInfo newCFG.grammar) newCFG.tType (ContextFreeGrammarGraphics.productionsTableId2());
-                newCFG.grammar#createGrammarTableHtml (ContextFreeGrammarGraphics.productionsTableId2());;
+                !ctrlL#box2CFGShow newCFG;;
 
     ListenersCFG.removeLeftRecursionListener :=
       fun () -> let cfg = !ctrlL#getCFG in

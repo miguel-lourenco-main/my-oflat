@@ -41,6 +41,7 @@ module HtmlPageClient: sig
   val restoreCy: unit -> unit
   val cfgCyClose: unit -> unit
   val cfgCyOpen: unit -> unit
+  val cfgCy2Close: unit -> unit
 
 
   val putCyAutomataButtons: unit -> unit
@@ -51,8 +52,7 @@ module HtmlPageClient: sig
   val putCyCFGButtons: unit -> unit
   val defineCFG: unit -> unit
   val printCFGGrammar: string -> unit
-  val printInfoBox2: string -> unit
-  val printCFG2Grammar: string -> string -> string -> unit
+  val printCFG2Grammar: string -> string -> unit
   
   val prepareCFG2Tables: unit -> unit
   val printCFG2AllTables: Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> unit
@@ -62,11 +62,11 @@ module HtmlPageClient: sig
   val printCFGAccept: string -> string -> string -> Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> string -> string -> string -> bool option -> unit
   val prepareCFG2RecursiveDescedentParser: string list -> (string -> string) -> unit
   val printCFG2RecursiveDescedentParser: string -> unit
-  val getIsLL1: bool -> unit
-  val getIsLeftRecursive: bool -> unit
-  val getIsLeftFactoring: bool -> unit
-  val getHasParsingTableConflict: bool -> unit
-  val getIsCFGClean: bool -> bool -> bool -> unit
+  val getIsLL1: bool -> Dom_html.divElement Js.t -> unit
+  val getIsLeftRecursive: bool -> Dom_html.divElement Js.t -> unit
+  val getIsLeftFactoring: bool -> Dom_html.divElement Js.t -> unit
+  val getHasParsingTableConflict: bool -> Dom_html.divElement Js.t -> unit
+  val getIsCFGClean: bool -> bool -> bool -> Dom_html.divElement Js.t -> unit
 
   val putButton: String.t -> unit
   val createSpanList: symbol list -> string -> string -> unit
@@ -447,6 +447,10 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let cfgCyOpen() =
     let cy = Dom_html.getElementById "cy" in
     cy##.style##.height:= Js.string "40vh"
+  
+  let cfgCy2Close() =
+    let cy = Dom_html.getElementById "cy2" in
+    cy##.style##.height:= Js.string "0vh"
 
   let editModelContent titleTxt otherTxt textAreaContent okAction =
     let div = div "modelContentDiv" in
@@ -606,8 +610,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
           let acceptTable = table "cfgGuideTable" "" in
           Dom.appendChild acceptTableDiv acceptTable;
       putInnerHtml "infoBox" ""
-
-  let getInfoBox () = Dom_html.getElementById "infoBox"
   
   let addBr idtxt addTo =
     let break = br idtxt in
@@ -616,16 +618,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let printCFGGrammar grammarHTML =
     let grammarElement = Dom_html.getElementById "cfg" in
       grammarElement##.innerHTML := Js.string grammarHTML
-      
-  let printInfoBox2 infoText =
-    let infoBox2 = Dom_html.getElementById_opt "infoBox2CFG" in
-    let infoBox2 = match infoBox2 with
-      | None -> div "infoBox2CFG"
-      | Some i -> i
-    in
-      infoBox2##.innerHTML := Js.string infoText;
-      let newGrammarElem = Dom_html.getElementById "cfgGrammar2" in
-      Dom.appendChild newGrammarElem infoBox2 
 
   let getTransformLang (transformType : string) : string =
     if transformType = LL1Grammar.leftRecursionRemovalTransform()
@@ -650,7 +642,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     then Lang.i18nTransformToLL1()
     else transformType
 
-  let printCFG2Grammar infoText transformType tableId = 
+  let printCFG2Grammar transformType tableId = 
     let textBox = Dom_html.getElementById "textBox" in
       textBox##.innerHTML := Js.string "";
     let newGrammarElem = div "cfgGrammar2" in
@@ -668,12 +660,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let grammarTable = table tableId "" in
       Dom.appendChild newGrammarElem grammarTable;
     let grammarDiv = div "grammarBox" in
-      Dom.appendChild newGrammarElem grammarDiv;
-      addBr "infoBoxBr" newGrammarElem;
-      printInfoBox2 infoText
-(*      let infoBox = div "infoBox2CFG" in*)
-(*      infoBox##.innerHTML := Js.string infoText;*)
-(*      Dom.appendChild newGrammarElem infoBox *)
+      Dom.appendChild newGrammarElem grammarDiv
 
   let printCFGTableGuide table =
     let textBox = Dom_html.getElementById "cfgAcceptTable" in
@@ -777,43 +764,43 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         (printCFG2RecursiveDescedentParser (changeFun (List.hd optsList)))
 
 
-  let getIsLL1 ll1 =
+  let getIsLL1 ll1 infoBox =
     let text = span "isLL1" 
       (if ll1 
         then (Lang.i18nIsLL1 ()) 
         else (Lang.i18nIsNotLL1 ())
       )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
       
-  let getIsLeftRecursive lr =
+  let getIsLeftRecursive lr infoBox =
     let text = span "isLeftRecursive" 
       (if lr
         then (Lang.i18nIsLeftRecursive ())
         else (Lang.i18nIsNotLeftRecursive ())
       )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
   
-  let getIsLeftFactoring lf =
+  let getIsLeftFactoring lf infoBox =
     let text = span "isLeftFactoring"
       (if lf
         then (Lang.i18nIsLeftFactoring ())
         else (Lang.i18nIsNotLeftFactoring ())
       )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
 
-  let getHasParsingTableConflict pConf =
+  let getHasParsingTableConflict pConf infoBox =
     let text = span "hasParsingTableConflict"
       (if pConf
         then (Lang.i18nHasParsingTableConflict())
         else (Lang.i18nHasNotParsingTableConflict())
       )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
 
-  let getIsCFGClean c prod access =
+  let getIsCFGClean c prod access infoBox =
     let text = span "isCFGClean"
     (if c
         then (Lang.i18nIsCFGClean ())
@@ -822,7 +809,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
             ^ (if not access then Lang.i18nNotAccess () else "")
     )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
 
   let putTreeResult text =
     let textBox = Dom_html.getElementById "textBox" in
