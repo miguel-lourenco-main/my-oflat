@@ -47,7 +47,7 @@ struct
       Dom_html.window##prompt (Js.string text) (Js.string default)
 
     let confirm text =
-      Dom_html.window##confirm (Js.string text)
+      Js.to_bool (Dom_html.window##confirm (Js.string text))
 
 (*    let prompt text default =*)
 (*        Js.Opt.get*)
