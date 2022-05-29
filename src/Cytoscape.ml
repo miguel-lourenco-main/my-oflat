@@ -281,15 +281,15 @@ let menu2 =
     val commands = 
       let menu1 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAdd ())
-        val select = fun element -> !ListenersFA.addNode ()
+        val select = fun () -> !ListenersFA.addNode ()
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddInitial ())
-        val select = fun element -> !ListenersFA.addInitialNode ()
+        val select = fun () -> !ListenersFA.addInitialNode ()
       end) in 
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddFinal ())
-        val select = fun element -> !ListenersFA.addFinalNode ()
+        val select = fun () -> !ListenersFA.addFinalNode ()
       end) in 
       Js.array [|menu1; menu2; menu3|]
   end
@@ -586,7 +586,6 @@ let initCy cy =
 let initFaCy cyContainer =
   let props = mk_graph ~style:faStyle ~layout: faLayout cyContainer in
   let cy = display props in
-  Js.Unsafe.global##.cy := cy;
   let eh = (Js.Unsafe.coerce cy)##edgehandles edgehandlesOptions in
   on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
     let source = data_fromName sourceNode "id" in 
