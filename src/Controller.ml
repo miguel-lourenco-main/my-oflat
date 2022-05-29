@@ -789,17 +789,17 @@ module Controller
         !ctrlL#setTitle
 
     let closeLeftAction () =
-      match !ctrlR#locked with
+      (match !ctrlR#locked with
       | false -> 
         HtmlPageClient.clearBox1 ();
         !ctrlR#replicateOnLeft;
         !ctrlL#defineExample;
-        oneBox !ctrlL#getCy_opt;
+        oneBox !ctrlL#getCy_opt
       | true -> (*apagar apenas esquerda*)
         HtmlPageClient.clearBox1 ();
-        !changeToControllerCtrlLeft ();
+        !changeToControllerCtrlLeft ());
       !ctrlL#updateButtons;
-      setTitle();;
+      setTitle()
       
    let conversionTo n =
     twoBoxes !ctrlL#getCy_opt;
