@@ -570,8 +570,15 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       !ListenersRE.editModelListener(); ()
 
     method replicateOnLeft =
+      let createController () =
         let c = new reController self#getRE false in
-            ctrlL := (c :> controller);
+                  ctrlL := (c :> controller)
+      in
+      if String.length (RegExpSyntax.toString re1#representation) >= 150
+      then if JS.confirm (Lang.i18nAlertRETooBig ())
+            then createController()
+            else !ctrlL#replicateOnLeft
+      else createController()
 
     method printErrors =
       let errors = re1#errors in

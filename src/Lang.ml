@@ -569,6 +569,10 @@ let i18nAlertCFGAcceptNoProduction () =
   "A palavra não é aceite porque não existe produção com os símbolos variável e terminal fornecidos.";
   "Mot non accepté car aucune production n'a été trouvée avec la variable et les symboles terminaux donnés."]
 
+let i18nAlertRETooBig () =
+  i18n ["The regular expression is big. Your browser may hang while it is drawing the tree. Continue?";
+  "A expressão regular é grande. O navegador pode ficar bloqueado enquanto desenha a árvore. Continuar?";
+  "L'expression régulière est grande. Votre navigateur peut se bloquer pendant qu'il dessine l'arborescence. Continuer?"]
 
 (** ---------------- Feedback ----------------- **)
 
