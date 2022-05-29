@@ -119,9 +119,10 @@
         <div id = "tooltipConvert" class = "tooltiptext"></div>
       </div>
       <hr>
-      <div id="importTitle"></div>
-      <div id="fromFilesystem" class="tooltip" onmouseover="jscode.tooltipFile ()">
-        <input type='file' id= "file_input" onchange='openFile(event)'>
+      <div class="tooltip" onmouseover="jscode.tooltipFile ()">
+        <button id="importModel" onclick="document.getElementById('file_input').click()">
+        </button>
+        <input type="file" id="file_input" onchange='openFile(event)'/>
         <div id = "tooltipFile" class = "tooltiptext"></div>
       </div>
       <div class="tooltip" onmouseover="jscode.tooltipExportModel ()">

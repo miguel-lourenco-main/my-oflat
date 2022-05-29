@@ -98,8 +98,8 @@ module Lang =
 
 (** ---------------- Barra lateral quarto bloco ----------------- **)
   
-let i18nImportTitle () = 
-  i18n ["Import example:"; "Importar exemplo:"; "Exemple d'importation:"]
+let i18nImportModel () = 
+  i18n ["Import model"; "Importar modelo"; "Modèle d'importation"]
   
 let i18nExportModel () =
   i18n ["Export model"; "Exportar modelo"; "Modèle d'exportation"]
