@@ -113,8 +113,7 @@ module JSCallingOCaml =
                 let element = Dom_html.document##createElement (Js.string "a") in
                 let modelName = 
                   begin match !ctrlL#model#id.name with
-                  | "_" -> "oflatModel"
-                  | "" -> "oflatModel"
+                  | "_" | "" -> "oflatModel"
                   | a -> a
                   end ^ ".json"
                 in
