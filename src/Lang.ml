@@ -192,7 +192,7 @@ Le symbole vide peut être indiqué par un espace blanc ou par le caractère ~."
 (** ---------------- Automatos ----------------- **)
 
 let i18nFormatting () = 
-  i18n ["See automaton specification"; "Ver especificação do Autómato"; "Voir la spécification de l'automate"]
+  i18n ["See model specification"; "Ver especificação do modelo"; "Voir les spécifications du modèle"]
 
 let i18nClean () = 
   i18n ["Clean"; "Limpar"; "Nettoyer"]
@@ -258,9 +258,6 @@ let i18nCFGFollow () =
   i18n ["FOLLOW";
         "SEGUINTES";
         "SUIVANT"]
-
-let i18nCFGSpecification () = 
-  i18n ["See grammar specification"; "Ver especificação da gramática"; "Voir les spécifications de grammaire"]
 
 let i18nRemoveLeftRecursion () =
   i18n ["Remove left recursion"; "Remover recursividade esquerda"; "Supprimer la récursivité gauche"]
@@ -866,9 +863,9 @@ let i18nTooltipUseful () =
   "Peint tous les états utiles de l'automate"]
 
 let i18nTooltipSpecification () = 
-  i18n ["Show the specification of the automaton in a new box"; 
-  "Mostra a especificação do autómato numa nova caixa";
-  "Afficher la spécification de l'automate dans une nouvelle boîte"]
+  i18n ["Show the specification of the model in a new box"; 
+  "Mostra a especificação do modelo numa nova caixa";
+  "Afficher la spécification du modèle dans une nouvelle case"]
 
 let i18nPropertyTrue () =
   i18n ["Does not require any property.";
@@ -977,11 +974,6 @@ let i18nPromptTextTestWord () =
     i18n ["Please enter the end state";
     "Por favor indique o estado de chegada";
     "Veuillez saisir l'état final"]
-
-let i18nCFGTooltipSpecification () = 
-  i18n ["Show the specification of the grammar in a new box"; 
-  "Mostra a especificação da gramática numa nova caixa";
-  "Afficher la spécification de la grammaire dans une nouvelle boîte"]
   
 let i18nTooltipCFGClean () =
   i18n ["Removes unproductive and inaccessible symbols from the grammar";

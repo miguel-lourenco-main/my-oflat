@@ -424,7 +424,7 @@ hr{
   width: 42%;
 }
 
-#changeDirection, #formatting  {
+#formatting  {
   float: right;
 }
 
@@ -485,7 +485,7 @@ hr{
 
 #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful,
 #cleanCFG, #rLeftRecursion, #leftFactorization, #rEpsilon, #rUnit, #transformLL1, #setTables,
-#acceptCFG, #rdparserCFG, #toggle, #clearAuto {
+#acceptCFG, #rdparserCFG, #toggle, #clearAuto, #changeDirection {
   width: 30%;
   margin-left: 3px;
   margin-right: 0px;
@@ -673,7 +673,7 @@ display: flex;
 justify-content: center;
 }
 
-#min, #prod, #clear {
+#min, #prod, #clear, #row1, #row2, #row3, #row4 {
   padding-left: 7%;
   height: 28px;
 }

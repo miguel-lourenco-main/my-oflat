@@ -45,9 +45,9 @@ module HtmlPageClient: sig
 
   val putCyAutomataButtons: unit -> unit
   val closeInfo: unit -> unit
+  val putCyButtons: unit -> unit
   val putCy2Buttons: unit -> unit
   val putCyREButtons: unit -> unit
-  val putCy2ButtonsRE: unit -> unit
   val putCyCFGButtons: unit -> unit
   val defineCFG: unit -> unit
   val printCFGGrammar: string -> unit
@@ -371,7 +371,26 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let clearBox2 () =
     putInnerHtml "Box2" "";
     createBox2 ()
-
+    
+  
+  let closeButton () =
+    let c = button1 "X" "closeLeft" "tooltip1" !Listeners.closeLeftListener in             
+    let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.i18nTooltipCloseLeft ()) in
+      Dom.appendChild c tool;
+    c
+    
+  let putCyButtons () =
+    let buttonBox = Dom_html.getElementById "buttonBox" in
+      buttonBox##.innerHTML := Js.string "";
+    let divButtons2 = div "close" in
+      Dom.appendChild buttonBox divButtons2;
+    let di = Dom_html.getElementById "close" in
+      Dom.appendChild di (closeButton());
+    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.showModelListener in 
+      Dom.appendChild di info;
+    let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ()) in
+      Dom.appendChild info tool
+      
   let putCy2Buttons () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in
       let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
@@ -429,12 +448,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let cy = Dom_html.getElementById "cy" in
     cy##.style##.height:= Js.string "40vh"
 
-  let closeButton () =
-    let c = button1 "X" "closeLeft" "tooltip1" !Listeners.closeLeftListener in             
-    let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.i18nTooltipCloseLeft ()) in
-      Dom.appendChild c tool;
-    c
-
   let editModelContent titleTxt otherTxt textAreaContent okAction =
     let div = div "modelContentDiv" in
     let title = div1 "editModelTitle" titleTxt in
@@ -469,16 +482,8 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         Dom.appendChild textBox test
 
   let putCyAutomataButtons () =
+    putCyButtons();
     let buttonBox = Dom_html.getElementById "buttonBox" in
-      buttonBox##.innerHTML := Js.string "";
-    let divButtons2 = div "close" in
-      Dom.appendChild buttonBox divButtons2;
-    let di = Dom_html.getElementById "close" in
-      Dom.appendChild di (closeButton());
-    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.showModelListener in 
-      Dom.appendChild di info;
-    let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ()) in
-      Dom.appendChild info tool;
     let divButtons1 = div "min" in
       Dom.appendChild buttonBox divButtons1;
     let c = button1 (Lang.i18nClean  ()) "clean" "tooltip3" !ListenersFA.cleanUselessListener in 
@@ -519,17 +524,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let blah = p "text" "Isto vai ser o texto do accept das expressões regulares" in
         Dom.appendChild modalC blah
 
-  let putCy2ButtonsRE () = 
-    let buttonBox = Dom_html.getElementById "buttonBox1" in
-      let modal = Dom_html.getElementById "myModal" in 
-      let help = button "?" "help" (fun () -> modal##.style##.display:= Js.string "block") in 
-        Dom.appendChild buttonBox help;
-      let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
-        Dom.appendChild buttonBox test1;
-      let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
-        Dom.appendChild test1 tool;
-        showModal ()
-
   let closeInfo () =
     let buttonBox = Dom_html.getElementById "buttonBox1" in
       let test = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
@@ -538,26 +532,18 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
           Dom.appendChild test tool
     
   let putCyREButtons() =
-    let cy = Dom_html.getElementById "buttonBox" in
-      cy##.innerHTML := Js.string "";
-    let divButtons2 = div "close" in
-      Dom.appendChild cy divButtons2;
-        Dom.appendChild divButtons2 (closeButton());
-    let direction = button1 (Lang.i18nDirection ()) "changeDirection" "tooltip2" !ListenersRE.changeDirectionListener in 
-      Dom.appendChild divButtons2 direction;
-    let tool = div2 "tooltipDirection" "tooltiptext2" (Lang.i18nTooltipDirection ()) in
+    putCyButtons();
+    let buttonBox = Dom_html.getElementById "buttonBox" in
+    let row1 = div "row1" in
+      Dom.appendChild buttonBox row1;
+    let direction = button1 (Lang.i18nDirection ()) "changeDirection" "tooltip3" !ListenersRE.changeDirectionListener in 
+      Dom.appendChild row1 direction;
+    let tool = div2 "tooltipDirection" "tooltiptext3" (Lang.i18nTooltipDirection ()) in
       Dom.appendChild direction tool
 
   let putCyCFGButtons () =
+    putCyButtons();
     let buttonBox = Dom_html.getElementById "buttonBox" in
-      buttonBox##.innerHTML := Js.string "";
-    let divButtons2 = div "close" in
-      Dom.appendChild buttonBox divButtons2;
-      Dom.appendChild divButtons2 (closeButton());      
-    let info = button1 (Lang.i18nCFGSpecification ()) "formatting" "tooltip2" !Listeners.showModelListener in 
-      Dom.appendChild divButtons2 info;
-      let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nCFGTooltipSpecification ()) in
-        Dom.appendChild info tool;
     let row1 = div "row1" in
       Dom.appendChild buttonBox row1;
     let clean = button1 (Lang.i18nClean ()) "cleanCFG" "tooltip3" !ListenersCFG.cleanCFGListener in
