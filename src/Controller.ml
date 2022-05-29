@@ -65,6 +65,7 @@ open Random
       method startGraph : unit = failwith "startGraph"
       method defineExample : unit = failwith "defineExample"
       method defineExample2 : unit = failwith "define Example cy 2"
+      method defineInformationBox : unit = failwith "defineInformationBox"
       method automatonToRegExp : RegularExpressionGraphics.model = failwith "automaton to regex"
       method fromExpressionToAutomaton : FiniteAutomatonGraphics.model = failwith "Regex to automaton"
       method createTransition (s1 : state) (s2 : state) : unit = failwith "createTransition"
@@ -240,7 +241,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       else 
         (myFA <- myFA#addNode st false;
         Cytoscape.addNode self#getCy st false false;
-        !Listeners.defineInformationBoxListener())
+        self#defineInformationBox;)
 
     method setTitle = 
       oneBox self#getCy_opt;
@@ -256,12 +257,26 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       HtmlPageClient.putCyAutomataButtons ();
       HtmlPageClient.closeBoxRegex ();
       myFA#drawExample self#getCy;
-      !Listeners.defineInformationBoxListener();
+      self#defineInformationBox;
       Cytoscape.fit self#getCy_opt
 
     method defineExample2 = 
-      myFA#drawExample self#getCy
-(*      !Listeners.defineInformationBoxListener()*)
+      myFA#drawExample self#getCy;
+      self#defineInformationBox;
+
+    method defineInformationBox =
+      let infoBox = HtmlPageClient.defineInformationBox side in
+      let deter = myFA#isDeterministic in 
+        HtmlPageClient.getDeterminim deter infoBox;
+      let min = myFA#isMinimized in 
+        HtmlPageClient.getMinimism min infoBox;
+      let useful = myFA#areAllStatesUseful in
+      let uStates = myFA#getUselessStates in 
+        HtmlPageClient.getHasUselessStates useful uStates infoBox;
+      let nStates = myFA#numberStates in 
+        HtmlPageClient.getNumberStates nStates infoBox;
+      let nTransitions = myFA#numberTransitions in
+        HtmlPageClient.getNumberTransitions nTransitions infoBox
 
     method createTransition source target =
       self#operationFA "add transition";
@@ -274,7 +289,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         then myFA <- myFA#newEpsylonTransition (source, v, target)
         else myFA <- myFA#newTransition (source, v, target));
         Cytoscape.addEdge self#getCy (source, v, target);
-        !Listeners.defineInformationBoxListener()
+        self#defineInformationBox;
       
     method addFinalNode node =
       self#operationFA "add final node";
@@ -283,7 +298,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       else (
         myFA <- myFA#addFinalNode node false false;
         Cytoscape.addNode self#getCy node false true;
-        !Listeners.defineInformationBoxListener()
+        self#defineInformationBox;
       )
 
     method addInitialNode node =
@@ -293,14 +308,14 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
           let cy = self#getCy in
           Cytoscape.resetFaElems cy;
           myFA#drawExample cy;
-          !Listeners.defineInformationBoxListener()
+          self#defineInformationBox;
 
     method eliminateTransition (v1, c3, v2) =
       self#operationFA "erase transition";
       if (Set.belongs (v1, c3, v2) myFA#representation.transitions) then
         (myFA <- (myFA#eliminateTransition(v1, c3, v2));
       Cytoscape.removeEdge self#getCy v1 (symb2str c3) v2;
-        !Listeners.defineInformationBoxListener())
+        self#defineInformationBox;)
       else 
         JS.alertStr ((Lang.i18nAlertTheTransition ()) ^ "(" ^ v1 ^ ", " ^ symb2str c3 ^ ", " ^ v2 ^ ")" ^ (Lang.i18nAlertDoNotExists ()))
     
@@ -311,7 +326,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       else
         (myFA <- (myFA#changeToFinal node);
         Cytoscape.turnFinal self#getCy node);
-      !Listeners.defineInformationBoxListener()
+      self#defineInformationBox;
     
     method removeFinalNode node =
       self#operationFA "make node not final";
@@ -320,14 +335,14 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         Cytoscape.removeFinal self#getCy node)
       else
         (JS.alertStr (Lang.i18nAlertNonFinal ())); 
-      !Listeners.defineInformationBoxListener()
+      self#defineInformationBox;
       
     method eliminateNode node =
       self#operationFA "eliminate node";
       let eliminateNodeTransitions (a, b, c) node = 
         if (a = node || c = node) then
           (myFA <- (myFA#eliminateTransition (a, b, c));
-      !Listeners.defineInformationBoxListener()) in 
+      self#defineInformationBox;) in 
         if (node = myFA#representation.initialState )then 
           JS.alertStr (Lang.i18nAlertDelete ()) 
         else 
@@ -336,7 +351,7 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
             myFA <- myFA#eliminateNode node false isFinal;
             Set.iter (fun el -> (eliminateNodeTransitions el node)) myFA#representation.transitions;
             Cytoscape.removeNode self#getCy node;
-            !Listeners.defineInformationBoxListener())
+            self#defineInformationBox;)
           else 
             JS.alertStr (Lang.i18nAlertUnexistentState ())
 
@@ -819,19 +834,7 @@ module Controller
                 setTitle();;
 
     Listeners.defineInformationBoxListener :=
-      fun () -> ( let automaton = !ctrlL#getFA in 
-      HtmlPageClient.defineInformationBox();
-      let deter = automaton#isDeterministic in 
-        HtmlPageClient.getDeterminim deter;
-      let min = automaton#isMinimized in 
-        HtmlPageClient.getMinimism min;
-      let useful = automaton#areAllStatesUseful in
-      let uStates = automaton#getUselessStates in 
-        HtmlPageClient.getHasUselessStates useful uStates;
-      let nStates = automaton#numberStates in 
-        HtmlPageClient.getNumberStates nStates;
-      let nTransitions = automaton#numberTransitions in
-        HtmlPageClient.getNumberTransitions nTransitions);;
+      fun () -> !ctrlL#defineInformationBox;;
 
     ListenersFA.paintAllProductivesListener :=
       fun () -> (!ctrlL#resetStyle;
@@ -1011,21 +1014,21 @@ module Controller
 
   ListenersFA.addTransition := fun src trg -> !ctrlL#createTransition src trg ;;
   
-  ListenersCFG.defineCFGInformationBoxListener :=
-    fun () -> (let cfg = !ctrlL#getCFG in 
-    HtmlPageClient.defineInformationBox();
-    let ll1 = cfg#isLL1 in 
-      HtmlPageClient.getIsLL1 ll1;
-    let lr = cfg#isLeftRecursive in 
-      HtmlPageClient.getIsLeftRecursive lr;
-    let lf = cfg#isLeftFactoring in 
-      HtmlPageClient.getIsLeftFactoring lf;
-    let pConf = cfg#hasParsingTableConflict in
-      HtmlPageClient.getHasParsingTableConflict pConf;
-    let c = cfg#isClean in
-    let prod = cfg#isFullyProductive in
-    let access = cfg#isFullyAccessible in
-      HtmlPageClient.getIsCFGClean c prod access);;
+(*  ListenersCFG.defineCFGInformationBoxListener :=*)
+(*    fun () -> (let cfg = !ctrlL#getCFG in *)
+(*    HtmlPageClient.defineInformationBox();*)
+(*    let ll1 = cfg#isLL1 in *)
+(*      HtmlPageClient.getIsLL1 ll1;*)
+(*    let lr = cfg#isLeftRecursive in *)
+(*      HtmlPageClient.getIsLeftRecursive lr;*)
+(*    let lf = cfg#isLeftFactoring in *)
+(*      HtmlPageClient.getIsLeftFactoring lf;*)
+(*    let pConf = cfg#hasParsingTableConflict in*)
+(*      HtmlPageClient.getHasParsingTableConflict pConf;*)
+(*    let c = cfg#isClean in*)
+(*    let prod = cfg#isFullyProductive in*)
+(*    let access = cfg#isFullyAccessible in*)
+(*      HtmlPageClient.getIsCFGClean c prod access);;*)
 
       
     ListenersCFG.cleanCFGListener :=

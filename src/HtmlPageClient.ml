@@ -72,12 +72,12 @@ module HtmlPageClient: sig
   val createSpanList: symbol list -> string -> string -> unit
   val createPropertiesList: string -> string -> string -> unit
 
-  val getDeterminim: bool -> unit
-  val getMinimism: bool -> unit
-  val getHasUselessStates: bool -> states -> unit
-  val getNumberStates: int -> unit
-  val getNumberTransitions: int -> unit
-  val defineInformationBox: unit -> unit
+  val getDeterminim: bool -> Dom_html.divElement Js.t -> unit
+  val getMinimism: bool -> Dom_html.divElement Js.t -> unit
+  val getHasUselessStates: bool -> states -> Dom_html.divElement Js.t -> unit
+  val getNumberStates: int -> Dom_html.divElement Js.t -> unit
+  val getNumberTransitions: int -> Dom_html.divElement Js.t -> unit
+  val defineInformationBox: bool -> Dom_html.divElement Js.t
   val defineRE: string -> unit
 
   val putWords: words -> unit
@@ -829,52 +829,50 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let en = div1 "treeResult" text in 
         Dom.appendChild textBox en
 
-  let getDeterminim deter = 
-    let infoBox = Dom_html.getElementById "infoBox" in
-      if deter then 
-        let deterministic = span "isdeterministic" (Lang.i18nIsDeterministic ()) in 
-          Dom.appendChild infoBox deterministic
-      else 
-        let deterministic = span "isdeterministic" (Lang.i18nNotDeterministic ()) in 
-          Dom.appendChild infoBox deterministic
+  let getDeterminim deter infoBox = 
+    if deter then 
+      let deterministic = span "isdeterministic" (Lang.i18nIsDeterministic ()) in 
+        Dom.appendChild infoBox deterministic
+    else 
+      let deterministic = span "isdeterministic" (Lang.i18nNotDeterministic ()) in 
+        Dom.appendChild infoBox deterministic
     
-  let getMinimism min = 
-    let infoBox = Dom_html.getElementById "infoBox" in
-      if min then 
-        let minimal = span "isminimal" (Lang.i18nIsMinimal ()) in 
-          Dom.appendChild infoBox minimal 
-      else 
-        let minimal = span "isminimal" (Lang.i18nNotMinimal ()) in 
-          Dom.appendChild infoBox minimal
+  let getMinimism min infoBox = 
+    if min then 
+      let minimal = span "isminimal" (Lang.i18nIsMinimal ()) in 
+        Dom.appendChild infoBox minimal 
+    else 
+      let minimal = span "isminimal" (Lang.i18nNotMinimal ()) in 
+        Dom.appendChild infoBox minimal
     
-  let getHasUselessStates use uStates = 
-    let infoBox = Dom_html.getElementById "infoBox" in
-      if use then 
-        (let useful = span "areuseful" (Lang.i18nNotUseless ()) in
-          Dom.appendChild infoBox useful)
-      else 
-        (let useless = Set.toList uStates in
-          let number = List.length useless in 
-            let useful = (Lang.i18nHas ()) ^ (string_of_int number) ^ (Lang.i18nUselessStates ()) in 
-              let use = span "areuseful" useful in
-                Dom.appendChild infoBox use)
+  let getHasUselessStates use uStates infoBox = 
+    if use then 
+      (let useful = span "areuseful" (Lang.i18nNotUseless ()) in
+        Dom.appendChild infoBox useful)
+    else 
+      (let useless = Set.toList uStates in
+        let number = List.length useless in 
+          let useful = (Lang.i18nHas ()) ^ (string_of_int number) ^ (Lang.i18nUselessStates ()) in 
+            let use = span "areuseful" useful in
+              Dom.appendChild infoBox use)
 
-  let getNumberStates nStates = 
+  let getNumberStates nStates infoBox = 
     let number = string_of_int nStates in 
-      let infoBox = Dom_html.getElementById "infoBox" in
-        let sentence = (Lang.i18nNumberStates ()) ^ number ^ ". " in 
-          let sentence1 = span "numberstates" sentence in
-            Dom.appendChild infoBox sentence1
+      let sentence = (Lang.i18nNumberStates ()) ^ number ^ ". " in 
+        let sentence1 = span "numberstates" sentence in
+          Dom.appendChild infoBox sentence1
     
-  let getNumberTransitions nTransitions = 
+  let getNumberTransitions nTransitions infoBox = 
     let number = string_of_int nTransitions in 
-      let infoBox = Dom_html.getElementById "infoBox" in
         let sentence = (Lang.i18nNumberTransitions ()) ^ number ^ ". " in 
           let sentence1 = span "numbertransitions" sentence in
             Dom.appendChild infoBox sentence1
     
-  let defineInformationBox () =
-    putInnerHtml "infoBox" ""
+  let defineInformationBox s =
+    let elementStr = if s then "infoBox2" else "infoBox" in
+    let element = Dom_html.getElementById elementStr in
+    element##.innerHTML := Js.string "";
+    element
 
   let createServerExampleButton name =
       button name "exampleButton" (fun () -> !Listeners.openEntityListener (Examples.example name));;
