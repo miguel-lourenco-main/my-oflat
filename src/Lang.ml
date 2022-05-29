@@ -766,7 +766,7 @@ let i18nTooltipGenerate () =
   "Dá uma lista de palavras aceites, até um determinado tamanho dado pelo autómato";
   "Donne une liste de mots, de taille inférieure ou égale à une taille donnée, acceptés par l'automate"]
 
-let i18nTooltipComplete () = 
+let i18nTooltipTest () = 
   i18n ["Shows, with an animation, how the automaton accepts or rejects a given word; or shows, with a tree, the acceptance process of a regular expression; the input is asked through a box on the screen"; 
   "Mostra-se, com uma animação, como o autómato aceita ou rejeita uma dada palavra; ou mostra, com uma árvore, o processo de aceitação de uma expressão regular; a palavra é solicitada através de uma caixa no ecrã";
   "Montre, avec une animation, comment l'automate accepte ou rejette un mot donné; ou montre, avec un arbre, le processus d'acceptation d'une expression régulière; la saisie est demandée par une boîte à l'écran"]

@@ -77,7 +77,7 @@ module JSCallingOCaml =
                     let size = int_of_string (Js.to_string v) in 
                       !ctrlL#getWords size
               
-              method testComplete =
+              method test =
                 oneBox !ctrlL#getCy_opt;
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
                 match Js.Opt.to_option text with
@@ -145,9 +145,9 @@ module JSCallingOCaml =
                 let textBox = Dom_html.getElementById "tooltipGenerate" in
                 textBox##.innerHTML := Js.string (Lang.i18nTooltipGenerate ())
               
-              method tooltipComplete =
-                let textBox = Dom_html.getElementById "tooltipComplete" in
-                textBox##.innerHTML := Js.string (Lang.i18nTooltipComplete ())
+              method tooltipTest =
+                let textBox = Dom_html.getElementById "tooltipTest" in
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipTest ())
               
               method tooltipStep =
                 let textBox = Dom_html.getElementById "tooltipStep" in
