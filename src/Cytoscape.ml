@@ -281,30 +281,15 @@ let menu2 =
     val commands = 
       let menu1 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAdd ())
-        val select = fun element -> 
-          (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
-          match Js.Opt.to_option promptResult with
-          | None -> ()
-          | Some v -> !ListenersFA.addNode (Js.to_string v)
-          )
+        val select = fun element -> !ListenersFA.addNode ()
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddInitial ())
-        val select = fun element -> 
-          (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
-          match Js.Opt.to_option promptResult with
-          | None -> ()
-          | Some v -> !ListenersFA.addInitialNode (Js.to_string v)
-          )
+        val select = fun element -> !ListenersFA.addInitialNode ()
       end) in 
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddFinal ())
-        val select = fun element ->
-          (let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
-          match Js.Opt.to_option promptResult with
-          | None -> ()
-          | Some v -> !ListenersFA.addFinalNode (Js.to_string v)
-          )
+        val select = fun element -> !ListenersFA.addFinalNode ()
       end) in 
       Js.array [|menu1; menu2; menu3|]
   end

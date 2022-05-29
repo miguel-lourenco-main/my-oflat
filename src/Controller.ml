@@ -1008,16 +1008,31 @@ module Controller
 
   ListenersFA.turnFinal := fun node -> !ctrlL#turnFinalNode node;;
 
-  ListenersFA.addNode := fun node -> !ctrlL#addNode node;;
+  ListenersFA.addNode := fun () -> 
+    let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
+    match Js.Opt.to_option promptResult with
+    | None -> ()
+    | Some v -> !ctrlL#addNode (Js.to_string v)
+    ;;
 
   ListenersFA.removeTypeFinal := fun node -> !ctrlL#removeFinalNode node;;
 
   ListenersFA.turnNodeInitial := fun node -> !ctrlL#addInitialNode node;;
 
-  ListenersFA.addInitialNode := fun node -> !ctrlL#addInitialNode node;;
+  ListenersFA.addInitialNode := fun () ->
+    let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
+    match Js.Opt.to_option promptResult with
+    | None -> ()
+    | Some v -> !ctrlL#addInitialNode (Js.to_string v)
+    ;;
 
-  ListenersFA.addFinalNode := fun node -> !ctrlL#addFinalNode node;;
-
+  ListenersFA.addFinalNode := fun () ->
+    let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
+    match Js.Opt.to_option promptResult with
+    | None -> ()
+    | Some v -> !ctrlL#addFinalNode (Js.to_string v)
+    ;;
+    
   ListenersFA.addTransition := fun src trg -> !ctrlL#createTransition src trg ;;
       
     ListenersCFG.cleanCFGListener :=
