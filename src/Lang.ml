@@ -100,6 +100,9 @@ module Lang =
   
 let i18nImportTitle () = 
   i18n ["Import example:"; "Importar exemplo:"; "Exemple d'importation:"]
+  
+let i18nExportModel () =
+  i18n ["Export model"; "Exportar modelo"; "Modèle d'exportation"]
 
 let i18nServer () = 
   i18n ["Predefined examples"; "Exemplos predefinidos"; "Exemples prédéfinis"] 
@@ -790,6 +793,12 @@ let i18nTooltipFile () =
   i18n ["Allows the user to import a file from filesystem. Allowed formats txt or JSON"; 
   "Permite ao utilizador importar um ficheiro do sistema de ficheiros. Formatos permitidos txt ou JSON";
   "Permet à l'utilisateur d'importer un fichier à partir du système de fichiers. Formats autorisés txt ou JSON"]
+
+let i18nTooltipExportModel () = 
+  i18n ["Download the textual representation of the currently visible model."; 
+  "Transfere a representação textual do modelo atualmente visivel.";
+  "Téléchargez la représentation textuelle du modèle actuellement visible."]
+
 
 let i18nTooltipAbout () = 
   i18n ["More about the page and some instructions"; 

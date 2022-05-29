@@ -124,6 +124,10 @@
         <input type='file' id= "file_input" onchange='openFile(event)'>
         <div id = "tooltipFile" class = "tooltiptext"></div>
       </div>
+      <div class="tooltip" onmouseover="jscode.tooltipExportModel ()">
+        <button id="exportModel" href="data:application/json" onclick="jscode.exportToFile ()" disabled></button>
+        <div id = "tooltipExportModel" class = "tooltiptext"></div>
+      </div>
       <div id="server"></div>
       <div id="examplesServer"></div>
       <hr>

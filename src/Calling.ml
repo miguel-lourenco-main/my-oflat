@@ -103,6 +103,38 @@ module JSCallingOCaml =
               method selectConversions n =
                 Controller.conversionTo n
 
+              method readFromFile n =
+                let str = Js.to_string n in 
+                !Listeners.openEntityListener str
+
+              method exportToFile =
+                let json = JSon.toString ((!ctrlL#model)#toJSon) in
+                let json = Js.to_string ((Js.encodeURIComponent (Js.string json))) in
+                let element = Dom_html.document##createElement (Js.string "a") in
+                let modelName = 
+                  begin match !ctrlL#model#id.name with
+                  | "_" -> "oflatModel"
+                  | "" -> "oflatModel"
+                  | a -> a
+                  end ^ ".json"
+                in
+                element##setAttribute (Js.string "href") (Js.string ("data:application/json," ^ json));
+                element##setAttribute (Js.string "download") (Js.string modelName);
+                element##.style##.display := Js.string "none";
+                let node = Dom_html.document##.body##appendChild (Js.Unsafe.coerce element) in
+                element##click;
+                Dom_html.document##.body##removeChild node
+
+              method feedback =
+                HtmlPageClient.clearBox1 ();
+                !changeToControllerCtrlLeft();
+                !ctrlL#feedback
+              
+              method about  =
+                HtmlPageClient.clearBox1 ();
+                !changeToControllerCtrlLeft();
+                !ctrlL#about
+
               method selectLang n =
                 if n = 1 then
                   (Lang.set_language (Js.string "pt");
@@ -115,19 +147,6 @@ module JSCallingOCaml =
                     (Lang.set_language (Js.string "fr");
                     HtmlPageClient.changeLang()))
 
-              method readFromFile n =
-                let str = Js.to_string n in 
-                !Listeners.openEntityListener str
-
-              method feedback =
-                HtmlPageClient.clearBox1 ();
-                !changeToControllerCtrlLeft();
-                !ctrlL#feedback
-              
-              method about  =
-                HtmlPageClient.clearBox1 ();
-                !changeToControllerCtrlLeft();
-                !ctrlL#about
 
               method tooltipNewModel =
                 let textBox = Dom_html.getElementById "tooltipNewModel" in
@@ -164,6 +183,10 @@ module JSCallingOCaml =
               method tooltipFile = 
                 let textBox = Dom_html.getElementById "tooltipFile" in
                 textBox##.innerHTML := Js.string (Lang.i18nTooltipFile ())
+                
+              method tooltipExportModel =
+                let textBox = Dom_html.getElementById "tooltipExportModel" in
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipExportModel ())
 
               method tooltipAbout =
                 let textBox = Dom_html.getElementById "tooltipAbout" in

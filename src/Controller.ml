@@ -57,7 +57,7 @@ open Random
       val listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "selectRegex"]
       val listOnlyExpressionButtons = ["selectAutomaton"]
       val listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
-      val listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"]
+      val listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"; "exportModel"]
 
       method locked : bool = false
 	    method addNode (st: state) : unit = failwith "addNode"

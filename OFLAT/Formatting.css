@@ -477,7 +477,7 @@ hr{
   margin-right: 3px;
 }
 
-#newModel, #editModel, #addTransition, #generate, #fromFilesystem, #box, #server, #testing, #fitGraph, #clearAuto {
+#newModel, #editModel, #addTransition, #generate, #fromFilesystem, #exportModel, #box, #server, #testing, #fitGraph, #clearAuto {
   width: 97%;
   margin-left: 3px;
 }

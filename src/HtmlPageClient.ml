@@ -1123,6 +1123,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     putInnerHtml "selectConv" (Lang.i18nSelectConv ());
 
     putInnerHtml "importTitle" (Lang.i18nImportTitle ());
+    putInnerHtml "exportModel" (Lang.i18nExportModel ());
     putInnerHtml "server" (Lang.i18nServer ());     
 
     putInnerHtml "selectedL" (Lang.i18nSelectedL ());   
