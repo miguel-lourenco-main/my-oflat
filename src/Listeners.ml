@@ -26,7 +26,7 @@ open OCamlFlat.BasicTypes
     struct
       let closeLeftListener = ref (fun () -> ())
       let closeRightListener = ref (fun () -> ())
-      let createTextListener = ref (fun (txt : string) -> ())
+      let openEntityListener = ref (fun (txt : string) -> ())
       let defineInformationBoxListener = ref (fun () -> ())
       let showModelListener = ref (fun () -> ())
       let createModelListener = ref (fun () -> ())

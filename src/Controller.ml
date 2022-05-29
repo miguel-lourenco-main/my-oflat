@@ -59,7 +59,6 @@ open Random
       val listOnlyCFGButtons = ["testing"; "generate"; "backwards"; "start"; "forward"]
       val listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"]
 
-      method hasModel : bool = failwith "hasModel"
       method locked : bool = false
 	    method addNode (st: state) : unit = failwith "addNode"
       method eliminateNode (st: state) : unit = failwith "eliminateNode"
@@ -83,6 +82,7 @@ open Random
       method nextStep: unit  = failwith "nextStep"  
       method backStep: unit = failwith "backStep"
       method model: Model.model = failwith "model"
+      method replicateOnLeft: unit = failwith "replicateOnLeft"
       
       method getCy: Cytoscape.cytoscape Js_of_ocaml.Js.t = 
         match cy with
@@ -165,9 +165,12 @@ open Random
       | None -> None
       | Some a -> Some (Cytoscape.initCy cyString)
 
-    method hasModel = false
-
     method returnType = ""
+    
+    method defineExample = ()
+    
+    method replicateOnLeft =
+      !changeToControllerCtrlLeft ()
 
     method feedback =
       super#operation "Feedback" "Feedback";
@@ -209,8 +212,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     val side = s
     val cy = Some (if s then Cytoscape.initFaCy "cy2" else Cytoscape.initFaCy "cy")
-
-    method hasModel = true
 
     method operationFA opName : unit =
         super#operation opName "FA"
@@ -405,6 +406,11 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     method editModel = 
       !ListenersFA.editModelListener(); ()
     
+    method replicateOnLeft =
+        let c = new faController self#getFA false in
+            ctrlL := (c :> controller);
+
+    
     method printErrors =
           let errors = myFA#errors in
             if errors = [] then 
@@ -426,8 +432,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     val mutable re = new RegularExpressionGraphics.model (Representation Empty)
     val mutable resultTree = false
     val mutable wordAsList : word = []
-
-    method hasModel = true
 
     method model: Model.model = 
       (re1 :> Model.model) 
@@ -551,6 +555,10 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     method editModel =
       !ListenersRE.editModelListener(); ()
 
+    method replicateOnLeft =
+        let c = new reController self#getRE false in
+            ctrlL := (c :> controller);
+
     method printErrors =
       let errors = re1#errors in
         if errors = [] then 
@@ -566,8 +574,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     
     val side = s
     val cy = if s then None else Some (Cytoscape.initLL1Cy "cy");
-   
-    method hasModel = true
     
     method operationCFG opName: unit =
       super#operation opName "CFG"
@@ -670,6 +676,10 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
     method editModel =
       !ListenersCFG.editModelListener(); ()
 
+    method replicateOnLeft =
+      let c = new cfgController self#getCFG false in
+        ctrlL := (c :> controller);
+
   	method updateButtons = 
       List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
       List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
@@ -686,8 +696,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       val title1 = title
       
       val cy = Some (Cytoscape.initCy "cy2") (*TODO Check if needed*)
-
-      method hasModel = false
       
       method locked = true (*Exercises always located on the right*)
 
@@ -784,18 +792,8 @@ module Controller
       match !ctrlR#locked with
       | false -> 
         HtmlPageClient.clearBox1 ();
-        (match !ctrlR#hasModel with
-        | true -> (*passa para a esquerda*)
-          let kind = !ctrlR#model#id.kind in
-          (if kind = FiniteAutomatonGraphics.modelDesignation()
-          then createFAController !ctrlR#getFA false
-          else if kind = ContextFreeGrammarGraphics.modelDesignation()
-          then createCFGController !ctrlR#getCFG false
-          else ());
-          !ctrlL#defineExample
-        | false -> (*apagar esquerda e direita*)
-          !changeToControllerCtrlLeft ()
-        );
+        !ctrlR#replicateOnLeft;
+        !ctrlL#defineExample;
         oneBox !ctrlL#getCy_opt;
       | true -> (*apagar apenas esquerda*)
         HtmlPageClient.clearBox1 ();
@@ -897,34 +895,33 @@ module Controller
                 else 
                   JS.alertStr (Lang.i18nAlertNeedsDeterministic ());;
 
-    Listeners.createTextListener :=
+    Listeners.openEntityListener :=
       fun (txt) -> (
         let j = JSon.parse txt in
           let kind = JSon.fieldString j "kind" in
-            if FiniteAutomaton.modelDesignation = kind then
-              (HtmlPageClient.clearBox1 ();
+          (match kind with
+          | k when k = FiniteAutomatonGraphics.modelDesignation() -> 
+                HtmlPageClient.clearBox1 ();
                 let fa = new FiniteAutomatonGraphics.model (JSon j) in 
                 createFAController fa false;
-              !ctrlL#defineExample)
-            else
-              if RegularExpressionGraphics.modelDesignation() = kind then
-                (HtmlPageClient.clearBox1 ();
-                  let re = new RegularExpressionGraphics.model (JSon j) in 
-                  createREController re false;
-                  !ctrlL#defineExample)
-              else
-                if ContextFreeGrammarGraphics.modelDesignation() = kind then
-                  (HtmlPageClient.clearBox1 ();
-                    let cfg = new ContextFreeGrammarGraphics.model (JSon j) in 
-                    createCFGController cfg false;
-                    !ctrlL#defineExample)
-                else 
-                  (HtmlPageClient.clearBox2 ();
-                    let enu = new Exercise.exercise (JSon j) in 
-                    createExerController enu true "exercise";
-                    !ctrlR#defineExample2);
-              setTitle();
-              !ctrlL#printErrors);;
+                !ctrlL#defineExample
+          | k when k = RegularExpressionGraphics.modelDesignation() -> 
+                HtmlPageClient.clearBox1 ();
+                let re = new RegularExpressionGraphics.model (JSon j) in 
+                createREController re false;
+                !ctrlL#defineExample
+          | k when k = ContextFreeGrammarGraphics.modelDesignation() -> 
+                HtmlPageClient.clearBox1 ();
+                let cfg = new ContextFreeGrammarGraphics.model (JSon j) in 
+                createCFGController cfg false;
+                !ctrlL#defineExample
+          | _ -> HtmlPageClient.clearBox2 ();
+                let enu = new Exercise.exercise (JSon j) in 
+                createExerController enu true "exercise";
+                !ctrlR#defineExample2);
+          setTitle();
+          !ctrlL#printErrors);;
+
 
     Listeners.closeLeftListener := 
     fun () -> 

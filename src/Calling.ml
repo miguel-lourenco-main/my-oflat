@@ -117,7 +117,7 @@ module JSCallingOCaml =
 
               method readFromFile n =
                 let str = Js.to_string n in 
-                !Listeners.createTextListener str
+                !Listeners.openEntityListener str
 
               method feedback =
                 HtmlPageClient.clearBox1 ();

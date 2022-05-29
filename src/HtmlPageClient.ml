@@ -891,7 +891,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     putInnerHtml "infoBox" ""
 
   let createServerExampleButton name =
-      button name "exampleButton" (fun () -> !Listeners.createTextListener (Examples.example name));;
+      button name "exampleButton" (fun () -> !Listeners.openEntityListener (Examples.example name));;
 
   let putButton name = 
     let examples = Dom_html.getElementById "examplesServer" in
