@@ -78,10 +78,9 @@ module HtmlPageClient: sig
   val getNumberStates: int -> Dom_html.divElement Js.t -> unit
   val getNumberTransitions: int -> Dom_html.divElement Js.t -> unit
   val defineInformationBox: bool -> Dom_html.divElement Js.t
-  val defineRE: string -> unit
+  val defineRE: string -> bool -> unit
 
   val putWords: words -> unit
-  val putCy2Text: string -> unit
 
   val putEnumButton: unit -> unit
   val addEnumTitle: unit -> unit
@@ -870,10 +869,10 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         let example = createServerExampleButton title in 
           Dom.appendChild examples example
 
-  let defineRE def =
-    let regExp = Dom_html.getElementById "regExp" in
+  let defineRE def s =
+    let elem = if s then Dom_html.getElementById "textBox" else Dom_html.getElementById "regExp" in
       let expr = div1 "reg" def in
-        Dom.appendChild regExp expr;
+        Dom.appendChild elem expr;
       putInnerHtml "infoBox" ""
 
   let putWords listWords =
@@ -887,11 +886,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
           let res = string_of_words test in
             let zz = textarea "textarea" 2 20 (Js.string res) in 
               Dom.appendChild textBox zz
-
-  let putCy2Text text = 
-    let textBox = Dom_html.getElementById "textBox" in
-      let expr = div1 "text" text in
-        Dom.appendChild textBox expr
 
   let putEnumButton () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in

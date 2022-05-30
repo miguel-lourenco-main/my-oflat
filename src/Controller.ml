@@ -537,7 +537,12 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         HtmlPageClient.fitBoxRegex ();
         Cytoscape.fit self#getCy_opt;
         let test = RegExpSyntax.toString re1#representation in
-          HtmlPageClient.defineRE test
+          HtmlPageClient.defineRE test side
+
+    method defineExample2 =
+      twoBoxes self#getCy_opt;
+      let text = RegExpSyntax.toString re1#representation in
+        HtmlPageClient.defineRE text side
 
     method accept word = 
       self#operationRE "accept";
@@ -581,11 +586,6 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       self#operationRE "accepted words";
         let var = re1#generate v in 
           HtmlPageClient.putWords var
-
-    method defineExample2 =
-      twoBoxes self#getCy_opt;
-      let text = RegExpSyntax.toString re1#representation in
-        HtmlPageClient.putCy2Text text
 
     method editModel =
       !ListenersRE.editModelListener(); ()

@@ -66,7 +66,7 @@
   display: flex;
 }
 
-#regExp {
+#regExp, #reg {
   text-align: center;
   /* padding-top: 10px; */
   height: 0%;
