@@ -495,49 +495,62 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     method returnType = RegularExpression.modelDesignation
 
-    method defineExample =
-      self#operationRE "create";
+    method private makeTree cy (re : RegExpSyntax.t) =
       let nGetName = ref 0 in
       let genName () = 
         let prefix = "N" in 
         nGetName := !nGetName + 1;
         prefix ^ (string_of_int !nGetName)
       in
-      let cy = self#getCy in
-      let rec makeTree (re: RegExpSyntax.t) =
-        match re with
-          | Plus (l, r) ->  let rootName = genName () in 
-                            let rootL = makeTree l in 
-                            let rootR = makeTree r in
-                              Cytoscape.makeTreeNode cy rootName "+"; 
-                              Cytoscape.makeTreeEdge cy rootName rootL;
-                              Cytoscape.makeTreeEdge cy rootName rootR;
-                              rootName
-          | Seq (l, r) -> let rootName = genName () in 
-                          let rootL = makeTree l in 
-                          let rootR = makeTree r in
-                            Cytoscape.makeTreeNode cy rootName "."; 
+      let rec makeTree2 cy (re: RegExpSyntax.t) =
+      match re with
+        | Plus (l, r) ->  let rootName = genName () in 
+                          let rootL = makeTree2 cy l in 
+                          let rootR = makeTree2 cy r in
+                            Cytoscape.makeTreeNode cy rootName "+"; 
                             Cytoscape.makeTreeEdge cy rootName rootL;
                             Cytoscape.makeTreeEdge cy rootName rootR;
                             rootName
-            | Star (re) -> let rootName = genName () in 
-                            let root = makeTree re  in 
-                              Cytoscape.makeTreeNode cy rootName "*"; 
-                              Cytoscape.makeTreeEdge cy rootName root;
-                              rootName
-            | Symb (b) -> let rootName = genName () in 
-                            Cytoscape.makeTreeNode cy rootName (symb2str b);
-                            rootName
-            | Empty -> "Empty"
-            | Zero -> "Zero" in 
-        
-        ignore (makeTree re1#representation);
-        self#updateButtons;
-        HtmlPageClient.putCyREButtons();
-        HtmlPageClient.fitBoxRegex ();
-        Cytoscape.fit self#getCy_opt;
-        let test = RegExpSyntax.toString re1#representation in
-          HtmlPageClient.defineRE test
+        | Seq (l, r) -> let rootName = genName () in 
+                        let rootL = makeTree2 cy l in 
+                        let rootR = makeTree2 cy r in
+                          Cytoscape.makeTreeNode cy rootName "."; 
+                          Cytoscape.makeTreeEdge cy rootName rootL;
+                          Cytoscape.makeTreeEdge cy rootName rootR;
+                          rootName
+        | Star (re) -> let rootName = genName () in 
+                        let root = makeTree2 cy re  in 
+                          Cytoscape.makeTreeNode cy rootName "*"; 
+                          Cytoscape.makeTreeEdge cy rootName root;
+                          rootName
+        | Symb (b) -> let rootName = genName () in 
+                        Cytoscape.makeTreeNode cy rootName (symb2str b);
+                        rootName
+        | Empty -> "Empty"
+        | Zero -> "Zero"
+      in
+      makeTree2 cy re
+
+    method private drawTree cy re text =
+      if String.length text >= 120 
+      then Cytoscape.makeTreeNode cy "nope" (Lang.i18nAlertRETooBig ())
+      else ignore (self#makeTree cy re1#representation)
+
+    method defineExample =
+      self#operationRE "create";
+      self#updateButtons;
+      HtmlPageClient.putCyREButtons();
+      HtmlPageClient.fitBoxRegex ();
+      Cytoscape.fit self#getCy_opt;
+      let test = RegExpSyntax.toString re1#representation in
+        self#drawTree self#getCy re1#representation test;
+        HtmlPageClient.defineRE test side
+
+    method defineExample2 =
+      self#operationRE "create 2";
+      let text = RegExpSyntax.toString re1#representation in
+        self#drawTree self#getCy re1#representation text;
+        HtmlPageClient.defineRE text side
 
     method accept word = 
       self#operationRE "accept";
@@ -582,24 +595,12 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         let var = re1#generate v in 
           HtmlPageClient.putWords var
 
-    method defineExample2 =
-      twoBoxes self#getCy_opt;
-      let text = RegExpSyntax.toString re1#representation in
-        HtmlPageClient.putCy2Text text
-
     method editModel =
       !ListenersRE.editModelListener(); ()
 
     method replicateOnLeft =
-      let createController () =
-        let c = new reController self#getRE false in
-                  ctrlL := (c :> controller)
-      in
-      if String.length (RegExpSyntax.toString re1#representation) >= 150
-      then if JS.confirm (Lang.i18nAlertRETooBig ())
-            then createController()
-            else !ctrlL#replicateOnLeft
-      else createController()
+      let c = new reController self#getRE false in
+                ctrlL := (c :> controller)
 
     method printErrors =
       let errors = re1#errors in
@@ -847,6 +848,7 @@ module Controller
     twoBoxes !ctrlL#getCy_opt;
     match n with
     | 1 -> let re = !ctrlL#automatonToRegExp in 
+            twoBoxes !ctrlL#getCy_opt;
             createREController re true;
             !ctrlR#defineExample2
     | 2 -> let aut = !ctrlL#fromExpressionToAutomaton in
@@ -1187,7 +1189,6 @@ module Controller
       fun () -> match Dom_html.getElementById_coerce "selectNewModel" Dom_html.CoerceTo.select with
                 | None -> ()
                 | Some select -> let value = Js.to_string select##.value in
-                                  JS.log value;
                                   if value = "optionNewAutomaton" then createFA () else
                                   if value = "optionNewRegularExpression" then createRE () else
                                   if value = "optionNewContextFreeGrammar" then createCFG ();

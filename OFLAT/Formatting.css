@@ -68,6 +68,7 @@
 
 #regExp {
   text-align: center;
+  overflow: scroll;
   /* padding-top: 10px; */
   height: 0%;
 }
