@@ -245,7 +245,7 @@ let edgehandlesOptions =
 
 let menu cy eh= 
   Js.Unsafe.coerce @@ object%js
-    val menuRadius = fun element -> (70)
+(*    val menuRadius = fun element -> (70)*)
     val selector = Js.string "node"
     val commands = 
       let menu1 = Js.def (object%js
@@ -614,9 +614,10 @@ let initFaCy cyContainer =
       !ListenersFA.addTransition source target;
       !Listeners.updateRightListener ()
   );
-  cy##cxtmenu(menu cy eh);
-  cy##cxtmenu(menu2);
-  cy##cxtmenu(menu3);
+  if cyContainer <> "cy2" then begin
+    cy##cxtmenu(menu cy eh);
+    cy##cxtmenu(menu2);
+    cy##cxtmenu(menu3) end;
   add_node cy ~pos:(0,200) "transparent" "" "transparent" "transparent";
   cy##autolock( false );
   cy
