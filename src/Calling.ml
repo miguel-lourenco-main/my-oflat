@@ -40,15 +40,6 @@ let explode s =
     else (exp (i - 1) (s.[i] :: l)) in
   exp (String.length s - 1) []   
 
-let stepSentence () =
-  (if !ctrlL#model#id.kind = ContextFreeGrammarGraphics.modelDesignation()
-  then ()
-  else (
-    let element = Dom_html.getElementById "regExp" in
-    let sentence = !ctrlL#getNewSentence in 
-    element##.innerHTML := sentence
-  ))
-
 module JSCallingOCaml =
       struct
         Js.Unsafe.global##.jscode :=
@@ -70,16 +61,15 @@ module JSCallingOCaml =
               method generateWords =
                 let text = JS.prompt (i18nTextMaximumSize ()) "4" in 
                 twoBoxes !ctrlL#getCy_opt;
-                changeCtrlR (zeroCtrl);
+                !changeToControllerCtrlRight();
                 match Js.Opt.to_option text with
                 | None -> ()
                 | Some v -> 
                     let size = int_of_string (Js.to_string v) in 
                       !ctrlL#getWords size
               
-              method testComplete =
-                HtmlPageClient.clearBox2 ();
-                HtmlPageClient.oneBox ();
+              method test =
+                oneBox !ctrlL#getCy_opt;
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
                 match Js.Opt.to_option text with
                 | None -> Lwt.return_false
@@ -87,22 +77,49 @@ module JSCallingOCaml =
                 
               method stepbystep =
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
-                stepSentence();
                 match Js.Opt.to_option text with
                 | None -> ()
-                | Some v -> !ctrlL#startStep (Js.to_string v);
-                            stepSentence()
+                | Some v -> !ctrlL#startStep (Js.to_string v)
 
               method backwards =
-                !ctrlL#backStep;
-                stepSentence()
+                !ctrlL#backStep
               
               method forward =
-                !ctrlL#nextStep;
-                stepSentence()
+                !ctrlL#nextStep
 
               method selectConversions n =
                 Controller.conversionTo n
+
+              method readFromFile n =
+                let str = Js.to_string n in 
+                !Listeners.openEntityListener str
+
+              method exportToFile =
+                let json = JSon.toString ((!ctrlL#model)#toJSon) in
+                let json = Js.to_string ((Js.encodeURIComponent (Js.string json))) in
+                let element = Dom_html.document##createElement (Js.string "a") in
+                let modelName = 
+                  begin match !ctrlL#model#id.name with
+                  | "_" | "" -> "oflatModel"
+                  | a -> a
+                  end ^ ".json"
+                in
+                element##setAttribute (Js.string "href") (Js.string ("data:application/json," ^ json));
+                element##setAttribute (Js.string "download") (Js.string modelName);
+                element##.style##.display := Js.string "none";
+                let node = Dom_html.document##.body##appendChild (Js.Unsafe.coerce element) in
+                element##click;
+                Dom_html.document##.body##removeChild node
+
+              method feedback =
+                HtmlPageClient.clearBox1 ();
+                !changeToControllerCtrlLeft();
+                !ctrlL#feedback
+              
+              method about  =
+                HtmlPageClient.clearBox1 ();
+                !changeToControllerCtrlLeft();
+                !ctrlL#about
 
               method selectLang n =
                 if n = 1 then
@@ -116,20 +133,6 @@ module JSCallingOCaml =
                     (Lang.set_language (Js.string "fr");
                     HtmlPageClient.changeLang()))
 
-              method readFromFile n =
-                let str = Js.to_string n in 
-                Listeners.text := str;
-                !Listeners.createTextListener ()
-
-              method feedback =
-                HtmlPageClient.clearBox1 ();
-                changeCtrlL (textCtrl :> controller);
-                !ctrlL#feedback
-              
-              method about  =
-                HtmlPageClient.clearBox1 ();
-                changeCtrlL (textCtrl :> controller);
-                !ctrlL#about
 
               method tooltipNewModel =
                 let textBox = Dom_html.getElementById "tooltipNewModel" in
@@ -147,9 +150,9 @@ module JSCallingOCaml =
                 let textBox = Dom_html.getElementById "tooltipGenerate" in
                 textBox##.innerHTML := Js.string (Lang.i18nTooltipGenerate ())
               
-              method tooltipComplete =
-                let textBox = Dom_html.getElementById "tooltipComplete" in
-                textBox##.innerHTML := Js.string (Lang.i18nTooltipComplete ())
+              method tooltipTest =
+                let textBox = Dom_html.getElementById "tooltipTest" in
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipTest ())
               
               method tooltipStep =
                 let textBox = Dom_html.getElementById "tooltipStep" in
@@ -166,6 +169,10 @@ module JSCallingOCaml =
               method tooltipFile = 
                 let textBox = Dom_html.getElementById "tooltipFile" in
                 textBox##.innerHTML := Js.string (Lang.i18nTooltipFile ())
+                
+              method tooltipExportModel =
+                let textBox = Dom_html.getElementById "tooltipExportModel" in
+                textBox##.innerHTML := Js.string (Lang.i18nTooltipExportModel ())
 
               method tooltipAbout =
                 let textBox = Dom_html.getElementById "tooltipAbout" in

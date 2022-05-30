@@ -114,7 +114,7 @@ module rec FiniteAutomatonGraphics : sig
       method getColors:int
       method drawMinimize: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
       method inputNodesPainting: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
-      
+      method isOver : bool
       method renameState: state -> string -> FiniteAutomatonGraphics.model
 	end
 end
@@ -561,6 +561,7 @@ struct
         let initial = if state = rep.initialState then name else rep.initialState in
         let newStates = Set.remove state (Set.add name rep.states) in
         let newTransitions = Set.map (fun (s,n,t) -> 
+          if s = state && t = state then (name,n,name) else
           if s = state then (name,n,t) else
           if t = state then (s,n,name) else (s,n,t)
         ) rep.transitions in
@@ -572,6 +573,8 @@ struct
           transitions = newTransitions;
           acceptStates = newAcceptStates
       })
+      
+      method isOver = isOver
       
 (*      method renameTransition transition name =*)
 end

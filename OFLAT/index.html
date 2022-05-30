@@ -50,14 +50,15 @@
 	}
 
 	function openFile(event) {
-		let input = event.target;
+		let input = event.target.files[0];
+		if (!input) return;
 		let reader = new FileReader();
 		reader.onload =
 			function() {
 				let text = reader.result;
 				jscode.readFromFile (text);
 			};
-		reader.readAsText(input.files[0]);
+		reader.readAsText(input);
 	}
 
 	function closeFunction () {
@@ -96,9 +97,9 @@
         <button id="generate" onclick="jscode.generateWords ()" disabled></button> 
         <div id = "tooltipGenerate" class = "tooltiptext"></div>
       </div>
-      <div class="tooltip" onmouseover="jscode.tooltipComplete ()">
-        <button id="testing" onclick="jscode.testComplete ()" disabled></button> 
-        <div id = "tooltipComplete" class = "tooltiptext"></div>
+      <div class="tooltip" onmouseover="jscode.tooltipTest ()">
+        <button id="testing" onclick="jscode.test()" disabled></button>
+        <div id = "tooltipTest" class = "tooltiptext"></div>
       </div>
       <div>
         <p id="step"></p>
@@ -119,10 +120,15 @@
         <div id = "tooltipConvert" class = "tooltiptext"></div>
       </div>
       <hr>
-      <div id="importTitle"></div>
-      <div id="fromFilesystem" class="tooltip" onmouseover="jscode.tooltipFile ()">
-        <input type='file' id= "file_input" onchange='openFile(event)'>
+      <div class="tooltip" onmouseover="jscode.tooltipFile ()">
+        <button id="importModel" onclick="document.getElementById('file_input').click()">
+        </button>
+        <input type="file" id="file_input" onchange='openFile(event)'/>
         <div id = "tooltipFile" class = "tooltiptext"></div>
+      </div>
+      <div class="tooltip" onmouseover="jscode.tooltipExportModel ()">
+        <button id="exportModel" onclick="jscode.exportToFile ()" disabled></button>
+        <div id = "tooltipExportModel" class = "tooltiptext"></div>
       </div>
       <div id="server"></div>
       <div id="examplesServer"></div>
@@ -137,7 +143,7 @@
       </div>
       <div class="tooltip4" onmouseover="jscode.tooltipLang ()">
         <select name="selectLang" id="selectLang" class="selectBoxes" onchange="selectLang()">
-          <option value="selectedL" id="selectedL" selected></option>
+          <option value="selectedL" id="selectedL" hidden></option>
           <option value="selectPT" id="selectPT"></option>
           <option value="selectEN" id="selectEN"></option>
           <option value="selectFR" id="selectFR"></option>
@@ -168,6 +174,7 @@
         <div id="buttonBox1"></div>
         <div id="textBox"></div>
         <div id="cy2"></div>
+        <div id="infoBox2"></div>
       </div>
     </div>
     <footer class="footer">

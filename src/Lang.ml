@@ -98,8 +98,11 @@ module Lang =
 
 (** ---------------- Barra lateral quarto bloco ----------------- **)
   
-let i18nImportTitle () = 
-  i18n ["Import example:"; "Importar exemplo:"; "Exemple d'importation:"]
+let i18nImportModel () = 
+  i18n ["Import model"; "Importar modelo"; "Modèle d'importation"]
+  
+let i18nExportModel () =
+  i18n ["Export model"; "Exportar modelo"; "Modèle d'exportation"]
 
 let i18nServer () = 
   i18n ["Predefined examples"; "Exemplos predefinidos"; "Exemples prédéfinis"] 
@@ -189,7 +192,7 @@ Le symbole vide peut être indiqué par un espace blanc ou par le caractère ~."
 (** ---------------- Automatos ----------------- **)
 
 let i18nFormatting () = 
-  i18n ["See automaton specification"; "Ver especificação do Autómato"; "Voir la spécification de l'automate"]
+  i18n ["See model specification"; "Ver especificação do modelo"; "Voir les spécifications du modèle"]
 
 let i18nClean () = 
   i18n ["Clean"; "Limpar"; "Nettoyer"]
@@ -255,9 +258,6 @@ let i18nCFGFollow () =
   i18n ["FOLLOW";
         "SEGUINTES";
         "SUIVANT"]
-
-let i18nCFGSpecification () = 
-  i18n ["See grammar specification"; "Ver especificação da gramática"; "Voir les spécifications de grammaire"]
 
 let i18nRemoveLeftRecursion () =
   i18n ["Remove left recursion"; "Remover recursividade esquerda"; "Supprimer la récursivité gauche"]
@@ -569,6 +569,10 @@ let i18nAlertCFGAcceptNoProduction () =
   "A palavra não é aceite porque não existe produção com os símbolos variável e terminal fornecidos.";
   "Mot non accepté car aucune production n'a été trouvée avec la variable et les symboles terminaux donnés."]
 
+let i18nAlertRETooBig () =
+  i18n ["The regular expression is big. Your browser may hang while it is drawing the tree. Continue?";
+  "A expressão regular é grande. O navegador pode ficar bloqueado enquanto desenha a árvore. Continuar?";
+  "L'expression régulière est grande. Votre navigateur peut se bloquer pendant qu'il dessine l'arborescence. Continuer?"]
 
 (** ---------------- Feedback ----------------- **)
 
@@ -766,7 +770,7 @@ let i18nTooltipGenerate () =
   "Dá uma lista de palavras aceites, até um determinado tamanho dado pelo autómato";
   "Donne une liste de mots, de taille inférieure ou égale à une taille donnée, acceptés par l'automate"]
 
-let i18nTooltipComplete () = 
+let i18nTooltipTest () = 
   i18n ["Shows, with an animation, how the automaton accepts or rejects a given word; or shows, with a tree, the acceptance process of a regular expression; the input is asked through a box on the screen"; 
   "Mostra-se, com uma animação, como o autómato aceita ou rejeita uma dada palavra; ou mostra, com uma árvore, o processo de aceitação de uma expressão regular; a palavra é solicitada através de uma caixa no ecrã";
   "Montre, avec une animation, comment l'automate accepte ou rejette un mot donné; ou montre, avec un arbre, le processus d'acceptation d'une expression régulière; la saisie est demandée par une boîte à l'écran"]
@@ -790,6 +794,12 @@ let i18nTooltipFile () =
   i18n ["Allows the user to import a file from filesystem. Allowed formats txt or JSON"; 
   "Permite ao utilizador importar um ficheiro do sistema de ficheiros. Formatos permitidos txt ou JSON";
   "Permet à l'utilisateur d'importer un fichier à partir du système de fichiers. Formats autorisés txt ou JSON"]
+
+let i18nTooltipExportModel () = 
+  i18n ["Download the textual representation of the currently visible model."; 
+  "Transfere a representação textual do modelo atualmente visivel.";
+  "Téléchargez la représentation textuelle du modèle actuellement visible."]
+
 
 let i18nTooltipAbout () = 
   i18n ["More about the page and some instructions"; 
@@ -857,9 +867,9 @@ let i18nTooltipUseful () =
   "Peint tous les états utiles de l'automate"]
 
 let i18nTooltipSpecification () = 
-  i18n ["Show the specification of the automaton in a new box"; 
-  "Mostra a especificação do autómato numa nova caixa";
-  "Afficher la spécification de l'automate dans une nouvelle boîte"]
+  i18n ["Show the specification of the model in a new box"; 
+  "Mostra a especificação do modelo numa nova caixa";
+  "Afficher la spécification du modèle dans une nouvelle case"]
 
 let i18nPropertyTrue () =
   i18n ["Does not require any property.";
@@ -968,11 +978,6 @@ let i18nPromptTextTestWord () =
     i18n ["Please enter the end state";
     "Por favor indique o estado de chegada";
     "Veuillez saisir l'état final"]
-
-let i18nCFGTooltipSpecification () = 
-  i18n ["Show the specification of the grammar in a new box"; 
-  "Mostra a especificação da gramática numa nova caixa";
-  "Afficher la spécification de la grammaire dans une nouvelle boîte"]
   
 let i18nTooltipCFGClean () =
   i18n ["Removes unproductive and inaccessible symbols from the grammar";

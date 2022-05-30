@@ -24,15 +24,14 @@ open OCamlFlat.BasicTypes
 
   module Listeners = 
     struct
-      let text = ref ""
-      
       let closeLeftListener = ref (fun () -> ())
       let closeRightListener = ref (fun () -> ())
-      let createTextListener = ref (fun () -> ())
+      let openEntityListener = ref (fun (txt : string) -> ())
       let defineInformationBoxListener = ref (fun () -> ())
       let showModelListener = ref (fun () -> ())
       let createModelListener = ref (fun () -> ())
       let editModelListener = ref (fun () -> ())
+      let updateRightListener = ref (fun () -> ())
     end
 
   module ListenersFA = 
@@ -48,11 +47,11 @@ open OCamlFlat.BasicTypes
       let cleanUselessListener = ref (fun () -> ())
       let removeNode = ref (fun (node : state) -> ())
       let turnFinal = ref (fun (node : state) -> ())
-      let addNode = ref (fun (node : state) -> ())
+      let addNode = ref (fun (x : int) (y : int) -> ())
       let removeTypeFinal = ref (fun (node : state) -> ())
       let turnNodeInitial = ref (fun (node : state) -> ())
-      let addInitialNode = ref (fun (node : state) -> ())
-      let addFinalNode = ref (fun (node : state) -> ())
+      let addInitialNode = ref (fun (x : int) (y : int) -> ())
+      let addFinalNode = ref (fun (x : int) (y : int) -> ())
       let addTransition = ref (fun (src : state) (trg : state) -> ())
       let removeTransition = ref (fun (srcId : state) (trgId : state) (symb : state) -> ())
       let getDeterministicListener = ref (fun () -> ())
@@ -81,8 +80,6 @@ open OCamlFlat.BasicTypes
       let cleanCFGListener = ref (fun () -> ())
       let removeLeftRecursionListener = ref (fun () -> ())
       let leftFactoringListener = ref (fun () -> ())
-      let defineCFGInformationBoxListener = ref (fun () -> ())
-      let defineCFGInformationBox2Listener = ref (fun () -> ())
       let tablesListener = ref (fun () -> ())
       let parsingTableListener = ref (fun () -> ())
       let generateCFGListener = ref (fun () -> ())

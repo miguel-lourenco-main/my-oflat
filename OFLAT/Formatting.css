@@ -316,10 +316,11 @@ div.content {
 }
 
 #file_input {
-  color: white;
-  margin-bottom: 10px;
-  margin-left: 10px;
-  font-size: 11px;
+  display: none;
+/*  color: white;*/
+/*  margin-bottom: 10px;*/
+/*  margin-left: 10px;*/
+/*  font-size: 11px;*/
 }
 
 #examplesServer::-webkit-scrollbar {
@@ -423,7 +424,7 @@ hr{
   width: 42%;
 }
 
-#changeDirection, #formatting  {
+#formatting  {
   float: right;
 }
 
@@ -477,14 +478,14 @@ hr{
   margin-right: 3px;
 }
 
-#newModel, #editModel, #addTransition, #generate, #fromFilesystem, #box, #server, #testing, #fitGraph, #clearAuto {
+#newModel, #editModel, #addTransition, #generate, #importModel, #exportModel, #box, #server, #testing, #fitGraph, #clearAuto {
   width: 97%;
   margin-left: 3px;
 }
 
 #backwards, #start, #forward, #clean, #deterministic, #minimize, #productive, #accessible, #useful,
 #cleanCFG, #rLeftRecursion, #leftFactorization, #rEpsilon, #rUnit, #transformLL1, #setTables,
-#acceptCFG, #rdparserCFG, #toggle, #clearAuto {
+#acceptCFG, #rdparserCFG, #toggle, #clearAuto, #changeDirection {
   width: 30%;
   margin-left: 3px;
   margin-right: 0px;
@@ -672,7 +673,7 @@ display: flex;
 justify-content: center;
 }
 
-#min, #prod, #clear {
+#min, #prod, #clear, #row1, #row2, #row3, #row4 {
   padding-left: 7%;
   height: 28px;
 }

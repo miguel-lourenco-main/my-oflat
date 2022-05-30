@@ -41,18 +41,18 @@ module HtmlPageClient: sig
   val restoreCy: unit -> unit
   val cfgCyClose: unit -> unit
   val cfgCyOpen: unit -> unit
+  val cfgCy2Close: unit -> unit
 
 
   val putCyAutomataButtons: unit -> unit
   val closeInfo: unit -> unit
+  val putCyButtons: unit -> unit
   val putCy2Buttons: unit -> unit
   val putCyREButtons: unit -> unit
-  val putCy2ButtonsRE: unit -> unit
   val putCyCFGButtons: unit -> unit
   val defineCFG: unit -> unit
   val printCFGGrammar: string -> unit
-  val printInfoBox2: string -> unit
-  val printCFG2Grammar: string -> string -> string -> unit
+  val printCFG2Grammar: string -> string -> unit
   
   val prepareCFG2Tables: unit -> unit
   val printCFG2AllTables: Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> unit
@@ -62,22 +62,22 @@ module HtmlPageClient: sig
   val printCFGAccept: string -> string -> string -> Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> Js_of_ocaml.Dom_html.tableElement Js_of_ocaml__.Js.t -> string -> string -> string -> bool option -> unit
   val prepareCFG2RecursiveDescedentParser: string list -> (string -> string) -> unit
   val printCFG2RecursiveDescedentParser: string -> unit
-  val getIsLL1: bool -> unit
-  val getIsLeftRecursive: bool -> unit
-  val getIsLeftFactoring: bool -> unit
-  val getHasParsingTableConflict: bool -> unit
-  val getIsCFGClean: bool -> bool -> bool -> unit
+  val getIsLL1: bool -> Dom_html.divElement Js.t -> unit
+  val getIsLeftRecursive: bool -> Dom_html.divElement Js.t -> unit
+  val getIsLeftFactoring: bool -> Dom_html.divElement Js.t -> unit
+  val getHasParsingTableConflict: bool -> Dom_html.divElement Js.t -> unit
+  val getIsCFGClean: bool -> bool -> bool -> Dom_html.divElement Js.t -> unit
 
   val putButton: String.t -> unit
   val createSpanList: symbol list -> string -> string -> unit
   val createPropertiesList: string -> string -> string -> unit
 
-  val getDeterminim: bool -> unit
-  val getMinimism: bool -> unit
-  val getHasUselessStates: bool -> states -> unit
-  val getNumberStates: int -> unit
-  val getNumberTransitions: int -> unit
-  val defineInformationBoxAutomaton: unit -> unit
+  val getDeterminim: bool -> Dom_html.divElement Js.t -> unit
+  val getMinimism: bool -> Dom_html.divElement Js.t -> unit
+  val getHasUselessStates: bool -> states -> Dom_html.divElement Js.t -> unit
+  val getNumberStates: int -> Dom_html.divElement Js.t -> unit
+  val getNumberTransitions: int -> Dom_html.divElement Js.t -> unit
+  val defineInformationBox: bool -> Dom_html.divElement Js.t
   val defineRE: string -> unit
 
   val putWords: words -> unit
@@ -358,9 +358,11 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let buttonBox1 = div "buttonBox1" in
       let textBox = div "textBox" in
       let cy2 = div "cy2" in
+      let infoBox2 = div "infoBox2" in
         Dom.appendChild box2 buttonBox1;
         Dom.appendChild box2 textBox;
-        Dom.appendChild box2 cy2
+        Dom.appendChild box2 cy2;
+        Dom.appendChild box2 infoBox2
 
   let clearBox1 () =
     putInnerHtml "Box1" "";
@@ -369,26 +371,26 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let clearBox2 () =
     putInnerHtml "Box2" "";
     createBox2 ()
-
-(*  let clearBox1 cy = *)
-(*    putInnerHtml "regExp" "";*)
-(*    match cy with *)
-(*      | None -> ()*)
-(*      | Some  cy -> Cytoscape.destroyGraph cy*)
-
-(*  let clearBox2 cy2 = *)
-(*    putInnerHtml "buttonBox1" "";*)
-(*    putInnerHtml "textBox" ""; *)
-(*    Cytoscape.destroyGraph2 cy2*)
-
-(*  let clearBox2_1 cy2 = *)
-(*    putInnerHtml "buttonBox1" "";*)
-(*    putInnerHtml "textBox" "";*)
-(*    match cy2 with *)
-(*      | None -> ()*)
-(*      | Some  cy2 -> Cytoscape.destroyGraph2 cy2*)
-
-
+    
+  
+  let closeButton () =
+    let c = button1 "X" "closeLeft" "tooltip1" !Listeners.closeLeftListener in             
+    let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.i18nTooltipCloseLeft ()) in
+      Dom.appendChild c tool;
+    c
+    
+  let putCyButtons () =
+    let buttonBox = Dom_html.getElementById "buttonBox" in
+      buttonBox##.innerHTML := Js.string "";
+    let divButtons2 = div "close" in
+      Dom.appendChild buttonBox divButtons2;
+    let di = Dom_html.getElementById "close" in
+      Dom.appendChild di (closeButton());
+    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.showModelListener in 
+      Dom.appendChild di info;
+    let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ()) in
+      Dom.appendChild info tool
+      
   let putCy2Buttons () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in
       let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
@@ -445,12 +447,10 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let cfgCyOpen() =
     let cy = Dom_html.getElementById "cy" in
     cy##.style##.height:= Js.string "40vh"
-
-  let closeButton () =
-    let c = button1 "X" "closeLeft" "tooltip1" !Listeners.closeLeftListener in             
-    let tool = div2 "tooltipCloseLeft" "tooltiptext1" (Lang.i18nTooltipCloseLeft ()) in
-      Dom.appendChild c tool;
-    c
+  
+  let cfgCy2Close() =
+    let cy = Dom_html.getElementById "cy2" in
+    cy##.style##.height:= Js.string "0vh"
 
   let editModelContent titleTxt otherTxt textAreaContent okAction =
     let div = div "modelContentDiv" in
@@ -486,16 +486,8 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         Dom.appendChild textBox test
 
   let putCyAutomataButtons () =
+    putCyButtons();
     let buttonBox = Dom_html.getElementById "buttonBox" in
-      buttonBox##.innerHTML := Js.string "";
-    let divButtons2 = div "close" in
-      Dom.appendChild buttonBox divButtons2;
-    let di = Dom_html.getElementById "close" in
-      Dom.appendChild di (closeButton());
-    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.showModelListener in 
-      Dom.appendChild di info;
-    let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ()) in
-      Dom.appendChild info tool;
     let divButtons1 = div "min" in
       Dom.appendChild buttonBox divButtons1;
     let c = button1 (Lang.i18nClean  ()) "clean" "tooltip3" !ListenersFA.cleanUselessListener in 
@@ -536,17 +528,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let blah = p "text" "Isto vai ser o texto do accept das expressões regulares" in
         Dom.appendChild modalC blah
 
-  let putCy2ButtonsRE () = 
-    let buttonBox = Dom_html.getElementById "buttonBox1" in
-      let modal = Dom_html.getElementById "myModal" in 
-      let help = button "?" "help" (fun () -> modal##.style##.display:= Js.string "block") in 
-        Dom.appendChild buttonBox help;
-      let test1 = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
-        Dom.appendChild buttonBox test1;
-      let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
-        Dom.appendChild test1 tool;
-        showModal ()
-
   let closeInfo () =
     let buttonBox = Dom_html.getElementById "buttonBox1" in
       let test = button1 "X" "closeRight" "tooltip1" !Listeners.closeRightListener in 
@@ -555,26 +536,18 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
           Dom.appendChild test tool
     
   let putCyREButtons() =
-    let cy = Dom_html.getElementById "buttonBox" in
-      cy##.innerHTML := Js.string "";
-    let divButtons2 = div "close" in
-      Dom.appendChild cy divButtons2;
-        Dom.appendChild divButtons2 (closeButton());
-    let direction = button1 (Lang.i18nDirection ()) "changeDirection" "tooltip2" !ListenersRE.changeDirectionListener in 
-      Dom.appendChild divButtons2 direction;
-    let tool = div2 "tooltipDirection" "tooltiptext2" (Lang.i18nTooltipDirection ()) in
+    putCyButtons();
+    let buttonBox = Dom_html.getElementById "buttonBox" in
+    let row1 = div "row1" in
+      Dom.appendChild buttonBox row1;
+    let direction = button1 (Lang.i18nDirection ()) "changeDirection" "tooltip3" !ListenersRE.changeDirectionListener in 
+      Dom.appendChild row1 direction;
+    let tool = div2 "tooltipDirection" "tooltiptext3" (Lang.i18nTooltipDirection ()) in
       Dom.appendChild direction tool
 
   let putCyCFGButtons () =
+    putCyButtons();
     let buttonBox = Dom_html.getElementById "buttonBox" in
-      buttonBox##.innerHTML := Js.string "";
-    let divButtons2 = div "close" in
-      Dom.appendChild buttonBox divButtons2;
-      Dom.appendChild divButtons2 (closeButton());      
-    let info = button1 (Lang.i18nCFGSpecification ()) "formatting" "tooltip2" !Listeners.showModelListener in 
-      Dom.appendChild divButtons2 info;
-      let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nCFGTooltipSpecification ()) in
-        Dom.appendChild info tool;
     let row1 = div "row1" in
       Dom.appendChild buttonBox row1;
     let clean = button1 (Lang.i18nClean ()) "cleanCFG" "tooltip3" !ListenersCFG.cleanCFGListener in
@@ -637,8 +610,6 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
           let acceptTable = table "cfgGuideTable" "" in
           Dom.appendChild acceptTableDiv acceptTable;
       putInnerHtml "infoBox" ""
-
-  let getInfoBox () = Dom_html.getElementById "infoBox"
   
   let addBr idtxt addTo =
     let break = br idtxt in
@@ -647,41 +618,31 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let printCFGGrammar grammarHTML =
     let grammarElement = Dom_html.getElementById "cfg" in
       grammarElement##.innerHTML := Js.string grammarHTML
-      
-  let printInfoBox2 infoText =
-    let infoBox2 = Dom_html.getElementById_opt "infoBox2CFG" in
-    let infoBox2 = match infoBox2 with
-      | None -> div "infoBox2CFG"
-      | Some i -> i
-    in
-      infoBox2##.innerHTML := Js.string infoText;
-      let newGrammarElem = Dom_html.getElementById "cfgGrammar2" in
-      Dom.appendChild newGrammarElem infoBox2 
 
   let getTransformLang (transformType : string) : string =
-    if transformType = LL1Grammar.leftRecursionRemovalTransform()
+    if transformType = LL1Grammar.leftRecursionRemovalTransform
     then Lang.i18nRemoveLeftRecursion()
     else
-    if transformType = LL1Grammar.leftFactoringTransform()
+    if transformType = LL1Grammar.leftFactoringTransform
     then Lang.i18nLeftFactoring()
     else
-    if transformType = LL1Grammar.cleanProductiveTransform()
+    if transformType = LL1Grammar.cleanProductiveTransform
     then Lang.i18nRemoveUnproductive()
     else
-    if transformType = LL1Grammar.cleanAccessibleTransform()
+    if transformType = LL1Grammar.cleanAccessibleTransform
     then Lang.i18nRemoveInaccessible()
     else
-    if transformType = LL1Grammar.unitRemovalTransform()
+    if transformType = LL1Grammar.unitRemovalTransform
     then Lang.i18nRemoveUnitProductions()
     else
-    if transformType = LL1Grammar.epsilonRemovalTransform()
+    if transformType = LL1Grammar.epsilonRemovalTransform
     then Lang.i18nRemoveEpsilonProductions()
     else
-    if transformType = LL1Grammar.ll1Transform()
+    if transformType = LL1Grammar.ll1Transform
     then Lang.i18nTransformToLL1()
     else transformType
 
-  let printCFG2Grammar infoText transformType tableId = 
+  let printCFG2Grammar transformType tableId = 
     let textBox = Dom_html.getElementById "textBox" in
       textBox##.innerHTML := Js.string "";
     let newGrammarElem = div "cfgGrammar2" in
@@ -699,12 +660,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let grammarTable = table tableId "" in
       Dom.appendChild newGrammarElem grammarTable;
     let grammarDiv = div "grammarBox" in
-      Dom.appendChild newGrammarElem grammarDiv;
-      addBr "infoBoxBr" newGrammarElem;
-      printInfoBox2 infoText
-(*      let infoBox = div "infoBox2CFG" in*)
-(*      infoBox##.innerHTML := Js.string infoText;*)
-(*      Dom.appendChild newGrammarElem infoBox *)
+      Dom.appendChild newGrammarElem grammarDiv
 
   let printCFGTableGuide table =
     let textBox = Dom_html.getElementById "cfgAcceptTable" in
@@ -808,43 +764,43 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         (printCFG2RecursiveDescedentParser (changeFun (List.hd optsList)))
 
 
-  let getIsLL1 ll1 =
+  let getIsLL1 ll1 infoBox =
     let text = span "isLL1" 
       (if ll1 
         then (Lang.i18nIsLL1 ()) 
         else (Lang.i18nIsNotLL1 ())
       )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
       
-  let getIsLeftRecursive lr =
+  let getIsLeftRecursive lr infoBox =
     let text = span "isLeftRecursive" 
       (if lr
         then (Lang.i18nIsLeftRecursive ())
         else (Lang.i18nIsNotLeftRecursive ())
       )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
   
-  let getIsLeftFactoring lf =
+  let getIsLeftFactoring lf infoBox =
     let text = span "isLeftFactoring"
       (if lf
         then (Lang.i18nIsLeftFactoring ())
         else (Lang.i18nIsNotLeftFactoring ())
       )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
 
-  let getHasParsingTableConflict pConf =
+  let getHasParsingTableConflict pConf infoBox =
     let text = span "hasParsingTableConflict"
       (if pConf
         then (Lang.i18nHasParsingTableConflict())
         else (Lang.i18nHasNotParsingTableConflict())
       )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
 
-  let getIsCFGClean c prod access =
+  let getIsCFGClean c prod access infoBox =
     let text = span "isCFGClean"
     (if c
         then (Lang.i18nIsCFGClean ())
@@ -853,62 +809,60 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
             ^ (if not access then Lang.i18nNotAccess () else "")
     )
     in
-      Dom.appendChild (getInfoBox()) text
+      Dom.appendChild infoBox text
 
   let putTreeResult text =
     let textBox = Dom_html.getElementById "textBox" in
       let en = div1 "treeResult" text in 
         Dom.appendChild textBox en
 
-  let getDeterminim deter = 
-    let infoBox = Dom_html.getElementById "infoBox" in
-      if deter then 
-        let deterministic = span "isdeterministic" (Lang.i18nIsDeterministic ()) in 
-          Dom.appendChild infoBox deterministic
-      else 
-        let deterministic = span "isdeterministic" (Lang.i18nNotDeterministic ()) in 
-          Dom.appendChild infoBox deterministic
+  let getDeterminim deter infoBox = 
+    if deter then 
+      let deterministic = span "isdeterministic" (Lang.i18nIsDeterministic ()) in 
+        Dom.appendChild infoBox deterministic
+    else 
+      let deterministic = span "isdeterministic" (Lang.i18nNotDeterministic ()) in 
+        Dom.appendChild infoBox deterministic
     
-  let getMinimism min = 
-    let infoBox = Dom_html.getElementById "infoBox" in
-      if min then 
-        let minimal = span "isminimal" (Lang.i18nIsMinimal ()) in 
-          Dom.appendChild infoBox minimal 
-      else 
-        let minimal = span "isminimal" (Lang.i18nNotMinimal ()) in 
-          Dom.appendChild infoBox minimal
+  let getMinimism min infoBox = 
+    if min then 
+      let minimal = span "isminimal" (Lang.i18nIsMinimal ()) in 
+        Dom.appendChild infoBox minimal 
+    else 
+      let minimal = span "isminimal" (Lang.i18nNotMinimal ()) in 
+        Dom.appendChild infoBox minimal
     
-  let getHasUselessStates use uStates = 
-    let infoBox = Dom_html.getElementById "infoBox" in
-      if use then 
-        (let useful = span "areuseful" (Lang.i18nNotUseless ()) in
-          Dom.appendChild infoBox useful)
-      else 
-        (let useless = Set.toList uStates in
-          let number = List.length useless in 
-            let useful = (Lang.i18nHas ()) ^ (string_of_int number) ^ (Lang.i18nUselessStates ()) in 
-              let use = span "areuseful" useful in
-                Dom.appendChild infoBox use)
+  let getHasUselessStates use uStates infoBox = 
+    if use then 
+      (let useful = span "areuseful" (Lang.i18nNotUseless ()) in
+        Dom.appendChild infoBox useful)
+    else 
+      (let useless = Set.toList uStates in
+        let number = List.length useless in 
+          let useful = (Lang.i18nHas ()) ^ (string_of_int number) ^ (Lang.i18nUselessStates ()) in 
+            let use = span "areuseful" useful in
+              Dom.appendChild infoBox use)
 
-  let getNumberStates nStates = 
+  let getNumberStates nStates infoBox = 
     let number = string_of_int nStates in 
-      let infoBox = Dom_html.getElementById "infoBox" in
-        let sentence = (Lang.i18nNumberStates ()) ^ number ^ ". " in 
-          let sentence1 = span "numberstates" sentence in
-            Dom.appendChild infoBox sentence1
+      let sentence = (Lang.i18nNumberStates ()) ^ number ^ ". " in 
+        let sentence1 = span "numberstates" sentence in
+          Dom.appendChild infoBox sentence1
     
-  let getNumberTransitions nTransitions = 
+  let getNumberTransitions nTransitions infoBox = 
     let number = string_of_int nTransitions in 
-      let infoBox = Dom_html.getElementById "infoBox" in
         let sentence = (Lang.i18nNumberTransitions ()) ^ number ^ ". " in 
           let sentence1 = span "numbertransitions" sentence in
             Dom.appendChild infoBox sentence1
     
-  let defineInformationBoxAutomaton () =
-    putInnerHtml "infoBox" ""
+  let defineInformationBox s =
+    let elementStr = if s then "infoBox2" else "infoBox" in
+    let element = Dom_html.getElementById elementStr in
+    element##.innerHTML := Js.string "";
+    element
 
   let createServerExampleButton name =
-      button name "exampleButton" (fun () -> (Listeners.text := (Examples.example name); !Listeners.createTextListener ()));;
+      button name "exampleButton" (fun () -> !Listeners.openEntityListener (Examples.example name));;
 
   let putButton name = 
     let examples = Dom_html.getElementById "examplesServer" in
@@ -1139,7 +1093,8 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     putInnerHtml "selectAutomaton" (Lang.i18nSelectAutomaton ());
     putInnerHtml "selectConv" (Lang.i18nSelectConv ());
 
-    putInnerHtml "importTitle" (Lang.i18nImportTitle ());
+    putInnerHtml "importModel" (Lang.i18nImportModel ());
+    putInnerHtml "exportModel" (Lang.i18nExportModel ());
     putInnerHtml "server" (Lang.i18nServer ());     
 
     putInnerHtml "selectedL" (Lang.i18nSelectedL ());   
