@@ -52,6 +52,7 @@ open Random
     object(self)
 
       val mutable layoutDir = None
+      val mutable updateType = None
       val virtual cy : Cytoscape.cytoscape Js_of_ocaml.Js.t option
 
       val listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "selectRegex"]
@@ -84,6 +85,9 @@ open Random
       method backStep: unit = failwith "backStep"
       method model: Model.model = failwith "model"
       method replicateOnLeft: unit = failwith "replicateOnLeft"
+      method setUpdateType (s : string) : unit = failwith "setUpdateType"
+      method getUpdateType : string option = updateType
+      method updateRight: unit = ()
       
       method getCy: Cytoscape.cytoscape Js_of_ocaml.Js.t = 
         match cy with
@@ -171,6 +175,9 @@ open Random
     
     method replicateOnLeft =
       !changeToControllerCtrlLeft ()
+
+    method setUpdateType s =
+      updateType <- Some s
 
     method feedback =
       super#operation "Feedback" "Feedback";
@@ -421,9 +428,12 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       !ListenersFA.editModelListener(); ()
     
     method replicateOnLeft =
-        let c = new faController self#getFA false in
-            ctrlL := (c :> controller);
+      let c = new faController self#getFA false in
+        ctrlL := (c :> controller);
 
+    method updateRight =
+      if !ctrlR#getUpdateType = Some "specification"
+      then !Listeners.showModelListener ()
     
     method printErrors =
           let errors = myFA#errors in
@@ -940,6 +950,7 @@ module Controller
     Listeners.showModelListener := 
       fun () -> twoBoxes !ctrlL#getCy_opt;
                 !changeToControllerCtrlRight();
+                !ctrlR#setUpdateType "specification";
                 let getInfo = JSon.toString ((!ctrlL#model)#toJSon) in
                 HtmlPageClient.showModelInfo getInfo;;
 
@@ -1258,5 +1269,8 @@ module Controller
       fun (state) -> !ctrlL#renameState state;;
       
     ListenersFA.clearAutoListener :=
-      fun () -> Cytoscape.resetStyle !ctrlL#getCy Cytoscape.faStyle
+      fun () -> Cytoscape.resetStyle !ctrlL#getCy Cytoscape.faStyle;;
+      
+    Listeners.updateRightListener :=
+      fun () -> !ctrlL#updateRight
   end

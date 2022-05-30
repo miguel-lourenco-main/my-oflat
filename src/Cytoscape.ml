@@ -250,27 +250,38 @@ let menu cy eh=
     val commands = 
       let menu1 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRemove())
-        val select = fun element -> !ListenersFA.removeNode (data_fromName element "id")
+        val select = fun element -> 
+          !ListenersFA.removeNode (data_fromName element "id");
+          !Listeners.updateRightListener ()
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnFinal())
-        val select = fun element -> !ListenersFA.turnFinal (data_fromName element "id")
+        val select = fun element -> 
+          !ListenersFA.turnFinal (data_fromName element "id");
+          !Listeners.updateRightListener ()
       end) in
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRemoveFinal())
-        val select = fun element -> !ListenersFA.removeTypeFinal (data_fromName element "id")
+        val select = fun element -> 
+          !ListenersFA.removeTypeFinal (data_fromName element "id");
+          !Listeners.updateRightListener ()
       end) in 
       let menu4 = Js.def (object%js
         val content = Js.string (Lang.i18nTextTurnInitial())
-        val select = fun element -> !ListenersFA.turnNodeInitial (data_fromName element "id")
+        val select = fun element -> 
+          !ListenersFA.turnNodeInitial (data_fromName element "id");
+          !Listeners.updateRightListener ()
       end) in
       let menu5 = Js.def (object%js
         val content = Js.string (Lang.i18nTextRenameState())
-        val select = fun element -> !ListenersFA.renameNodeListener (data_fromName element "id")
+        val select = fun element -> 
+          !ListenersFA.renameNodeListener (data_fromName element "id");
+          !Listeners.updateRightListener ()
       end) in
       let menu6 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddTransition())
-        val select = fun element -> eh##start element
+        val select = fun element -> 
+          eh##start element
       end) in
       Js.array [|menu1; menu2; menu3; menu4; menu5; menu6|]
   end 
@@ -281,15 +292,21 @@ let menu2 =
     val commands = 
       let menu1 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAdd ())
-        val select = fun element evt -> !ListenersFA.addNode evt##.position##.x evt##.position##.y
+        val select = fun element evt -> 
+          !ListenersFA.addNode evt##.position##.x evt##.position##.y;
+          !Listeners.updateRightListener ()
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddInitial ())
-        val select = fun element evt -> !ListenersFA.addInitialNode evt##.position##.x evt##.position##.y
+        val select = fun element evt -> 
+          !ListenersFA.addInitialNode evt##.position##.x evt##.position##.y;
+          !Listeners.updateRightListener ()
       end) in 
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddFinal ())
-        val select = fun element evt -> !ListenersFA.addFinalNode evt##.position##.x evt##.position##.y
+        val select = fun element evt -> 
+          !ListenersFA.addFinalNode evt##.position##.x evt##.position##.y;
+          !Listeners.updateRightListener ()
       end) in 
       Js.array [|menu1; menu2; menu3|]
   end
@@ -306,7 +323,8 @@ let menu2 =
               let target = element##target in 
               let trgId = data_fromName target "id" in
               let symb = data_fromName element "label" in
-                !ListenersFA.removeTransition srcId trgId symb)
+                !ListenersFA.removeTransition srcId trgId symb;
+                !Listeners.updateRightListener ())
         end) in
         Js.array [|menu1|]
     end
@@ -593,7 +611,8 @@ let initFaCy cyContainer =
     let ele = data_fromName addedEles "id" in 
     let getElement = elementId cy ele in 
       cy##remove (getElement);
-      !ListenersFA.addTransition source target
+      !ListenersFA.addTransition source target;
+      !Listeners.updateRightListener ()
   );
   cy##cxtmenu(menu cy eh);
   cy##cxtmenu(menu2);

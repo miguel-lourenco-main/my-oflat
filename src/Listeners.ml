@@ -31,6 +31,7 @@ open OCamlFlat.BasicTypes
       let showModelListener = ref (fun () -> ())
       let createModelListener = ref (fun () -> ())
       let editModelListener = ref (fun () -> ())
+      let updateRightListener = ref (fun () -> ())
     end
 
   module ListenersFA = 
