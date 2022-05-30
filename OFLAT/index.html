@@ -50,14 +50,15 @@
 	}
 
 	function openFile(event) {
-		let input = event.target;
+		let input = event.target.files[0];
+		if (!input) return;
 		let reader = new FileReader();
 		reader.onload =
 			function() {
 				let text = reader.result;
 				jscode.readFromFile (text);
 			};
-		reader.readAsText(input.files[0]);
+		reader.readAsText(input);
 	}
 
 	function closeFunction () {
