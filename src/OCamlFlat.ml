@@ -473,18 +473,12 @@ module type BasicTypesSig =
 sig
 	type 'a set = 'a Set.t
 	
+	(* SYMBOLS *)
 	type symbol (* opaque *)
 	type symbols = symbol set
-	type symbolList = symbol list
 	type variable = symbol
 	type variables = variable set
-	type word = symbol list
-	type words = word set
-	type state = string
-	type states = state set
-	type property = string
-	type properties = property set
-
+	
 	val char2symb : char -> symbol
 	val str2symb : string -> symbol
 	val symb2str : symbol -> string
@@ -492,12 +486,30 @@ sig
 	val epsilon : symbol
 	val dollar : symbol
 	val draftVar : variable
+	val symbols : string -> symbols
+	
+	(* WORDS *)
+	type word = symbol list
+	type words = word set
 	val str2word : string -> word
 	val word : string -> word
-	val symbols : string -> symbols
 	val word2str : word -> string
 	val strings2words : string list -> word list
 	val words2strings : word list -> string list
+	
+	(* STATES *)
+	(* type state *) (* opaque *)
+	type state = string
+	type states = state set
+	val state2str : state -> string
+	val str2state : string -> state
+	val state : string -> state
+	val draftState: state
+	
+	(* PROPERTIES *)	
+	type property = string
+	type properties = property set
+
 end
 
 module BasicTypes : BasicTypesSig =
@@ -511,6 +523,8 @@ struct
 	let symb2str s: string = s
 	*)
 
+	(* SYMBOLS *)
+	
 	type symbol = char
 	let char2symb c: symbol = c
 	let str2symb s: symbol = if String.length s = 1 then String.get s 0 else '?'
@@ -519,7 +533,6 @@ struct
 	let symb s: symbol  = str2symb s	
 	
 	type symbols = symbol set
-	type symbolList = symbol list
 	
 	let epsilon: symbol = symb "~" (* used for representing the empty transitions *)
 	let dollar: symbol = symb "$"
@@ -529,15 +542,11 @@ struct
 
 	let draftVar: variable = symb "_"
 
+	(* WORDS *)
+
 	type word = symbol list
 	type words = word set
 	
-	type state = string
-	type states = state set
-
-	type property = string
-	type properties = property set
-
 	(* let str2word s =      //only ocaml >= 4.06
 		List.init (String.length s) (String.get s) ; *)
 	let str2word (s:string): word =
@@ -550,8 +559,6 @@ struct
 
 	let word s = str2word s
 
-	let symbols s = Set.make (word s)
-
 	let word2str (w:word): string =
 		let strs = List.map symb2str w in
 			String.concat "" strs
@@ -562,6 +569,24 @@ struct
 	let words2strings ws =
 		List.map word2str ws
 
+	let symbols s = Set.make (word s)
+
+	(* STATES *)
+	
+	type state = string
+	type states = state set
+
+	let state2str s: string = s
+
+	let str2state s: state = s
+	let state s = str2state s
+
+	let draftState: state = state "_"
+
+	(* PROPERTIES *)	
+	
+	type property = string
+	type properties = property set
 end
 (*
  * Util.ml
@@ -602,9 +627,11 @@ sig
 	val stripHead : string -> string
 	val symbol2DisplayString : symbol -> string
 	val string2DisplayString : string -> string
+	val state2DisplayString : state -> string
 	val symbolList2DisplayString : symbol list -> string
 	val stringList2DisplayString : string list -> string
-	val transitions2DisplayString : (string*symbol*string) list -> string
+	val stateList2DisplayString : state list -> string
+	val transitions2DisplayString : (state*symbol*state) list -> string
 
 	val flatMap:  ('a -> 'b list) -> 'a list -> 'b list
 	val concatAll : 'a list -> 'a list list -> 'a list list
@@ -674,6 +701,9 @@ struct
 	let string2DisplayString s =
 		"\"" ^ s ^ "\""
 	
+	let state2DisplayString s =
+		"\"" ^ (state2str s) ^ "\""
+	
 	let symbolList2DisplayString l =
 		let l1 = List.map (fun c -> (symb2str c)) l in
 		let core = String.concat "'; '" l1 in
@@ -682,9 +712,14 @@ struct
 	let stringList2DisplayString l =
 		let core = String.concat "\"; \"" l in
 			"[\"" ^ core ^ "\"]"
+	
+	let stateList2DisplayString sl =
+		let l = List.map state2str sl in
+		let core = String.concat "\"; \"" l in
+			"[\"" ^ core ^ "\"]"
 
 	let transition2DisplayString (a,b,c) =
-		Printf.sprintf "(\"%s\", '%s', \"%s\")" a (symb2str b) c
+		Printf.sprintf "(\"%s\", '%s', \"%s\")" (state2str a) (symb2str b) (state2str a)
 	
 	let transitions2DisplayString l =
 		let l1 = List.map transition2DisplayString l in
@@ -748,7 +783,7 @@ struct
 		println []
 
 	let printStates (st:states) =
-		Set.iter (fun x -> print [x; ", "]) st;
+		Set.iter (fun x -> print [state2str x; ", "]) st;
 		println []
 
 	let printTransition (a:string) (b:symbol) (c:string) =
@@ -964,17 +999,30 @@ sig
 (*	val fieldStringList : t -> string -> string list *)
 	val fieldStringSet : t -> string -> string set
 
-(*	val fieldTriplesList : t -> string -> (string * symbol * string) list *)
-	val fieldTriplesSet : t -> string -> (string * symbol * string) set
+	val fieldState : t -> string -> state
+(*	val fieldStateList : t -> string -> state list *)
+	val fieldStateSet : t -> string -> state set
+	
+	val fieldBool : t -> string -> bool
+
+(*	val fieldTriplesList : t -> string -> (state * symbol * state) list *)
+	val fieldTriplesSet : t -> string -> (state * symbol * state) set
+
+(*	val fieldQuintupletsList : t -> string -> (state * symbol * symbol * state * symbol set) list *)
+	val fieldQuintupletsSet : t -> string -> (state * symbol * symbol * state * word) set
 
 	val append: t -> t -> t
 	
-    val makeSymbol : symbol -> t
+	val makeSymbol : symbol -> t
 	val makeSymbolSet : symbol set -> t
-    val makeString : string -> t
-    val makeStringSet : string set -> t
-    val makeTriplesSet : (string * symbol * string) set -> t
-    val makeAssoc : (string * t) list -> t
+	val makeString : string -> t
+	val makeStringSet : string set -> t
+	val makeState : state -> t
+	val makeStateSet : states -> t
+	val makeBool : bool -> t
+    val makeTriplesSet : (state * symbol * state) set -> t
+    val makeQuintupletsSet : (state * symbol * symbol * state * word) set -> t
+	val makeAssoc : (string * t) list -> t
 end
 
 module JSon : JSonSig =
@@ -1249,6 +1297,7 @@ struct
 	let error = Error.error
 	
 	let dummySymb = symb "#"
+	let dummyState = state "#"
 
 	let fieldSymbol (j: t) (field: string): symbol =
 		match j |> getField field with
@@ -1291,22 +1340,70 @@ struct
 	let fieldStringSet (j: t) (field: string) =
 		Set.validate (fieldStringList j field) field
 
-	let asStringSymbolString (j: t) (field: string) =
-		match j with
-		| JList [a; b; c] -> (asString a field, asSymbol b field, asString c field)
-		| _ -> error field "Malformed triple" ("#",dummySymb,"#")
 
+	let asState (j: t) (field: string) =
+		match j with
+		| JString s -> state s
+		| _ -> error field "Expected state" dummyState
+
+	let fieldState (j: t) (field: string) =
+		state (fieldString j field)
+		
+	let fieldStateList (j: t) (field: string) =
+		List.map state (fieldStringList j field)
+		
+	let fieldStateSet (j: t) (field: string) =
+		Set.validate (fieldStateList j field) field
+
+
+	let fieldBool (j: t) (field: string) =
+		match fieldString j field with
+		| "false" -> false
+		| "true" -> true
+		| _ -> error field "Expected bool" false
+
+
+	let asStateSymbolState (j: t) (field: string) =
+		match j with
+		| JList [a; b; c] -> (asState a field, asSymbol b field, asState c field)
+		| _ -> error field "Malformed triple" (dummyState,dummySymb,dummyState)
 
 	let fieldTriplesList (j: t) (field: string) =
 		match j |> getField field with
 		| JNull -> error field "Missing field" []
-		| JList l -> List.map (fun j -> asStringSymbolString j field) l
+		| JList l -> List.map (fun j -> asStateSymbolState j field) l
 		| _ -> []
 
 	let fieldTriplesSet (j: t) (field: string) =
 		Set.validate (fieldTriplesList j field) field
+
+
+	let asWord (j: t) (field: string): word =
+		match j with
+			| JString s -> str2word s
+			| _ -> error field "Expected word" []
+
+	let asStateSymbolSymbolStateWord (j: t) (field: string) =
+		match j with
+		| JList [a; b; c; d; e] ->
+			(	asState a field,
+				asSymbol b field,
+				asSymbol c field,
+				asState d field,
+				asWord e field
+			)
+		| _ -> error field "Malformed quintuplet" (dummyState,dummySymb,dummySymb,dummyState,[])
 	
-	
+	let fieldQuintupletsList (j: t) (field: string) =
+		match j |> getField field with
+		| JNull -> error field "Missing field" []
+		| JList l -> List.map (fun j -> asStateSymbolSymbolStateWord j field) l
+		| _ -> []
+
+	let fieldQuintupletsSet (j: t) (field: string) =
+		Set.validate (fieldQuintupletsList j field) field
+
+
 	let append j1 j2 =
 		match j1, j2 with
 		| JAssoc l1, JAssoc l2 -> JAssoc (l1 @ l2)
@@ -1323,12 +1420,27 @@ struct
 
 	let makeStringSet s =
 		JList (List.map makeString (Set.toList s))
+		
+	let makeState s =
+		makeString (state2str s)
+		
+	let makeStateSet s =
+		JList (List.map makeState (Set.toList s))
 
+	let makeBool b =
+		makeString (if b then "true" else "false")
+		
 	let makeTriplesSet s =
 		JList (List.map (fun (a,b,c) ->
-				JList [JString a; JString (symb2str b); JString c]) (Set.toList s))
+				JList [JString (state2str a); JString (symb2str b);
+						JString (state2str c)]) (Set.toList s))
 
-    let makeAssoc l =
+	let makeQuintupletsSet s =
+		JList (List.map (fun (a,b,c,d,e) ->
+				JList [JString (state2str a); JString (symb2str b); JString (symb2str c);
+						JString (state2str d); JString (word2str e)]) (Set.toList s))
+
+	let makeAssoc l =
 		JAssoc l
 end
 
@@ -1568,7 +1680,7 @@ open Scanner
 
 module type CFGSyntaxSig =
 sig
-	type rule = { head : symbol; body : symbol list; }
+	type rule = { head : symbol; body : word; }
 	type rules = rule Set.t
 
 	val parse : string Set.t -> rule Set.t
@@ -1580,7 +1692,7 @@ end
 
 module CFGSyntax: CFGSyntaxSig =
 struct
-	type rule = { head : symbol; body : symbol list; }
+	type rule = { head : symbol; body : word; }
 	type rules = rule Set.t
 
 	let isWhite c =
@@ -1599,7 +1711,7 @@ struct
 					else invalid "Bad neck\n"
 			| _ -> invalid "Bad neck\n"
 
-	let rec parseBody (): symbolList list =
+	let rec parseBody (): word list =
 		match curr() with
 			| ' ' -> [[]]
 			| '|' -> skip(); []::parseBody ()
@@ -2450,6 +2562,7 @@ module type FiniteAutomatonSig = sig
 				method minimize : model
 				method isMinimized : bool
 
+			(* Exercices support *)
 				method checkProperty : string -> bool
 				method checkExercise : Exercise.exercise -> bool
 				method checkExerciseFailures : Exercise.exercise
@@ -2511,26 +2624,26 @@ struct
 	let fromJSon (j: JSon.t): t =
 		if JSon.isNull j || not (JSon.hasField j "kind") then {
 			alphabet = Set.empty;
-			states = Set.make ["_"];
-			initialState = "_";
+			states = Set.make [draftState];
+			initialState = draftState;
 			transitions = Set.empty;
 			acceptStates = Set.empty
 		}
 		else {
 			alphabet = JSon.fieldSymbolSet j "alphabet";
-			states = JSon.fieldStringSet j "states";
-			initialState = JSon.fieldString j "initialState";
+			states = JSon.fieldStateSet j "states";
+			initialState = JSon.fieldState j "initialState";
 			transitions = JSon.fieldTriplesSet j "transitions";
-			acceptStates = JSon.fieldStringSet j "acceptStates"
+			acceptStates = JSon.fieldStateSet j "acceptStates"
 		}
 
 	let toJSon (rep: t): JSon.t =
 		JSon.makeAssoc [
 			("alphabet", JSon.makeSymbolSet rep.alphabet);
-			("states", JSon.makeStringSet rep.states);
-			("initialState", JSon.makeString rep.initialState);
+			("states", JSon.makeStateSet rep.states);
+			("initialState", JSon.makeState rep.initialState);
 			("transitions", JSon.makeTriplesSet rep.transitions);
-			("acceptStates", JSon.makeStringSet rep.acceptStates)
+			("acceptStates", JSon.makeStateSet rep.acceptStates)
 		]
 
 	(*------Auxiliary functions---------*)
@@ -2542,7 +2655,9 @@ struct
 	let transitionGet23 trns = Set.map (fun (_,b,c) -> (b,c)) trns
 
 	(* fuse all states into a new state *)
-	let fuseStates sts = String.concat "_" sts
+	let fuseStates sts =
+		let l = List.map state2str sts in
+			state (String.concat "_" l)
 
 
 	(* checks if set ts has at least one transition from state st through symbol sy *)
@@ -2582,10 +2697,10 @@ struct
 		|zzz}
 			(displayHeader name xTypeName)
 			(Util.symbolList2DisplayString repx.alphabet)
-			(Util.stringList2DisplayString repx.states)
-			(Util.string2DisplayString repx.initialState)
+			(Util.stateList2DisplayString repx.states)
+			(Util.state2DisplayString repx.initialState)
 			(Util.transitions2DisplayString repx.transitions)
-			(Util.stringList2DisplayString repx.acceptStates)
+			(Util.stateList2DisplayString repx.acceptStates)
 	
 	class model (arg: (t,tx) Arg.alternatives) =
 		object(self) inherit Model.model arg modelDesignation as super
@@ -2734,7 +2849,7 @@ struct
 
 				let printRes w sts =
 					Util.print ["('"; word2str w; "',["];
-					Set.iter (fun st -> Util.print [st; ";"]) sts;
+					Set.iter (fun st -> Util.print [state2str st; ";"]) sts;
 					Util.print ["])"];
 
 				in
@@ -3062,8 +3177,6 @@ struct
 				in
 
 				agroup equivList
-
-
 
 
 			(**
@@ -5141,6 +5254,251 @@ struct
 		end
 end
 
+(*
+ * PushdownAutomaton.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by ??? (???)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * ???/2022 (jg) - ???.
+ * may/2022 (amd) - Initial skeleton.
+ *)
+
+(*
+ * Description: Finite automata functionality.
+ *
+ * TODO: More cleanup.
+ *)
+
+open BasicTypes
+
+module type PushdownAutomatonSig = sig
+
+	type transition = state * symbol * symbol * state * symbol list
+	type transitions = transition set
+	type tx = {
+		inputAlphabet: symbol list;
+		stackAlphabet: symbol list;
+		states: state list;
+		initialState: state;
+		initialStackSymbol: symbol;
+		transitions: transition list;
+		acceptStates: state list;
+		criteria: bool
+	}
+	type t = {
+		inputAlphabet : symbols;
+		stackAlphabet : symbols;
+		states : states;
+		initialState : state;
+		initialStackSymbol : symbol;
+		transitions : transitions;
+		acceptStates : states;
+		criteria: bool; (* true = acceptStates | false = emptyStack *) 
+	}
+	val modelDesignation : string
+	class model :
+		(t,tx) Arg.alternatives ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon: JSon.t
+				method representation : t
+				method representationx : tx
+				method validate : unit
+				
+				method tracing : unit
+
+				method accept : word -> bool
+				method generate : int -> words	
+			
+			(* Exercices support *)
+				method checkProperty : string -> bool
+				method checkExercise : Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+
+			(* Learn-OCaml support *)
+				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
+				method toDisplayString : string -> string
+				method example : JSon.t			end
+end
+
+module PushdownAutomaton : PushdownAutomatonSig =
+struct
+
+	type transition =
+		  state			(* state *)	
+		* symbol		(* current symbol on top of the stack *)
+		* symbol		(* consumed input symbol *)
+		* state			(* next state *)
+		* symbol list	(* new top of stack*)
+
+	type transitions = transition set
+
+	type tx = {
+		inputAlphabet: symbol list;
+		stackAlphabet: symbol list;
+		states: state list;
+		initialState: state;
+		initialStackSymbol: symbol;
+		transitions: transition list;
+		acceptStates: state list;
+		criteria: bool
+	}
+	
+	type t = {
+		inputAlphabet: symbols;		(* Input Alphabet *)
+		stackAlphabet: symbols;		(* Stack Alphabet *)
+		states: states;				(* States *)
+		initialState: state;		(* Initial state *)
+		initialStackSymbol: symbol;	(* Initial Symbol on the Stack *)
+		transitions: transitions;	(* Transition relation *)
+		acceptStates: states;		(* Accept states *)
+		criteria: bool				(* true = acceptStates | false = emptyStack *)
+	}
+
+	let modelDesignation = "pushdown automaton"
+
+	let internalize (pda: tx): t = {
+		inputAlphabet = Set.make pda.inputAlphabet;
+		stackAlphabet = Set.make pda.stackAlphabet;
+		states = Set.make pda.states;
+		initialState = pda.initialState;
+		initialStackSymbol = pda.initialStackSymbol;
+		transitions = Set.make pda.transitions;
+		acceptStates = Set.make pda.acceptStates;
+		criteria = pda.criteria
+	}
+
+	let externalize (pda: t): tx = {
+		inputAlphabet = Set.toList pda.inputAlphabet;
+		stackAlphabet = Set.toList pda.stackAlphabet;
+		states = Set.toList pda.states;
+		initialState = pda.initialState;
+		initialStackSymbol = pda.initialStackSymbol;
+		transitions = Set.toList pda.transitions;
+		acceptStates = Set.toList pda.acceptStates;
+		criteria = pda.criteria
+	}
+
+	let fromJSon (j: JSon.t): t =
+		if JSon.isNull j || not (JSon.hasField j "kind") then {			
+			inputAlphabet = Set.empty;
+			stackAlphabet = Set.make [draftVar];
+			states = Set.make [draftState];
+			initialState = draftState;
+			initialStackSymbol = draftVar;
+			transitions = Set.empty;
+			acceptStates = Set.empty;
+			criteria = false
+		}
+		else {
+			inputAlphabet = JSon.fieldSymbolSet j "inputAlphabet";
+			stackAlphabet = JSon.fieldSymbolSet j "stackAlphabet";
+			states = JSon.fieldStateSet j "states";
+			initialState = JSon.fieldState j "initialState";
+			initialStackSymbol = JSon.fieldSymbol j "initialStackSymbol";
+			transitions = JSon.fieldQuintupletsSet j "transitions";
+			acceptStates = JSon.fieldStateSet j "acceptStates";
+			criteria = JSon.fieldBool j "criteria"
+		}
+
+	let toJSon (rep: t): JSon.t =
+		JSon.makeAssoc [
+			("inputAlphabet", JSon.makeSymbolSet rep.inputAlphabet);
+			("stackAlphabet", JSon.makeSymbolSet rep.stackAlphabet);
+			("states", JSon.makeStateSet rep.states);
+			("initialState", JSon.makeState rep.initialState);
+			("initialStackSymbol", JSon.makeSymbol rep.initialStackSymbol);
+			("transitions", JSon.makeQuintupletsSet rep.transitions);
+			("acceptStates", JSon.makeStateSet rep.acceptStates);
+			("criteria", JSon.makeBool rep.criteria)
+		]
+			
+	class model (arg: (t,tx) Arg.alternatives) =
+		object(self) inherit Model.model arg modelDesignation as super
+
+			val representation: t =
+				match arg with
+				| Arg.Representation r -> r
+				| Arg.RepresentationX r -> internalize r
+				| _ -> fromJSon (Arg.fromAlternatives arg)
+
+			initializer self#handleErrors	(* placement is crucial - after representation *)
+
+			method representation: t =
+				representation
+
+			method representationx: tx =
+				externalize representation
+
+			method toJSon: JSon.t =
+				JSon.append (super#toJSon) (toJSon representation)
+
+			method validate: unit = ()
+
+			method tracing : unit = ()
+						
+			method accept(w: word): bool =
+				false
+				
+			method generate (length: int): words =
+				Set.empty	
+		
+		(* Learn-OCaml support *)
+		(* incomplete *)
+			method moduleName =
+				"PushdownAutomaton"
+
+			method xTypeName =
+				"pushdownAutomaton"
+				
+			method xTypeDeclString : string = ""
+
+			method toDisplayString (name: string): string = ""
+
+			method example : JSon.t =
+				JSon.parse {|
+				{
+					kind : "pushdown automaton"
+				}
+			|}
+	end
+end
+	
+module PushdownAutomatonTests : sig end =
+struct
+	let active = true
+	
+	let test0 () = (* not a pushdown automaton - will change*)
+		let fa = new FiniteAutomaton.model (Arg.Predef "fa_abc") in
+			let j = fa#toJSon in
+				JSon.show j
+
+	let runAll =
+		if Util.testing active "PushdownAutomaton" then begin
+			Util.header "PushdownAutomatonTests starting...";
+			test0 ()
+		end
+end
 
 open BasicTypes
 
@@ -5254,30 +5612,28 @@ struct
 
   
     method symbolFunction s (rep:ContextFreeGrammar.t) =
-    
-      let rec getNextTerminals ruleBody = 
-        match ruleBody with
-        | [] -> Set.empty
-        | x::xs -> if Set.belongs x rep.alphabet
-                   then Set.make [x]
-                   else if Set.belongs x rep.variables 
-                        then Set.flatMap (fun rb -> getNextTerminals rb) (bodiesOfHead x rep.rules)
-                        else Set.empty
+      let open CFGSyntax in
+      let rec getNextTerminals rule = 
+        Printf.printf "\tGetting lookahead for rules";
+        List.iter (fun r -> Printf.printf " %s " r) (CFGSyntax.toStringList (Set.make [rule]));
+        Printf.printf "\n";
+        Set.iter (fun r -> Printf.printf "\tGot result %s\n" (symb2str r)) (ContextFreeGrammar.lookahead rule false rep);
+        ContextFreeGrammar.lookahead rule false rep
       in
 
-      let rules = bodiesOfHead s rep.rules in
-      let emptyRules = Set.filter (fun r -> List.length r = 0) rules in
-      let nEmptyRules = Set.filter (fun r -> List.length r <> 0) rules in
-      let nEmptyRules2 = (List.map (fun r -> self#createFunCalls r rep) (Set.toList nEmptyRules)) in
-      let nEmptyTerminalSet = Set.map (getNextTerminals) nEmptyRules in
+      let rules = Set.filter (fun {head;body} -> head = s) rep.rules in
+(*      let emptyRules = Set.filter (fun {head;body} -> List.length body = 0) rules in*)
+(*      let nEmptyRules = Set.filter (fun {head;body} -> List.length body <> 0) rules in*)
+      let funCalls = (List.map (fun {head;body} -> self#createFunCalls body rep) (Set.toList rules)) in
+      let lookaheads = Set.map (getNextTerminals) rules in
 (*      let equalityStrings = Set.toList (Set.map (fun t -> currentCharVar() ^ equality() ^ (String.make 1 t)) nEmptyTerminalSet) in*)
-      let mergedMap = List.map2 (fun a b -> (self#createIfConds (Set.toList a),b)) (Set.toList nEmptyTerminalSet) nEmptyRules2 in
+      let mergedMap = List.map2 (fun a b -> (self#createIfConds (Set.toList a),b)) (Set.toList lookaheads) funCalls in
       Printf.printf "Current Var: %s\n" (symb2str s);
       List.iter (fun (a,b) -> Printf.printf "\t%s" a;
                               Printf.printf "\n";
                               List.iter (fun c -> Printf.printf "\t\t%s\n" c) b
       ) mergedMap;
-      let mergedMap = mergedMap @ [("",[if Set.size emptyRules = 0 then (parseErrorFun ^ functionArgsOpen ^ functionArgsClose ^  expressionTermination) else (return ^ expressionTermination)])] in
+      let mergedMap = mergedMap @ [("",[(parseErrorFun ^ functionArgsOpen ^ functionArgsClose ^  expressionTermination)])] in
       self#createFun (symb2str s) (self#createIf mergedMap 1)
 
 
@@ -5905,7 +6261,7 @@ struct
         match body with
         | [] -> false
         | x::xs when x = head || Set.belongs x seen -> true
-        | x::xs -> leftRecursionTest x (Set.add x seen) rep in
+        | x::xs -> leftRecursionTest x (Set.cons x seen) rep in
         
       List.exists (fun x -> x = true) (List.map (fun x -> leftRecursionTest2 initial x seen rep) ruleBodies)
 
@@ -6057,7 +6413,7 @@ struct
                                 match substitution with
                                   | None -> [newStep ~term:(Some entryChar) ~var:(Some stackChar)
                                                      ~acceptedString:(word2str currPerm)
-                                                     ~input:(symb2str entryChar) ~stack:(word2str stack)
+                                                     ~input:(word2str entry) ~stack:(word2str stack)
                                                      ~recog:(word2str currPerm) ~left:(word2str (removeDollarFromWord stack))
                                                      ~accepted:(Some false)
                                                      simple]
@@ -6149,7 +6505,7 @@ struct
   (*given a rule and a set of accessible symbols, adds all symbols from the*)
   (*rule to the set*)
   let ruleAccessibleSymbols r aSymbols =
-    Set.flatten (Set.make (List.map (fun s -> Set.add s aSymbols) r))
+    Set.flatten (Set.make (List.map (fun s -> Set.cons s aSymbols) r))
 
   let rulesAccessibleSymbols h aSymbols (rep:t) =
     let rules = bodiesOfHead h rep.rules in
@@ -6209,7 +6565,7 @@ struct
         then Set.make [x]
         else Set.union 
               (Set.make [x])
-              (Set.flatMap (fun b -> (leftCorner2 b (Set.add x seen) rep)) (bodiesOfHead x rep.rules))
+              (Set.flatMap (fun b -> (leftCorner2 b (Set.cons x seen) rep)) (bodiesOfHead x rep.rules))
 
   let leftCorner symbol rep =
     leftCorner2 [symbol] Set.empty rep
@@ -6273,11 +6629,11 @@ struct
         let newVar = getNewVar nV in
 (*        Printf.printf "\tNew variable is %c\n" newVar;*)
         let recRulesRewriteTmp = Set.map (fun r -> recursiveRuleRewrite r newVar) recursiveRs in
-        let recRulesRewrite = Set.add ( {head = newVar; body = []} ) recRulesRewriteTmp in
+        let recRulesRewrite = Set.cons ( {head = newVar; body = []} ) recRulesRewriteTmp in
         let nRecRulesRewrite = Set.map (fun r -> nRecursiveRuleRewrite r newVar) nRecursiveRs in
         let newRules = Set.union recRulesRewrite nRecRulesRewrite in
 (*        print_rules (Set.toList newRules);*)
-          Set.union newRules (removeDLRFromVar xs drs ndrs (Set.add newVar nV))
+          Set.union newRules (removeDLRFromVar xs drs ndrs (Set.cons newVar nV))
     in
     
     let leftRecursiveRules = Set.filter (fun r -> hasRuleDirectLeftRecursion r) rep.rules in
@@ -6444,7 +6800,7 @@ struct
       let newHeadRulesSet = Set.map (fun r -> { head = newVar; body = newRuleFactoring r.body prefix } ) prefixedRules in
       let rules = Set.union nonPrefixedRules (Set.union newSameHeadRulesSet newHeadRulesSet) in
 (*     print_rules (Set.toList rules);*)
-        Set.union rules (perVarFactoring xs (Set.add newVar allVars) rep)
+        Set.union rules (perVarFactoring xs (Set.cons newVar allVars) rep)
   
   let getPerVarLCPResult (rep:t) = 
     let perVarLCPResult = Set.map (fun v -> (v, perVarLCP v rep.rules)) rep.variables in
@@ -6538,7 +6894,7 @@ struct
         let newProds = Set.union newInitialProds newProds in
         new ContextFreeGrammar.model (Arg.Representation {
 	        alphabet = rep.alphabet;
-	        variables = Set.add newInitial rep.variables;
+	        variables = Set.cons newInitial rep.variables;
 	        initial = newInitial;
 	        rules = Set.union newProds unchangedProds
 	      } )
@@ -6602,8 +6958,8 @@ struct
                           if List.length r = 1 && Set.belongs (List.hd r) rep.variables
                           then (
                             if Set.belongs (List.hd r) seen
-                            then []@findUnitPairX origVar (List.hd r) (Set.add var seen) rep
-                            else r@findUnitPairX origVar (List.hd r) (Set.add var seen) rep
+                            then []@findUnitPairX origVar (List.hd r) (Set.cons var seen) rep
+                            else r@findUnitPairX origVar (List.hd r) (Set.cons var seen) rep
                           )
                           else  findUnitPairAux r rep 
                       ) (Set.toList rules)
@@ -9468,8 +9824,9 @@ struct
 			let n = !k in
 			let () = k:= n + 1 in
 				(*easy way of having all single digit state names have a zero before their actual number*)
-				if n > 9 then "new_St" ^ (string_of_int n)
+				let name = if n > 9 then "new_St" ^ (string_of_int n)
 							else "new_St0" ^ (string_of_int n) in
+					str2state name in
 
 
 		let rec compile (rep: RegExpSyntax.t) : FiniteAutomaton.t =
@@ -9802,28 +10159,28 @@ struct
 
 		let alp = rep.alphabet in
 		let vrs = rep.variables in
-		let toStr = symb2str in
+		let toState sy = state (symb2str sy) in
 
 		(* This name will always be unique in the generated automaton *)
-		let accSt = "AccSt" in
+		let accSt = state "AccSt" in
 
 		let alphabet = alp in
-		let states = Set.map (fun v -> toStr v) rep.variables in
+		let states = Set.map (fun v -> toState v) rep.variables in
 		let states = Set.add accSt states in
-		let initialState = toStr rep.initial in
+		let initialState = toState rep.initial in
 		let acceptStates = Set.make [accSt] in
 
 
 
 		let ruleToTrans rh rb =
 			match rb with
-				| [s;v] when Set.belongs s alp && Set.belongs v vrs	-> Set.make [(toStr rh, s, toStr v)]
+				| [s;v] when Set.belongs s alp && Set.belongs v vrs	-> Set.make [(toState rh, s, toState v)]
 
-				| [v] when Set.belongs v vrs -> Set.make [(toStr rh, epsilon, toStr v)]
+				| [v] when Set.belongs v vrs -> Set.make [(toState rh, epsilon, toState v)]
 
-				| [s] when Set.belongs s alp -> Set.make [(toStr rh, s, accSt)]
+				| [s] when Set.belongs s alp -> Set.make [(toState rh, s, accSt)]
 
-				| [e] when e = epsilon -> Set.make [(toStr rh, epsilon, accSt)]
+				| [e] when e = epsilon -> Set.make [(toState rh, epsilon, accSt)]
 
 				| _ -> Set.empty
 		in
@@ -9831,8 +10188,11 @@ struct
 		let transitions = Set.flatMap (fun r -> ruleToTrans r.head r.body) rep.rules in
 
 		let open FiniteAutomaton in
-		let fa = {alphabet = alphabet; states = states; initialState = initialState;
-					transitions = transitions; acceptStates = acceptStates} in
+		let fa = {alphabet = alphabet;
+		states = states;
+		initialState = initialState;
+					transitions = transitions;
+					acceptStates = acceptStates} in
 
 			new FiniteAutomaton.model (Arg.Representation (fa))
 

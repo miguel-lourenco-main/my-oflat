@@ -372,8 +372,16 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         
     method accept word = 
       self#operationFA "accept";
-        let w = str2word word in
-        myFA#accept3 self#getCy w
+      self#startStep word;
+      let rec tic n =
+        match n with
+        | true -> Lwt.return()
+        | false -> Lwt.bind 
+                  (Js_of_ocaml_lwt.Lwt_js.sleep 1.0)
+                  (fun () -> self#nextStep; tic myFA#isOver)
+      in
+      ignore(tic false);
+      Lwt.return_true
 
 	  method updateButtons =
       List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
@@ -394,15 +402,18 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       self#operationFA "accept start";
       HtmlPageClient.fitBoxRegex ();
       myFA#changeTheTestingSentence word;
-      myFA#startAccept self#getCy 
+      myFA#startAccept self#getCy;
+      (Dom_html.getElementById "regExp")##.innerHTML := self#getNewSentence
     
     method nextStep =
       self#operationFA "accept next";
-      myFA#next self#getCy 
+      myFA#next self#getCy;
+      (Dom_html.getElementById "regExp")##.innerHTML := self#getNewSentence
           
     method backStep = 
       self#operationFA "accept back";
-      myFA#back self#getCy 
+      myFA#back self#getCy;
+      (Dom_html.getElementById "regExp")##.innerHTML := self#getNewSentence
 
     method automatonToRegExp =
       self#operationFA "conversion";

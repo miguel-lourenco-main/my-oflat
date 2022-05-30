@@ -114,7 +114,7 @@ module rec FiniteAutomatonGraphics : sig
       method getColors:int
       method drawMinimize: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
       method inputNodesPainting: Cytoscape.cytoscape Js_of_ocaml.Js.t -> string array -> int -> unit
-      
+      method isOver : bool
       method renameState: state -> string -> FiniteAutomatonGraphics.model
 	end
 end
@@ -573,6 +573,8 @@ struct
           transitions = newTransitions;
           acceptStates = newAcceptStates
       })
+      
+      method isOver = isOver
       
 (*      method renameTransition transition name =*)
 end

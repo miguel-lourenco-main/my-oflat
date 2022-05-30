@@ -40,15 +40,6 @@ let explode s =
     else (exp (i - 1) (s.[i] :: l)) in
   exp (String.length s - 1) []   
 
-let stepSentence () =
-  (if !ctrlL#model#id.kind = ContextFreeGrammarGraphics.modelDesignation()
-  then ()
-  else (
-    let element = Dom_html.getElementById "regExp" in
-    let sentence = !ctrlL#getNewSentence in 
-    element##.innerHTML := sentence
-  ))
-
 module JSCallingOCaml =
       struct
         Js.Unsafe.global##.jscode :=
@@ -86,19 +77,15 @@ module JSCallingOCaml =
                 
               method stepbystep =
                 let text = JS.prompt (Lang.i18nPromptTextTestWord ()) "ab" in 
-                stepSentence();
                 match Js.Opt.to_option text with
                 | None -> ()
-                | Some v -> !ctrlL#startStep (Js.to_string v);
-                            stepSentence()
+                | Some v -> !ctrlL#startStep (Js.to_string v)
 
               method backwards =
-                !ctrlL#backStep;
-                stepSentence()
+                !ctrlL#backStep
               
               method forward =
-                !ctrlL#nextStep;
-                stepSentence()
+                !ctrlL#nextStep
 
               method selectConversions n =
                 Controller.conversionTo n
