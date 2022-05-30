@@ -1189,7 +1189,6 @@ module Controller
       fun () -> match Dom_html.getElementById_coerce "selectNewModel" Dom_html.CoerceTo.select with
                 | None -> ()
                 | Some select -> let value = Js.to_string select##.value in
-                                  JS.log value;
                                   if value = "optionNewAutomaton" then createFA () else
                                   if value = "optionNewRegularExpression" then createRE () else
                                   if value = "optionNewContextFreeGrammar" then createCFG ();
