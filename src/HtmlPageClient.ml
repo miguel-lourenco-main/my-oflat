@@ -412,10 +412,10 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       box1##.style##.width:= Js.string "49.5%";
     let box2 = Dom_html.getElementById "Box2" in
       box2##.style##.width:= Js.string "49.5%"
-      
+
   let fitBoxRegex () = 
 	let regExp = Dom_html.getElementById "regExp" in
-		regExp##.style##.height:= Js.string "5%";
+		regExp##.style##.height:= Js.string "6.5%";
 	let cy = Dom_html.getElementById "cy" in
       cy##.style##.height:= Js.string "50vh"
       
@@ -873,7 +873,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let elem = if s then Dom_html.getElementById "textBox" else Dom_html.getElementById "regExp" in
       let expr = div1 "reg" def in
         Dom.appendChild elem expr;
-      putInnerHtml "infoBox" ""
+      putInnerHtml (if s then "infoBox2" else "infoBox") ""
 
   let putWords listWords =
     putInnerHtml "textBox" "";
