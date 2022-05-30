@@ -427,7 +427,8 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
 		
   let cfgBoxRegex () =
   let regExp = Dom_html.getElementById "regExp" in
-    regExp##.style##.height:= Js.string "auto";
+    regExp##.style##.height := Js.string "auto";
+    regExp##.style##.overflow := Js.string "unset";
   let cy = Dom_html.getElementById "cy" in
     cy##.style##.height:= Js.string "40vh";
     cy##.style##.textAlign:= Js.string "unset";
