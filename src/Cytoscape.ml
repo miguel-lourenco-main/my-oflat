@@ -624,10 +624,9 @@ let initFaCy cyContainer =
 
 let startTree cyContainer =
   let props = mk_graph ~style:reStyle cyContainer in
-    let cy = display props in
-    Js.Unsafe.global##.cy := cy; 
-    run_layout (cy##layout reLayout);
-    cy
+  let cy = display props in
+  run_layout (cy##layout reLayout);
+  cy
 
 let initLL1Cy cyContainer =
   let props = mk_graph ~style:cfgStyle cyContainer in
