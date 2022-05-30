@@ -281,15 +281,15 @@ let menu2 =
     val commands = 
       let menu1 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAdd ())
-        val select = fun () -> !ListenersFA.addNode ()
+        val select = fun element evt -> !ListenersFA.addNode evt##.position##.x evt##.position##.y
       end) in
       let menu2 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddInitial ())
-        val select = fun () -> !ListenersFA.addInitialNode ()
+        val select = fun element evt -> !ListenersFA.addInitialNode evt##.position##.x evt##.position##.y
       end) in 
       let menu3 = Js.def (object%js
         val content = Js.string (Lang.i18nTextAddFinal ())
-        val select = fun () -> !ListenersFA.addFinalNode ()
+        val select = fun element evt -> !ListenersFA.addFinalNode evt##.position##.x evt##.position##.y
       end) in 
       Js.array [|menu1; menu2; menu3|]
   end
@@ -627,9 +627,7 @@ let addEdge cy (first, symb, second) =
         let newSymbol = k ^ ", " ^ (symb2str symb) in
         add_edge cy ~id:nId first second newSymbol)
 
-let addNode cy node isStart isFinal =
-  let x = Random.int 1399 in
-  let y = Random.int 299 in 
+let addNode cy node ?(x = Random.int 1399) ?(y = Random.int 299) isStart isFinal =
   let verify = elementId cy node in
     if ((Js.float_of_number verify##.length) < 1.) then
       if (isFinal = true) then

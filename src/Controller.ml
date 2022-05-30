@@ -60,7 +60,7 @@ open Random
       val listOtherButtons = ["testing"; "generate"; "fitGraph"; "editModel"; "exportModel"]
 
       method locked : bool = false
-	    method addNode (st: state) : unit = failwith "addNode"
+	    method addNode (x : int) (y : int) (st: state) : unit = failwith "addNode"
       method eliminateNode (st: state) : unit = failwith "eliminateNode"
       method startGraph : unit = failwith "startGraph"
       method defineExample : unit = failwith "defineExample"
@@ -71,7 +71,7 @@ open Random
       method createTransition (s1 : state) (s2 : state) : unit = failwith "createTransition"
       method eliminateTransition ((c1: state), (c2: symbol), (c3: state)): unit = failwith "eliminateTransition"
       method defineMinimize (listColors: string array) (number : int) : unit = failwith "minimize"
-      method addFinalNode (st: state): unit = failwith "addFinalNode"
+      method addFinalNode (x : int) (y : int) (st: state): unit = failwith "addFinalNode"
       method turnFinalNode (st: state): unit = failwith "turnFinalNode"
       method removeFinalNode (st: state): unit = failwith "removeFinalNode"
       method addInitialNode (st: state) : unit = failwith "addInitialNode"
@@ -232,14 +232,14 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       myFA#toDisplayString "solution"
 
 
-	  method addNode (st: state) : unit = 
+	  method addNode x y st : unit = 
       self#operationFA "add Node";
       JS.log myFA#representation.states;
       if (Set.belongs st myFA#representation.states) then 
         (JS.alertStr (Lang.i18nAlertExists ()))
       else 
         (myFA <- myFA#addNode st false;
-        Cytoscape.addNode self#getCy st false false;
+        Cytoscape.addNode self#getCy st ~x:x ~y:y false false;
         self#defineInformationBox;)
 
     method setTitle = 
@@ -290,13 +290,13 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         Cytoscape.addEdge self#getCy (source, v, target);
         self#defineInformationBox;
       
-    method addFinalNode node =
+    method addFinalNode x y node =
       self#operationFA "add final node";
       if (Set.belongs node myFA#representation.states) then
         (JS.alertStr (Lang.i18nAlertExists ()))
       else (
         myFA <- myFA#addFinalNode node false false;
-        Cytoscape.addNode self#getCy node false true;
+        Cytoscape.addNode self#getCy ~x:x ~y:y node false true;
         self#defineInformationBox;
       )
 
@@ -1008,29 +1008,29 @@ module Controller
 
   ListenersFA.turnFinal := fun node -> !ctrlL#turnFinalNode node;;
 
-  ListenersFA.addNode := fun () -> 
+  ListenersFA.addNode := fun x y -> 
     let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
     match Js.Opt.to_option promptResult with
     | None -> ()
-    | Some v -> !ctrlL#addNode (Js.to_string v)
+    | Some v -> !ctrlL#addNode x y (Js.to_string v)
     ;;
 
   ListenersFA.removeTypeFinal := fun node -> !ctrlL#removeFinalNode node;;
 
   ListenersFA.turnNodeInitial := fun node -> !ctrlL#addInitialNode node;;
 
-  ListenersFA.addInitialNode := fun () ->
+  ListenersFA.addInitialNode := fun x y ->
     let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
     match Js.Opt.to_option promptResult with
     | None -> ()
     | Some v -> !ctrlL#addInitialNode (Js.to_string v)
     ;;
 
-  ListenersFA.addFinalNode := fun () ->
+  ListenersFA.addFinalNode := fun x y ->
     let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
     match Js.Opt.to_option promptResult with
     | None -> ()
-    | Some v -> !ctrlL#addFinalNode (Js.to_string v)
+    | Some v -> !ctrlL#addFinalNode x y (Js.to_string v)
     ;;
     
   ListenersFA.addTransition := fun src trg -> !ctrlL#createTransition src trg ;;
