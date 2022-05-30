@@ -620,25 +620,25 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       grammarElement##.innerHTML := Js.string grammarHTML
 
   let getTransformLang (transformType : string) : string =
-    if transformType = LL1Grammar.leftRecursionRemovalTransform()
+    if transformType = LL1Grammar.leftRecursionRemovalTransform
     then Lang.i18nRemoveLeftRecursion()
     else
-    if transformType = LL1Grammar.leftFactoringTransform()
+    if transformType = LL1Grammar.leftFactoringTransform
     then Lang.i18nLeftFactoring()
     else
-    if transformType = LL1Grammar.cleanProductiveTransform()
+    if transformType = LL1Grammar.cleanProductiveTransform
     then Lang.i18nRemoveUnproductive()
     else
-    if transformType = LL1Grammar.cleanAccessibleTransform()
+    if transformType = LL1Grammar.cleanAccessibleTransform
     then Lang.i18nRemoveInaccessible()
     else
-    if transformType = LL1Grammar.unitRemovalTransform()
+    if transformType = LL1Grammar.unitRemovalTransform
     then Lang.i18nRemoveUnitProductions()
     else
-    if transformType = LL1Grammar.epsilonRemovalTransform()
+    if transformType = LL1Grammar.epsilonRemovalTransform
     then Lang.i18nRemoveEpsilonProductions()
     else
-    if transformType = LL1Grammar.ll1Transform()
+    if transformType = LL1Grammar.ll1Transform
     then Lang.i18nTransformToLL1()
     else transformType
 

@@ -7,12 +7,12 @@ open Js.Opt
 open Lang
 
   module rec ContextFreeGrammarGraphics : sig
-	  type t = LL1Grammar.t
-	  type tx = LL1Grammar.tx
+	  type t = ContextFreeGrammarFull.t
+	  type tx = ContextFreeGrammarFull.tx
     type cfgTree2 = Leaf of string * symbol | Root of string * symbol * cfgTree2 list
-    type syntaxTable = LL1Grammar.syntaxTable
-    type acceptTable = LL1Grammar.acceptTable
-    type recognized = LL1Grammar.recognized
+    type syntaxTable = ContextFreeGrammarFull.syntaxTable
+    type acceptTable = ContextFreeGrammarFull.acceptTable
+    type recognized = ContextFreeGrammarFull.recognized
     type acceptStep = {
       syntaxTable : syntaxTable;
       acceptedString: string;
@@ -85,6 +85,8 @@ open Lang
         method generateRecursiveDescendentParser: string -> string
         method transformToLL1: LL1Grammar.transformation list
 
+        method isLR1: bool
+
 				method checkProperty : string -> bool
 				method checkExercise: Exercise.exercise -> bool
 				method checkExerciseFailures : Exercise.exercise
@@ -140,13 +142,13 @@ open Lang
     cyId: string option
   }
 
-  let leftRecursionRemovalTransform () = LL1Grammar.leftRecursionRemovalTransform()
-  let leftFactoringTransform () = LL1Grammar.leftFactoringTransform()
-  let cleanProductiveTransform () = LL1Grammar.cleanProductiveTransform()
-  let cleanAccessibleTransform () = LL1Grammar.cleanAccessibleTransform()
-  let unitRemovalTransform () = LL1Grammar.unitRemovalTransform()
-  let epsilonRemovalTransform () = LL1Grammar.epsilonRemovalTransform()
-  let ll1Transform () = LL1Grammar.ll1Transform()
+  let leftRecursionRemovalTransform = LL1Grammar.leftRecursionRemovalTransform
+  let leftFactoringTransform = LL1Grammar.leftFactoringTransform
+  let cleanProductiveTransform = LL1Grammar.cleanProductiveTransform
+  let cleanAccessibleTransform = LL1Grammar.cleanAccessibleTransform
+  let unitRemovalTransform = LL1Grammar.unitRemovalTransform
+  let epsilonRemovalTransform = LL1Grammar.epsilonRemovalTransform
+  let ll1Transform = LL1Grammar.ll1Transform
 
   type transformation = { tType : string; grammar : ContextFreeGrammarGraphics.model }
 
@@ -875,8 +877,8 @@ open Lang
     )
     
 
-  class model (arg: (LL1Grammar.t,LL1Grammar.tx) Arg.alternatives) =
-    object(self) inherit LL1Grammar.model arg as super
+  class model (arg: (t,tx) Arg.alternatives) =
+    object(self) inherit ContextFreeGrammarFull.model arg as super
 
       val mutable acceptList = []
       val mutable currPos = 0 (*For knowing accept step state*)

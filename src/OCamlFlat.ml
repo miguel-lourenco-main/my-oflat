@@ -4618,6 +4618,8 @@ end
 
 module ContextFreeGrammar : ContextFreeGrammarSig =
 struct
+  open CFGSyntax
+
 	type cfgTree = Leaf of char | Root of char * cfgTree list
 
 	open CFGSyntax
@@ -5268,20 +5270,18 @@ end
  * This software is distributed under the terms of the GPLv3 license.
  * See the included LICENSE file for details.
  *
- *  Written by ??? (???)
+ *  Written by Carlos (c)
  *)
 
 (*
  * ChangeLog:
  *
- * ???/2022 (jg) - ???.
+ * ???/2022 (c) - ???.
  * may/2022 (amd) - Initial skeleton.
  *)
 
 (*
- * Description: Finite automata functionality.
- *
- * TODO: More cleanup.
+ * Description: Pushdown automata functionality.
  *)
 
 open BasicTypes
@@ -5614,25 +5614,22 @@ struct
     method symbolFunction s (rep:ContextFreeGrammar.t) =
       let open CFGSyntax in
       let rec getNextTerminals rule = 
-        Printf.printf "\tGetting lookahead for rules";
-        List.iter (fun r -> Printf.printf " %s " r) (CFGSyntax.toStringList (Set.make [rule]));
-        Printf.printf "\n";
-        Set.iter (fun r -> Printf.printf "\tGot result %s\n" (symb2str r)) (ContextFreeGrammar.lookahead rule false rep);
+(*        Printf.printf "\tGetting lookahead for rules";*)
+(*        List.iter (fun r -> Printf.printf " %s " r) (CFGSyntax.toStringList (Set.make [rule]));*)
+(*        Printf.printf "\n";*)
+(*        Set.iter (fun r -> Printf.printf "\tGot result %s\n" (symb2str r)) (ContextFreeGrammar.lookahead rule false rep);*)
         ContextFreeGrammar.lookahead rule false rep
       in
 
       let rules = Set.filter (fun {head;body} -> head = s) rep.rules in
-(*      let emptyRules = Set.filter (fun {head;body} -> List.length body = 0) rules in*)
-(*      let nEmptyRules = Set.filter (fun {head;body} -> List.length body <> 0) rules in*)
       let funCalls = (List.map (fun {head;body} -> self#createFunCalls body rep) (Set.toList rules)) in
       let lookaheads = Set.map (getNextTerminals) rules in
-(*      let equalityStrings = Set.toList (Set.map (fun t -> currentCharVar() ^ equality() ^ (String.make 1 t)) nEmptyTerminalSet) in*)
       let mergedMap = List.map2 (fun a b -> (self#createIfConds (Set.toList a),b)) (Set.toList lookaheads) funCalls in
-      Printf.printf "Current Var: %s\n" (symb2str s);
-      List.iter (fun (a,b) -> Printf.printf "\t%s" a;
-                              Printf.printf "\n";
-                              List.iter (fun c -> Printf.printf "\t\t%s\n" c) b
-      ) mergedMap;
+(*      Printf.printf "Current Var: %s\n" (symb2str s);*)
+(*      List.iter (fun (a,b) -> Printf.printf "\t%s" a;*)
+(*                              Printf.printf "\n";*)
+(*                              List.iter (fun c -> Printf.printf "\t\t%s\n" c) b*)
+(*      ) mergedMap;*)
       let mergedMap = mergedMap @ [("",[(parseErrorFun ^ functionArgsOpen ^ functionArgsClose ^  expressionTermination)])] in
       self#createFun (symb2str s) (self#createIf mergedMap 1)
 
@@ -6056,13 +6053,13 @@ sig
     nodes: cfgTree list
   }
   
-  val leftRecursionRemovalTransform : unit -> string
-  val leftFactoringTransform : unit -> string
-  val cleanProductiveTransform : unit -> string
-  val cleanAccessibleTransform : unit -> string
-  val unitRemovalTransform : unit -> string
-  val epsilonRemovalTransform : unit -> string
-  val ll1Transform : unit -> string
+  val leftRecursionRemovalTransform : string
+  val leftFactoringTransform : string
+  val cleanProductiveTransform : string
+  val cleanAccessibleTransform : string
+  val unitRemovalTransform : string
+  val epsilonRemovalTransform :  string
+  val ll1Transform : string
   
   type transformation = { tType : string; grammar : ContextFreeGrammar.model }
 	
@@ -6157,13 +6154,13 @@ struct
   
   let bodiesOfHead = RDParser.bodiesOfHead
   
-  let leftRecursionRemovalTransform () = "Remove left recursion"
-  let leftFactoringTransform () = "Left factoring"
-  let cleanProductiveTransform () = "Clean unproductive symbols"
-  let cleanAccessibleTransform () = "Clean inaccessible symbols"
-  let unitRemovalTransform () = "Unit productions removal"
-  let epsilonRemovalTransform () = "Epsilon productions removal"
-  let ll1Transform () = "LL1 transformation"
+  let leftRecursionRemovalTransform = "Remove left recursion"
+  let leftFactoringTransform = "Left factoring"
+  let cleanProductiveTransform = "Clean unproductive symbols"
+  let cleanAccessibleTransform = "Clean inaccessible symbols"
+  let unitRemovalTransform = "Unit productions removal"
+  let epsilonRemovalTransform = "Epsilon productions removal"
+  let ll1Transform = "LL1 transformation"
   
   type transformation = { tType : string; grammar : ContextFreeGrammar.model }
   
@@ -6533,8 +6530,8 @@ struct
 						} )
 
   let clean (rep:t) =
-    let prodRewrite = {tType = cleanProductiveTransform(); grammar = productiveGrammarRewrite rep} in
-    let accessRewrite = {tType = cleanAccessibleTransform(); grammar = accessibleGrammarRewrite prodRewrite.grammar#representation} in
+    let prodRewrite = {tType = cleanProductiveTransform; grammar = productiveGrammarRewrite rep} in
+    let accessRewrite = {tType = cleanAccessibleTransform; grammar = accessibleGrammarRewrite prodRewrite.grammar#representation} in
     [prodRewrite; accessRewrite]
 (*    accessibleGrammarRewrite (productiveGrammarRewrite rep)#representation*)
 
@@ -6724,7 +6721,7 @@ struct
     addToMap map (List.map (fun (v,_) -> v) sortedLeftCornerTest);
     let sortedVars = List.map (fun (s,_) -> s) sortedLeftCornerTest in
     let result = removeIndirectLeftRecursion map sortedVars rep in
-      {tType = leftRecursionRemovalTransform(); grammar = result}
+      {tType = leftRecursionRemovalTransform; grammar = result}
       
   (*left factoring*)
   
@@ -6828,7 +6825,7 @@ struct
 	    } ) in
     if isLeftFactoring newGrammar#representation 
     then leftFactoring newGrammar#representation 
-    else {tType = leftFactoringTransform(); grammar = newGrammar}
+    else {tType = leftFactoringTransform; grammar = newGrammar}
 
   let hasEmptyProductions (rep:t) =
     let nullableVars = Set.filter (fun v -> doWordGenerateEmpty [v] rep) rep.variables in
@@ -6910,7 +6907,7 @@ struct
     
   
   let removeEmptyProductions (rep:t) =
-    { tType = epsilonRemovalTransform(); grammar = removeEmptyProductions2 rep }
+    { tType = epsilonRemovalTransform; grammar = removeEmptyProductions2 rep }
   
 
   let isUnitProd body (rep:t) =
@@ -7010,7 +7007,7 @@ struct
 	      rules = Set.make newProds
 	    } )
 	  in
-	    {tType = unitRemovalTransform(); grammar = result}
+	    {tType = unitRemovalTransform; grammar = result}
 
     
     
@@ -7023,13 +7020,13 @@ struct
 
 
   let transformToLL1 (rep:t) =
-    let transform1 = {tType = epsilonRemovalTransform(); grammar = (removeEmptyProductions rep).grammar} in
-    let transform2 = {tType = unitRemovalTransform(); grammar = (removeUnitProductions transform1.grammar#representation).grammar} in
+    let transform1 = {tType = epsilonRemovalTransform; grammar = (removeEmptyProductions rep).grammar} in
+    let transform2 = {tType = unitRemovalTransform; grammar = (removeUnitProductions transform1.grammar#representation).grammar} in
     let cleanResult = clean transform2.grammar#representation in
-    let transform3 = {tType = cleanProductiveTransform(); grammar = (List.nth cleanResult 0).grammar} in
-    let transform4 = {tType = cleanAccessibleTransform(); grammar = (List.nth cleanResult 1).grammar} in
-    let transform5 = {tType = leftRecursionRemovalTransform(); grammar = (removeLeftRecursion transform4.grammar#representation).grammar} in
-    let transform6 = {tType = leftFactoringTransform(); grammar = (leftFactoring transform5.grammar#representation).grammar} in
+    let transform3 = {tType = cleanProductiveTransform; grammar = (List.nth cleanResult 0).grammar} in
+    let transform4 = {tType = cleanAccessibleTransform; grammar = (List.nth cleanResult 1).grammar} in
+    let transform5 = {tType = leftRecursionRemovalTransform; grammar = (removeLeftRecursion transform4.grammar#representation).grammar} in
+    let transform6 = {tType = leftFactoringTransform; grammar = (leftFactoring transform5.grammar#representation).grammar} in
     [transform1; transform2; transform3; transform4; transform5; transform6]
   
 
@@ -9505,13 +9502,14 @@ let ttWordXFail () =
 end	
 (*----- End of Testing -----*)
 	
-
+module LRGrammar =
+struct
 	type t = ContextFreeGrammar.t
 	type tx = ContextFreeGrammar.tx
 	open LR1Grammar
 	
 	class model (arg: (t,tx) Arg.alternatives) =
-		object(self) inherit ContextFreeGrammar.model arg as super
+		object(self) inherit LL1Grammar.model arg as super
 		
 	
 
@@ -9519,7 +9517,7 @@ end
 			method isLR1 : bool =
 				isLR1 (self#representation)
 	end
-
+end
 
 
 open LRTests ;;
@@ -9549,6 +9547,135 @@ struct
 		)
 end
 *)
+(*
+ * ContextFreeGrammarFull.ml
+ *
+ * This file is part of the OCamlFlat library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by João Gonçalves (jg)
+ *)
+
+(*
+ * ChangeLog:
+ *
+????
+ *)
+
+(*
+ * Description: Context-free grammar functionality.
+ *
+ * TODO: More cleanup.
+ *)
+
+open BasicTypes
+
+module type ContextFreeGrammarFullSig =
+sig
+	type t = ContextFreeGrammar.t
+	type tx = ContextFreeGrammar.tx
+	
+	type syntaxTable = LL1Grammar.syntaxTable
+	type acceptTable = LL1Grammar.acceptTable
+	type recognized = LL1Grammar.recognized
+	type acceptStep = LL1Grammar.acceptStep
+	type transformation = LL1Grammar.transformation
+
+	class model :
+		(t,tx) Arg.alternatives ->
+			object
+			(*ContextFreeGrammar Basic*)
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon: JSon.t
+				method representation: t
+				method representationx : tx
+				method validate : unit
+
+				method tracing: unit
+				method isRegular: bool
+				method first: word -> symbol Set.t
+				method follow: symbol -> symbol Set.t
+				method lookahead: CFGSyntax.rule -> symbol Set.t
+				method accept: word -> bool
+				method acceptWithTracing: word -> unit
+				method generate: int -> words
+
+			(* LL1Grammar *)
+				method isSimplified : bool
+				method rdparserOpts : string list
+				method toggleSimplified : unit
+
+				method isLL1: bool
+				method isLeftRecursive: bool
+				method createParsingTable: ((variable * symbol) * word) Set.t
+				method hasParsingTableConflict : bool 
+				method acceptZ: word -> acceptStep list
+				method productiveSymbols: symbol Set.t
+				method accessibleSymbols: symbol Set.t
+				method productiveRewrite: ContextFreeGrammar.model
+				method accessibleRewrite: ContextFreeGrammar.model
+				method clean: transformation list
+				method isFullyProductive: bool
+				method isFullyAccessible: bool
+				method isClean: bool
+				method removeLeftRecursion: transformation
+				method removeDirectLeftRecursion: ContextFreeGrammar.model
+				method leftFactoring: transformation
+				method isLeftFactoring: bool
+				method leftCorner: symbol -> symbol Set.t
+				method hasEmptyProductions: bool
+				method removeEmptyProductions: transformation
+				method hasUnitProductions: bool
+				method removeUnitProductions: transformation
+				method generateRecursiveDescendentParser: string -> string
+				method transformToLL1: transformation list
+
+			(* LRGrammar *)
+				method isLR1 : bool
+
+			(* Exercices support *)
+				method checkProperty : string -> bool
+				method checkExercise: Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+											
+			(* Learn-OCaml support *)
+				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
+				method toDisplayString : string -> string
+				method example : JSon.t
+			end
+end
+
+module ContextFreeGrammarFull : ContextFreeGrammarFullSig =
+struct
+	type t = ContextFreeGrammar.t
+	type tx = ContextFreeGrammar.tx
+	
+	type syntaxTable = LL1Grammar.syntaxTable
+	type acceptTable = LL1Grammar.acceptTable
+	type recognized = LL1Grammar.recognized
+	type acceptStep = LL1Grammar.acceptStep
+	type transformation = LL1Grammar.transformation
+
+	class model (arg: (t,tx) Arg.alternatives) =
+		object(self) inherit LRGrammar.model arg as super
+
+     end
+
+
+end
 (*
  * FiniteEnumeration.ml
  *
