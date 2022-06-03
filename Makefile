@@ -11,7 +11,9 @@ OCAMLFLAT_LIB_DIR = $(OCAMLFLAT_BASE)/lib
 OCAMLFLAT_LIB = OCamlFlat
 OFLATFILES = 	Lang.ml JS.ml Graphics.ml Listeners.ml Cytoscape.ml \
         FiniteAutomatonGraphics.ml RegularExpressionGraphics.ml \
-        ContextFreeGrammarGraphics.ml	StateVariables.ml HtmlPageClient.ml \
+        ContextFreeGrammarBasicGraphics.ml ContextFreeGrammarLL1Graphics.ml	\
+		ContextFreeGrammarLRGraphics.ml ContextFreeGrammarGraphics.ml	\
+		StateVariables.ml HtmlPageClient.ml \
         Controller.ml Calling.ml Start.ml
 
 OS = $(shell uname -s)
@@ -44,23 +46,27 @@ runl: $(APPDIR)/$(OUTFILE).js
 
 .PHONY: edit
 edit:
-	geany OFLAT.geany src/* &
+	geany OFLAT.geany src/*.ml &
 
 .PHONY: git0
 git0:
+	git fetch
 	git status
 
 .PHONY: git1
 git1:
+	git fetch
 	git diff
 
 .PHONY: git2
 git2:
-	git add src/* OFLAT/* Makefile OFLAT.geany
+	git fetch
+	git add src/*.ml OFLAT/* Makefile OFLAT.geany
 	git status
 
 .PHONY: git3
 git3:
+	git fetch
 	git commit
 	git status
 
