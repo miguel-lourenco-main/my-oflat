@@ -61,7 +61,7 @@ git1:
 .PHONY: git2
 git2:
 	git fetch
-	git add src/*.ml OFLAT/* Makefile OFLAT.geany
+	git add src/*.ml OFLAT/* Makefile
 	git status
 
 .PHONY: git3
