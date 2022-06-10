@@ -125,7 +125,7 @@ let i18nAbout () =
   i18n ["About"; "Sobre"; "À propos"]
 
 let i18nFeedback () = 
-  i18n ["Feedback"; "Feedback"; "Feedback"]
+  i18n ["Feedback"; "Comentários"; "Commentaires"]
 
 (** ---------------- Barra de topo ----------------- **)
 
@@ -576,13 +576,10 @@ let i18nAlertRETooBig () =
 
 (** ---------------- Feedback ----------------- **)
 
-let i18nFeedbackTitle () = 
-  i18n ["Feedback"; "Feedback"; "Feedback"]
-
 let i18nFeedbackText () = 
-  i18n ["In order to create an increasingly better page, we appreciate any kind of feedback."; 
-  "De forma a criarmos uma página cada vez melhor agradecemos qualquer tipo de feedback.";
-  "Afin d'améliorer constamment la page, nous apprécions tout commentaire constructif."]
+  i18n ["In order to create an increasingly better application, we appreciate any kind of feedback."; 
+  "De forma a criarmos uma aplicacão cada vez melhor, agradecemos qualquer tipo de comentários.";
+  "Afin d'améliorer constamment la application, nous apprécierons grandement vos commentaires."]
 
 let i18nFeedbackText2 () = 
   i18n ["If you have any questions or want to give an opinion, please send an email to "; 
@@ -590,7 +587,7 @@ let i18nFeedbackText2 () =
   "Si vous avez des questions ou souhaitez donner votre opinion, veuillez nous envoyer un e-mail à "]
 
 let i18nFeedbackThankYou () = 
-  i18n ["Thank You!"; "Obrigada!"; "Merci!"]
+  i18n ["Thank You!"; "Obrigado!"; "Merci!"]
 
 (** ---------------- Sobre ----------------- **)
 
@@ -621,9 +618,9 @@ let i18nAboutText3 () =
   i18n [" and co-financed by "; " e co-financiado pela "; " et cofinancé par "]
 
 let i18nAboutText4 () = 
-  i18n ["It is being developed in OCaml through the Ocsigen framework, the source code being available in "; 
-  "Está a ser desenvolvido em OCaml através do framework Ocsigen, o código fonte está disponível no ";
-  "Développé en OCaml en utilisant le framework Ocsigen, le code source étant disponible à "]  
+  i18n ["It is being developed in OCaml with the help of the libraries js_of_ocaml em Cytoscape.js, the source code being available on "; 
+  "Está a ser desenvolvido em OCaml com a ajuda das bibliotecas js_of_ocaml e Cytoscape.js, estando o código fonte disponível no ";
+  "Il est développé en OCaml à l'aide des bibliothèques js_of_ocaml et Cytoscape.js, le code source étant disponible à "]
 
 let i18nAboutText5 () =  
   i18n ["At this moment it is possible to work with finite automata, regular expressions and perform exercises."; 
@@ -808,7 +805,7 @@ let i18nTooltipAbout () =
 
 let i18nTooltipFeedback () = 
   i18n ["Information page if you want to give feedback"; 
-  "Página sobre como dar feedback";
+  "Página sobre como dar comentários";
   "Page d'informations si vous souhaitez donner votre avis"]
 
 let i18nTooltipLang () = 

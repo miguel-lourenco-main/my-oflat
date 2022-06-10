@@ -1,71 +1,115 @@
 APP = OFLAT
-VERSION = 1.3
+VERSION = 2.1
 COMP = ocamlc
-SRCDIR = src
-APPDIR = $(APP)
-OUTFILE = $(APP)
+SRC_DIR = src
+OBJ_DIR = obj
+APP_DIR = $(APP)
 FLAGS = -w -8
 PACKAGES = js_of_ocaml,js_of_ocaml-ppx,js_of_ocaml-lwt,js_of_ocaml-tyxml
-OCAMLFLAT_BASE = ../OCamlFlat
-OCAMLFLAT_LIB_DIR = $(OCAMLFLAT_BASE)/lib
-OCAMLFLAT_LIB = OCamlFlat
-OFLATFILES = 	Lang.ml JS.ml Graphics.ml Listeners.ml Cytoscape.ml \
-        FiniteAutomatonGraphics.ml RegularExpressionGraphics.ml \
-        ContextFreeGrammarBasicGraphics.ml ContextFreeGrammarLL1Graphics.ml	\
-		ContextFreeGrammarLRGraphics.ml ContextFreeGrammarGraphics.ml	\
-		StateVariables.ml HtmlPageClient.ml \
-        Controller.ml Calling.ml Start.ml
+OCAMLFLAT = OCamlFlat
+OCAMLFLAT_BASE = ../$(OCAMLFLAT)
+OCAMLFLAT_LIB = $(OCAMLFLAT_BASE)/lib/$(OCAMLFLAT).ml
+NAMES = OCamlFlat Lang JS Graphics Listeners Cytoscape					\
+		FiniteAutomatonGraphics RegularExpressionGraphics				\
+		ContextFreeGrammarBasicGraphics ContextFreeGrammarLL1Graphics	\
+		ContextFreeGrammarLRGraphics ContextFreeGrammarGraphics			\
+		StateVariables HtmlPageClient Controller Calling Start
+
+define OBJS
+	$(addprefix $(OBJ_DIR)/, $(addsuffix .cmo, $(foreach file, $(NAMES), $(file))))
+endef
+
+define SRCS
+	$(addprefix $(SRC_DIR)/, $(addsuffix .ml, $(foreach file, $(NAMES), $(file))))
+endef
 
 OS = $(shell uname -s)
 ifeq ($(OS),Linux)
-	OPEN = "xdg-open"
+	OPEN_BROWSER = "x-www-browser"
 else
-	OPEN = "open"
+	OPEN_BROWSER = "open"
 endif
 
-$(APPDIR)/$(OUTFILE).js: $(SRCDIR)/$(OCAMLFLAT_LIB).cmo $(addprefix src/, $(OFLATFILES))
-	cd $(SRCDIR) &&															\
-	ocamlfind $(COMP) $(FLAGS) -I $(SRCDIR) -package $(PACKAGES) -linkpkg	\
-			-o $(OUTFILE).byte $(OCAMLFLAT_LIB).cmo $(OFLATFILES)
-	js_of_ocaml $(APPDIR)/GraphLibrary.js $(SRCDIR)/$(OUTFILE).byte -o $(APPDIR)/$(OUTFILE).js
+$(APP_DIR)/$(APP).js: $(OBJ_DIR)/$(APP).byte
+	@echo "BUILDING" $@
+	@js_of_ocaml $(APP_DIR)/GraphLibrary.js $< -o $@
 
-$(SRCDIR)/$(OCAMLFLAT_LIB).cmo: $(SRCDIR)/$(OCAMLFLAT_LIB).ml
-	$(COMP) $(FLAGS) -c $(SRCDIR)/$(OCAMLFLAT_LIB).ml
+$(OBJ_DIR)/$(APP).byte: $(OBJS)
+	@echo "LINKING" $@
+	@ocamlfind $(COMP) $(FLAGS) -package $(PACKAGES) -linkpkg -o $@ $(OBJS)
 
-$(SRCDIR)/$(OCAMLFLAT_LIB).ml : $(OCAMLFLAT_BASE)
-	cd $(OCAMLFLAT_BASE) ; $(MAKE)
-	cp $(OCAMLFLAT_LIB_DIR)/$(OCAMLFLAT_LIB).ml $(SRCDIR)
+$(OBJS): $(SRCS)
+	@echo "COMPILING" $(SRC_DIR)/\*.ml
+	@ocamlfind $(COMP) $(FLAGS) -I $(SRC_DIR) -package $(PACKAGES) -c $(SRCS) || rm -f $(SRC_DIR)/*.cm[io]
+	@mv $(SRC_DIR)/*.cm[io] $(OBJ_DIR)
+
+#$(OBJ_DIR)/%.cmo $(OBJ_DIR)/%.cmi: src/%.ml
+#	@echo "COMPILING" $<
+#	@ocamlfind $(COMP) $(FLAGS) -I $(OBJ_DIR) -package $(PACKAGES) -c $<
+#	@mv $(SRC_DIR)/*.cm[io] $(OBJ_DIR)
+
+$(SRC_DIR)/$(OCAMLFLAT).ml:
+	@echo "BUILDLING" $@
+	@cd $(OCAMLFLAT_BASE) && $(MAKE)
+	@echo "INSTALLING" $@
+	@cp $(OCAMLFLAT_LIB) $@
+
+$(OBJS): | $(OBJ_DIR)
+
+$(OBJ_DIR):
+	@mkdir -p $(OBJ_DIR)
 
 .PHONY: run
-run: $(APPDIR)/$(OUTFILE).js
-	cd $(APPDIR) && $(OPEN) index.html &
+run: $(APP_DIR)/$(APP).js
+	@$(OPEN_BROWSER) $(APP_DIR)/index.html > /dev/null 
+	@echo "OPENED $(APP) in the browser"
 
 .PHONY: runl
-runl: $(APPDIR)/$(OUTFILE).js
-	cd $(APPDIR) && $(OPEN) "file://"`pwd`"/index.html?logging2"
+runl: $(APP_DIR)/$(APP).js
+	@$(OPEN_BROWSER) "file://""`pwd`""/$(APP_DIR)/index.html?logging2" > /dev/null &
+	@echo "OPENED $(APP) in the browser (using active logging)"
 
 .PHONY: edit
 edit:
-	geany OFLAT.geany src/*.ml &
+	@cd $(SRC_DIR) ; geany ../$(APP).geany &
+
+.PHONY: editreset
+editreset:
+	cp $(OCAMLFLAT_BASE)/geany.template $(APP).geany
+	sed -i -e "s/PROJECT_NAME/$(APP)/" $(APP).geany
+	@echo PLEASE, activate the plugins "File Browser" and "Split Window"; sleep 3
+	$(MAKE) edit
+
+.PHONY: clean
+clean:
+	rm -rf $(APP_DIR)/$(APP).js obj
+
+.PHONY: cleanfull
+cleanfull: clean
+	rm -f $(SRC_DIR)/$(OCAMLFLAT).ml
+
+.PHONY: update
+update: $(APP_DIR)/$(APP).js
+	cp -a $(APP)/* ~/www/leafs/$(APP)
 
 .PHONY: git0
-git0:
+git0: clean
 	git fetch
 	git status
 
 .PHONY: git1
-git1:
+git1: clean
 	git fetch
 	git diff
 
 .PHONY: git2
-git2:
+git2: clean
 	git fetch
-	git add src/*.ml OFLAT/* Makefile
+	git add src/*.ml $(APP)/* Makefile
 	git status
 
 .PHONY: git3
-git3:
+git3: clean
 	git fetch
 	git commit
 	git status
@@ -78,15 +122,3 @@ git4:
 gitp:
 	git pull
 
-.PHONY: update
-update:
-	cp -a $(APP)/* ~/www/z-MISC/factor/OFLAT
-
-.PHONY: clean
-clean:
-	cd $(SRCDIR); rm -f *.cmi *.cmo *.byte
-	rm -f $(APPDIR)/$(OUTFILE).js
-
-.PHONY: cleanfull
-cleanfull: clean
-	rm -f $(SRCDIR)/$(OCAMLFLAT_LIB).ml

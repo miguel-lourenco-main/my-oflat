@@ -996,9 +996,12 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         Dom.appendChild aboutTex text2;
       let text3 = a "https://release.di.ubi.pt/factor/index.html" (Lang.i18nFactor ()) in
         Dom.appendChild aboutTex text3;
-      let text = (Lang.i18nAboutText16 ()) ^ (Lang.i18nAboutText17 ()) ^ (Lang.i18nAboutText3 ()) in
-      let text4 = span "aboutText3" text in
-        Dom.appendChild aboutTex text4;
+      let text = span "aaa" (Lang.i18nAboutText16 ()) in
+        Dom.appendChild aboutTex text;
+      let text = a "https://release.di.ubi.pt/leafs/index.html" (Lang.i18nAboutText17 ()) in
+        Dom.appendChild aboutTex text;
+      let text = span "bbb" (Lang.i18nAboutText3 ()) in
+        Dom.appendChild aboutTex text;
       let text5 = a1 "tezos" "https://tezos.com/" (Lang.i18nFooter ()) in 
         Dom.appendChild aboutTex text5;
       let text6 = span "aboutText16" (Lang.i18nAboutText16 ()) in
@@ -1049,23 +1052,24 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let cy = Dom_html.getElementById "buttonBox" in
         cy##.innerHTML := Js.string "";
           Dom.appendChild cy (closeButton());
-      putInnerHtml "mainTitle" (Lang.i18nFeedbackTitle ());
-      let test1 = div (Lang.i18nFeedbackTitle ()) in
+      putInnerHtml "mainTitle" (Lang.i18nFeedback ());
+      let test1 = div ("FeedbackDiv") in
         Dom.appendChild cy test1;
-      let text = Dom_html.getElementById "Feedback" in
+      let text = Dom_html.getElementById "FeedbackDiv" in
         let text1 = p "feedbackText" (Lang.i18nFeedbackText ()) in
           Dom.appendChild text text1;
         let spanBox = p "feedbackText1" "" in
           Dom.appendChild text spanBox;
-        let spanBox1 = Dom_html.getElementById "feedbackText1" in
+       let spanBox1 = Dom_html.getElementById "feedbackText1" in
         let span1 = span "feedbackText2" (Lang.i18nFeedbackText2 ()) in
           Dom.appendChild spanBox1 span1;
-        let link = a "mailto:rp.macedo@campus.fct.unl.pt" "Rita Macedo" in
+        let link = a "mailto:amd@fct.unl.pt" "Artur Miguel Dias" in
           Dom.appendChild spanBox1 link;
         let span2 = span "feedbackText3" "." in
           Dom.appendChild spanBox1 span2;
         let text3 = p "feedbackThankYou" (Lang.i18nFeedbackThankYou ()) in
           Dom.appendChild text text3
+      
     
   let changeLang () =
     Graphics.changeLang !Lang.lang;
@@ -1159,7 +1163,7 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       );
 
       if (StateVariables.getCy1Type() = StateVariables.getFeedbackType()) then
-      (putInnerHtml "mainTitle" (Lang.i18nFeedbackTitle ());
+      (putInnerHtml "mainTitle" "------------";
        putInnerHtml "feedbackText" (Lang.i18nFeedbackText ());
        putInnerHtml "feedbackText2" (Lang.i18nFeedbackText2 ());
        putInnerHtml "feedbackThankYou" (Lang.i18nFeedbackThankYou ());
@@ -1171,7 +1175,8 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         putInnerHtml "aboutSubtitle2" (Lang.i18nAboutSubtitle2 ());
         putInnerHtml "aboutText1" (Lang.i18nAboutText1 ());
         putInnerHtml "aboutText2" (Lang.i18nAboutText2 ());
-        putInnerHtml "aboutText3" ((Lang.i18nAboutText16 ()) ^ (Lang.i18nAboutText17 ()) ^ (Lang.i18nAboutText3 ()));
+        putInnerHtml "aaa" (Lang.i18nAboutText16 ());
+        putInnerHtml "bbb" (Lang.i18nAboutText3 ());
         putInnerHtml "aboutText4" (Lang.i18nAboutText4 ());
         putInnerHtml "aboutText5" (Lang.i18nAboutText5 ());
         putInnerHtml "aboutText6" (Lang.i18nAboutText6 ());
