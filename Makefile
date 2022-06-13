@@ -4,7 +4,7 @@ COMP = ocamlc
 SRC_DIR = src
 OBJ_DIR = obj
 APP_DIR = $(APP)
-FLAGS = -w -8
+FLAGS = -w -8 -g
 PACKAGES = js_of_ocaml,js_of_ocaml-ppx,js_of_ocaml-lwt,js_of_ocaml-tyxml
 OCAMLFLAT = OCamlFlat
 OCAMLFLAT_BASE = ../$(OCAMLFLAT)
@@ -32,7 +32,7 @@ endif
 
 $(APP_DIR)/$(APP).js: $(OBJ_DIR)/$(APP).byte
 	@echo "BUILDING" $@
-	@js_of_ocaml $(APP_DIR)/GraphLibrary.js $< -o $@
+	@js_of_ocaml --pretty --no-inline --debug-info --source-map $(APP_DIR)/GraphLibrary.js $< -o $@
 
 $(OBJ_DIR)/$(APP).byte: $(OBJS)
 	@echo "LINKING" $@
@@ -82,7 +82,7 @@ editreset:
 
 .PHONY: clean
 clean:
-	rm -rf $(APP_DIR)/$(APP).js obj
+	rm -rf $(APP_DIR)/$(APP).* obj
 
 .PHONY: cleanfull
 cleanfull: clean
