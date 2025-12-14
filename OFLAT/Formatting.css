@@ -15,11 +15,132 @@
  *  Written by Rita Macedo
  */
  
- body {
-    font-family: helvetica neue, helvetica, liberation sans, arial, sans-serif;
-    font-size: 14px;
-    height: 100%
+/* ------------------------------------------------------------
+   OFLAT (UI redesign)
+   - Keep legacy rules below, override with modern tokens/layout.
+   ------------------------------------------------------------ */
+
+/* Design tokens */
+:root {
+  color-scheme: light dark;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.14);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --sidebar-w: clamp(240px, 18vw, 320px);
+
+  /* Light theme defaults */
+  --bg: #f7f8fb;
+  --surface: #ffffff;
+  --surface-2: #f2f4f8;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: rgba(15, 23, 42, 0.12);
+  --primary: #1e3a8a;
+  --primary-2: #0b2a8f;
+  --on-primary: #ffffff;
+  --accent: #0ea5e9;
+  --danger: #dc2626;
+  --success: #16a34a;
+
+  --focus: rgba(14, 165, 233, 0.35);
+
+  --btn-bg: #e7eaf0;
+  --btn-bg-hover: #dbe0ea;
+  --btn-bg-active: #cfd6e4;
+  --btn-text: #111827;
+
+  --nav-bg: #0b102a;
+  --nav-text: #e5e7eb;
+  --nav-muted: rgba(229, 231, 235, 0.7);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1220;
+    --surface: #0f172a;
+    --surface-2: #111c33;
+    --text: #e5e7eb;
+    --muted: #aab2c0;
+    --border: rgba(229, 231, 235, 0.14);
+    --primary: #93c5fd;
+    --primary-2: #60a5fa;
+    --on-primary: #071227;
+
+    --btn-bg: rgba(148, 163, 184, 0.14);
+    --btn-bg-hover: rgba(148, 163, 184, 0.22);
+    --btn-bg-active: rgba(148, 163, 184, 0.30);
+    --btn-text: #e5e7eb;
+
+    --nav-bg: #060b1a;
+    --nav-text: #e5e7eb;
+    --nav-muted: rgba(229, 231, 235, 0.72);
   }
+}
+
+/* Explicit override (set by OCaml theme toggle) */
+html[data-theme="light"] {
+  --bg: #f7f8fb;
+  --surface: #ffffff;
+  --surface-2: #f2f4f8;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: rgba(15, 23, 42, 0.12);
+  --primary: #1e3a8a;
+  --primary-2: #0b2a8f;
+  --on-primary: #ffffff;
+  --btn-bg: #e7eaf0;
+  --btn-bg-hover: #dbe0ea;
+  --btn-bg-active: #cfd6e4;
+  --btn-text: #111827;
+  --nav-bg: #0b102a;
+  --nav-text: #e5e7eb;
+  --nav-muted: rgba(229, 231, 235, 0.7);
+}
+
+html[data-theme="dark"] {
+  --bg: #0b1220;
+  --surface: #0f172a;
+  --surface-2: #111c33;
+  --text: #e5e7eb;
+  --muted: #aab2c0;
+  --border: rgba(229, 231, 235, 0.14);
+  --primary: #93c5fd;
+  --primary-2: #60a5fa;
+  --on-primary: #071227;
+  --btn-bg: rgba(148, 163, 184, 0.14);
+  --btn-bg-hover: rgba(148, 163, 184, 0.22);
+  --btn-bg-active: rgba(148, 163, 184, 0.30);
+  --btn-text: #e5e7eb;
+  --nav-bg: #060b1a;
+  --nav-text: #e5e7eb;
+  --nav-muted: rgba(229, 231, 235, 0.72);
+}
+
+/* Global base */
+* { box-sizing: border-box; }
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
 
 .cxtmenu {
   font-size: 12px;
@@ -202,6 +323,372 @@
 
 * {
   font-family: sans-serif;
+}
+
+/* ---------------------------------
+   Modern layout + component overrides
+   --------------------------------- */
+
+/* App shell: sidebar + main */
+body {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+}
+
+.sidenav {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: auto; /* override legacy width */
+  background-color: var(--nav-bg);
+  color: var(--nav-text);
+  overflow: auto;
+  padding: var(--space-4) var(--space-3);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.main {
+  margin-left: 0; /* override legacy margin-left */
+  width: auto;
+  height: 100vh;
+  padding: var(--space-4);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-3);
+}
+
+#mainBar {
+  height: auto;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+#mainTitle {
+  color: var(--text);
+  font-size: clamp(20px, 2.4vw, 36px);
+  line-height: 1.1;
+  margin: 0;
+}
+
+/* Content area (Box1/Box2) */
+.test {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+#Box1,
+#Box2 {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Split-view animation driven by OCaml class toggles */
+body.layout-one #Box1 {
+  flex: 1 1 auto;
+}
+body.layout-one #Box2 {
+  flex: 0 0 0%;
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(10px);
+  pointer-events: none;
+  border-width: 0;
+}
+
+body.layout-two #Box1,
+body.layout-two #Box2 {
+  flex: 1 1 0;
+  max-width: none;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+#Box1,
+#Box2 {
+  transition:
+    max-width 220ms ease,
+    opacity 180ms ease,
+    transform 220ms ease,
+    border-width 180ms ease;
+}
+
+/* Ensure cy containers size correctly inside panels */
+#buttonBox,
+#buttonBox1 {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+#regExp,
+#textBox,
+#infoBox,
+#infoBox2 {
+  padding: var(--space-3);
+}
+
+#cy,
+#cy2 {
+  height: 60vh; /* fallback */
+  min-height: 280px;
+  width: 100%;
+}
+
+/* Sidebar typography */
+#title {
+  color: var(--nav-text);
+  text-align: center;
+  margin: 0;
+  letter-spacing: 0.2px;
+}
+
+#version {
+  color: var(--nav-muted);
+  text-align: center;
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin: var(--space-3) 0;
+}
+
+/* Buttons + selects */
+button,
+.selectBoxes,
+select {
+  font: inherit;
+}
+
+/* Sidebar blocks alignment */
+.sidenav .tooltip,
+.sidenav .tooltip4 {
+  margin: 0;
+}
+
+.sidenav .tooltiptext,
+.sidenav .tooltiptext4 {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+button,
+.selectBoxes {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  box-shadow: none;
+  opacity: 1;
+  margin: var(--space-2) 0;
+  transition: transform 120ms ease, background 120ms ease, border-color 120ms ease, filter 120ms ease;
+}
+
+/* OCaml-generated helper classes */
+.ui-btn {
+  width: 100%;
+}
+
+button:hover,
+.selectBoxes:hover {
+  background: var(--btn-bg-hover);
+}
+
+button:active,
+.selectBoxes:active {
+  background: var(--btn-bg-active);
+  transform: translateY(1px);
+}
+
+button[disabled],
+.selectBoxes[disabled] {
+  opacity: 0.55;
+  filter: grayscale(0.2);
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+.selectBoxes:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Inline row buttons inside toolbars */
+#backwards, #start, #forward,
+#clean, #deterministic, #minimize, #productive, #accessible, #useful,
+#cleanCFG, #rLeftRecursion, #leftFactorization, #rEpsilon, #rUnit, #transformLL1, #setTables,
+#acceptCFG, #rdparserCFG, #toggle, #clearAuto, #changeDirection {
+  width: auto;
+  flex: 1 1 0;
+  margin: 0;
+}
+
+#min, #prod, #clear, #row1, #row2, #row3, #row4, #close {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0;
+  height: auto;
+}
+
+/* Tooltips: smoother */
+.tooltip .tooltiptext,
+.tooltip1 .tooltiptext1,
+.tooltip2 .tooltiptext2,
+.tooltip3 .tooltiptext3,
+.tooltip4 .tooltiptext4 {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 120ms ease, transform 120ms ease;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.tooltip:hover .tooltiptext,
+.tooltip1:hover .tooltiptext1,
+.tooltip2:hover .tooltiptext2,
+.tooltip3:hover .tooltiptext3,
+.tooltip4:hover .tooltiptext4 {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Modal: fade + scale */
+.modal {
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
+.modal-window {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  margin: 10vh auto;
+  max-width: 920px;
+  width: min(920px, calc(100% - 32px));
+  transform: scale(0.98);
+  opacity: 0;
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+
+.modal[style*="display: block"] .modal-window {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* Tables readability (CFG) */
+table {
+  border-collapse: collapse;
+}
+
+table#cfgParsingTable,
+table#cfgFirstFollowTable,
+table#cfgGuideTable {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+table#cfgParsingTable td,
+table#cfgParsingTable th,
+table#cfgFirstFollowTable td,
+table#cfgFirstFollowTable th,
+table#cfgGuideTable td,
+table#cfgGuideTable th {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+}
+
+table#cfgParsingTable tr:nth-child(1),
+table#cfgFirstFollowTable tr:nth-child(1),
+table#cfgGuideTable tr:nth-child(1) {
+  background: var(--surface-2);
+}
+
+/* Status colors using theme tokens */
+#error,
+.error,
+#wrong {
+  color: var(--danger);
+}
+
+#right,
+.right,
+#correct {
+  color: var(--success);
+}
+
+/* Textareas */
+textarea,
+#textarea,
+#modelStringContainer {
+  font-family: var(--font-mono);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+}
+
+/* Footer: keep visible, but match theme */
+.footer {
+  position: static; /* override legacy fixed footer */
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.footer a {
+  color: var(--primary);
+}
+
+/* Responsive: collapse sidebar on small screens */
+@media (max-width: 980px) {
+  body {
+    grid-template-columns: 1fr;
+  }
+
+  .sidenav {
+    position: relative;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .main {
+    height: auto;
+    min-height: calc(100vh - 1px);
+  }
+
+  .test {
+    flex-direction: column;
+  }
+
+  body.layout-two #Box2 {
+    max-width: none;
+  }
 }
 div.button {
   width: 400px;
@@ -1302,4 +1789,208 @@ div#editModelOther {
     display: block;
     margin: 0 auto;
   }
+
+/* ------------------------------------------------------------
+   FINAL OVERRIDES (must be last)
+   Ensure modern layout wins over legacy fixed sidebar rules.
+   ------------------------------------------------------------ */
+
+body {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+}
+
+.sidenav {
+  position: sticky;
+  top: 0;
+  left: auto;
+  width: auto;
+  height: 100vh;
+  overflow: auto;
+  overflow-x: hidden;
+  background-color: var(--nav-bg);
+}
+
+.main {
+  margin-left: 0;
+  width: auto;
+  padding: var(--space-4);
+}
+
+.footer {
+  position: static;
+  left: auto;
+  bottom: auto;
+}
+
+/* Sidebar controls (override legacy .selectBoxes/button rules) */
+.sidenav button,
+.sidenav select.selectBoxes {
+  width: 100%;
+  margin: var(--space-2) 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--nav-text);
+}
+
+.sidenav button:hover,
+.sidenav select.selectBoxes:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sidenav button:focus-visible,
+.sidenav select.selectBoxes:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sidenav select.selectBoxes {
+  padding-right: 28px;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, rgba(255,255,255,0.85) 50%),
+    linear-gradient(135deg, rgba(255,255,255,0.85) 50%, transparent 50%),
+    linear-gradient(to right, transparent, transparent);
+  background-position:
+    calc(100% - 18px) calc(50% - 2px),
+    calc(100% - 12px) calc(50% - 2px),
+    100% 0;
+  background-size: 6px 6px, 6px 6px, 2.5em 2.5em;
+  background-repeat: no-repeat;
+}
+
+/* Standardize sidebar control font sizes */
+.sidenav button,
+.sidenav select.selectBoxes {
+  font-size: 12px !important;
+  line-height: 1.2;
+}
+
+.sidenav #title {
+  font-size: 20px;
+}
+
+/* Action toolbars: compact buttons with wrap */
+#buttonBox #min,
+#buttonBox #prod,
+#buttonBox #clear,
+#buttonBox #row1,
+#buttonBox #row2,
+#buttonBox #row3,
+#buttonBox #row4,
+#buttonBox1 #treeButtons {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: var(--space-2) !important;
+  padding: 0 !important;
+  padding-left: 0 !important; /* override legacy padding-left */
+  height: auto !important;    /* override legacy fixed heights */
+  width: 100% !important;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+#buttonBox #min > button,
+#buttonBox #prod > button,
+#buttonBox #clear > button,
+#buttonBox #row1 > button,
+#buttonBox #row2 > button,
+#buttonBox #row3 > button,
+#buttonBox #row4 > button,
+#buttonBox1 #treeButtons > button {
+  width: auto !important;
+  flex: 0 0 auto !important; /* override legacy flex:1 rules on ids */
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 !important;
+  white-space: nowrap;
+  padding: 8px 14px; /* more horizontal padding */
+}
+
+/* The top toolbar row includes the tiny “X” + other actions.
+   Grid makes “X” huge; use flex here. */
+#buttonBox #close {
+  display: flex !important;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 0 !important;
+  height: auto !important;
+  width: 100% !important;
+  flex-wrap: wrap;
+}
+
+#buttonBox #close > button {
+  margin: 0 !important;
+}
+
+/* Keep toolbar buttons compact by default */
+#buttonBox #close > button {
+  width: auto !important;
+  padding: 8px 14px;
+}
+
+/* Allow the “specification” button to grow if there’s space */
+#buttonBox #close > button#formatting {
+  flex: 1 1 auto;
+}
+
+/* Small close buttons should stay compact */
+#closeLeft,
+#closeRight,
+#modalClose {
+  flex: 0 0 auto;
+  width: 36px !important;
+  min-width: 36px;
+  padding: 8px 0;
+}
+
+/* Force sidebar select text to be readable on dark backgrounds
+   (overrides legacy id rules that set color: black). */
+.sidenav #selectNewModel,
+.sidenav #selectConversion,
+.sidenav #selectLang,
+.sidenav #selectedL,
+.sidenav #selectPT,
+.sidenav #selectEN,
+.sidenav #selectFR,
+.sidenav #selectTheme {
+  color: var(--nav-text) !important;
+}
+
+/* Toolbar buttons must not be constrained by legacy width:% rules */
+#buttonBox button.ui-btn,
+#buttonBox1 button.ui-btn {
+  width: auto !important;
+}
+
+/* No flex-wrap rules: toolbars use grid now. */
+
+/* Tooltips in the top toolbar should open upward (not over the graph) */
+#buttonBox .tooltip3 .tooltiptext3,
+#buttonBox .tooltip2 .tooltiptext2 {
+  /* Toolbars sit at top of an overflow:auto panel, so upward tooltips get clipped.
+     Open downward and float above content instead. */
+  top: calc(100% + 10px) !important;
+  bottom: auto !important;
+  left: 50%;
+  transform: translate(-50%, 0);
+  margin-left: 0 !important;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 48px));
+  padding: 8px 10px;
+  white-space: normal;
+  background-color: var(--surface);
+  color: var(--text);
+  z-index: 9999;
+}
+
+#buttonBox .tooltip3 .tooltiptext3::after,
+#buttonBox .tooltip2 .tooltiptext2::after {
+  bottom: 100% !important;
+  top: auto !important;
+  border-color: transparent transparent var(--surface) transparent !important;
+}
 

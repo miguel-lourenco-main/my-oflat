@@ -129,11 +129,46 @@ let text_type = Js.string "textarea"
 let input_type = Js.string "file"
 let doc = Dom_html.document
 
+  let storage_key_theme = "oflat_theme"
+
+  let get_local_storage_item (key: string) : string option =
+    Js.Optdef.case Dom_html.window##.localStorage
+      (fun () -> None)
+      (fun st ->
+         Js.Opt.case (st##getItem (Js.string key))
+           (fun () -> None)
+           (fun v -> Some (Js.to_string v)))
+
+  let set_local_storage_item (key: string) (value: string) : unit =
+    Js.Optdef.iter Dom_html.window##.localStorage (fun st ->
+      st##setItem (Js.string key) (Js.string value))
+
+  let apply_theme (theme: string) : unit =
+    let root = Dom_html.document##.documentElement in
+      if theme = "light" || theme = "dark" then
+        ignore (root##setAttribute (Js.string "data-theme") (Js.string theme))
+      else (
+        (* auto: remove override so prefers-color-scheme takes effect *)
+        ignore (root##removeAttribute (Js.string "data-theme"))
+      )
+
+  let get_theme () : string =
+    match get_local_storage_item storage_key_theme with
+    | Some ("light" as t) -> t
+    | Some ("dark" as t) -> t
+    | Some ("auto" as t) -> t
+    | _ -> "auto"
+
+  let set_theme (theme: string) : unit =
+    set_local_storage_item storage_key_theme theme;
+    apply_theme theme
+
 
 let button txt idtxt action =
 let b = Dom_html.createButton ~_type:button_type doc in
 b##.id := Js.string idtxt;
 b##.innerHTML := Js.string txt;
+b##.className := Js.string "ui-btn";
 b##.onclick := Dom_html.handler (fun _ -> action (); Js._true);
 b
 
@@ -141,7 +176,7 @@ let button1 txt idtxt classtxt action =
 let b = Dom_html.createButton ~_type:button_type doc in
 b##.id := Js.string idtxt;
 b##.innerHTML := Js.string txt;
-b##.className := Js.string classtxt;
+b##.className := Js.string ("ui-btn " ^ classtxt);
 b##.onclick := Dom_html.handler (fun _ -> action (); Js._true);
 b
 
@@ -165,14 +200,14 @@ d
 let div2 idtxt classtxt txt =
 let d = Dom_html.createDiv doc in
 d##.id := Js.string idtxt;
-d##.className := Js.string classtxt;
+d##.className := Js.string ("ui " ^ classtxt);
 d##.innerHTML := Js.string txt;
 d
 
 let div3 idtxt classtxt =
   let d = Dom_html.createDiv doc in
   d##.id := Js.string idtxt;
-  d##.className := Js.string classtxt;
+  d##.className := Js.string ("ui " ^ classtxt);
   d
 
 let textarea idtxt rows cols value =
@@ -270,6 +305,38 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     element##.innerHTML := (Js.string txt);
     let tool = div2 idtool classTool txt1 in
       Dom.appendChild element tool
+
+  let ensureThemeControl () =
+    (* Create the theme selector once, reuse thereafter. *)
+    match Dom_html.getElementById_opt "themeControlSlot" with
+    | None -> ()
+    | Some slot ->
+      (match Dom_html.getElementById_opt "selectTheme" with
+       | Some _ -> ()
+       | None ->
+         let wrapper = div3 "themeControl" "tooltip4" in
+         let select = Dom_html.createSelect doc in
+           select##.id := Js.string "selectTheme";
+           select##.className := Js.string "selectBoxes";
+           let mk_option (id: string) (value: string) =
+             let o = Dom_html.createOption doc in
+               o##.id := Js.string id;
+               o##.value := Js.string value;
+               Dom.appendChild o (doc##createTextNode (Js.string ""));
+               o
+           in
+           let optAuto = mk_option "selectThemeAuto" "auto" in
+           let optLight = mk_option "selectThemeLight" "light" in
+           let optDark = mk_option "selectThemeDark" "dark" in
+             Dom.appendChild select optAuto;
+             Dom.appendChild select optLight;
+             Dom.appendChild select optDark;
+             select##.onchange := Dom_html.handler (fun _ ->
+               let v = Js.to_string select##.value in
+                 set_theme v;
+                 Js._true);
+             Dom.appendChild wrapper select;
+             Dom.appendChild slot wrapper)
 
   let listOnlyAutomataButtons = ["backwards"; "start"; "forward"; "selectRegex"]
   let listOnlyExpressionButtons = ["selectAutomaton"]
@@ -400,21 +467,21 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       let tool = div2 "tooltipCloseRight" "tooltiptext1" (Lang.i18nTooltipCloseRight ()) in
         Dom.appendChild test1 tool
 
+  let setLayoutClass (layoutClass: string) =
+    let body = Dom_html.document##.body in
+      body##.classList##remove (Js.string "layout-one");
+      body##.classList##remove (Js.string "layout-two");
+      body##.classList##add (Js.string layoutClass)
+
   let oneBox () = 
-    let box1 = Dom_html.getElementById "Box1" in
-      box1##.style##.width:= Js.string "99%";
-    let box2 = Dom_html.getElementById "Box2" in
-      box2##.style##.width:= Js.string "0%";
+    setLayoutClass "layout-one";
     clearBox2 ()
 
   (*Shows 2 boxes side-by-side.*)
   let twoBoxes () =
     clearBox2 ();
     putCy2Buttons();
-    let box1 = Dom_html.getElementById "Box1" in
-      box1##.style##.width:= Js.string "49.5%";
-    let box2 = Dom_html.getElementById "Box2" in
-      box2##.style##.width:= Js.string "49.5%"
+    setLayoutClass "layout-two"
 
   let fitBoxRegex () = 
 	let regExp = Dom_html.getElementById "regExp" in
@@ -1111,6 +1178,11 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     
   let changeLang () =
     Graphics.changeLang !Lang.lang;
+    ensureThemeControl();
+
+    (* Apply theme on startup (and after language reloads) *)
+    set_theme (get_theme ());
+
     putInnerHtml "title" (Lang.i18nTitle ());
     putInnerHtml "version" (Lang.i18nVersion ());
     
@@ -1141,6 +1213,19 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     putInnerHtml "selectPT" (Lang.i18nSelectPT ());
     putInnerHtml "selectEN" (Lang.i18nSelectEN ());
     putInnerHtml "selectFR" (Lang.i18nSelectFR ());
+
+    (* Theme select labels *)
+    (match Dom_html.getElementById_opt "selectThemeAuto" with
+     | None -> ()
+     | Some _ ->
+       putInnerHtml "selectThemeAuto" (Lang.i18nTheme () ^ ": " ^ Lang.i18nThemeAuto ());
+       putInnerHtml "selectThemeLight" (Lang.i18nTheme () ^ ": " ^ Lang.i18nThemeLight ());
+       putInnerHtml "selectThemeDark" (Lang.i18nTheme () ^ ": " ^ Lang.i18nThemeDark ());
+       (* keep UI in sync *)
+       (match Dom_html.getElementById_opt "selectTheme" with
+        | None -> ()
+        | Some sel ->
+          (Js.Unsafe.coerce sel)##.value := Js.string (get_theme ())));
 
     putInnerHtml "about" (Lang.i18nAbout ());
     putInnerHtml "feedback" (Lang.i18nFeedback ());

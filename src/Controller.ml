@@ -46,11 +46,19 @@ open CFGTypes
     let oneBox cy = 
       !changeToControllerCtrlRight();
       HtmlPageClient.oneBox();
-      Cytoscape.fit cy
+      Cytoscape.fit cy;
+      (* CSS transitions may still be running; fit again shortly after. *)
+      ignore (Dom_html.window##setTimeout
+        (Js.wrap_callback (fun () -> Cytoscape.fit cy))
+        (Js.number_of_float 250.0))
       
     let twoBoxes cy =
       HtmlPageClient.twoBoxes();
-      Cytoscape.fit cy
+      Cytoscape.fit cy;
+      (* CSS transitions may still be running; fit again shortly after. *)
+      ignore (Dom_html.window##setTimeout
+        (Js.wrap_callback (fun () -> Cytoscape.fit cy))
+        (Js.number_of_float 250.0))
 
     class virtual controller =
     object(self)

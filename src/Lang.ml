@@ -121,6 +121,19 @@ let i18nSelectEN () =
 let i18nSelectFR () = 
   i18n ["French"; "Francês"; "Français"]
 
+(* Theme (UI) *)
+let i18nTheme () =
+  i18n ["Theme"; "Tema"; "Thème"]
+
+let i18nThemeAuto () =
+  i18n ["Auto"; "Auto"; "Auto"]
+
+let i18nThemeLight () =
+  i18n ["Light"; "Claro"; "Clair"]
+
+let i18nThemeDark () =
+  i18n ["Dark"; "Escuro"; "Sombre"]
+
 let i18nAbout () = 
   i18n ["About"; "Sobre"; "À propos"]
 

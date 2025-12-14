@@ -781,14 +781,14 @@ let addNode cy node ?(x = Random.int 1399) ?(y = Random.int 299) isStart isFinal
     if ((Js.float_of_number verify##.length) < 1.) then
       if (isFinal = true) then
         if (isStart = true) then
-          (add_node ~pos:(100, 200) cy node "" "SUCCESS" node;
+          (add_node ~pos:(60, 140) cy node "" "SUCCESS" node;
           (elementId cy node)##lock;
           addEdge cy ("transparent", symb " ", node) )
         else
           add_node cy ~pos:(x, y) node "" "SUCCESS" node
       else 
         if (isStart = true) then
-          (add_node cy ~pos:(100, 200) node "" "NOT" node;
+          (add_node cy ~pos:(60, 140) node "" "NOT" node;
           (elementId cy node)##lock;
           addEdge cy ("transparent", symb " ", node) )
         else 
@@ -834,7 +834,57 @@ let destroyGraph cy =
 let fit cy = 
   match cy with
   | None -> ()
-  | Some c -> c##resize; c##fit
+  | Some c ->
+      c##resize;
+      (try
+         let node_count =
+           try
+             let nodes = Js.Unsafe.fun_call (Js.Unsafe.get c "nodes") [||] in
+             int_of_float (Js.float_of_number (Js.Unsafe.get nodes "length"))
+           with _ -> 0
+         in
+         if node_count <= 2 then (
+           (* Don’t call fit() here: it centers + can over-zoom small graphs. *)
+           let zc = 1.05 in
+           ignore (Js.Unsafe.fun_call (Js.Unsafe.get c "zoom")
+             [| Js.Unsafe.inject (Js.number_of_float zc) |]);
+
+           (* Hard-set a pleasant “start” viewport for empty graphs. *)
+           let pan_obj = Js.Unsafe.obj [|
+             ("x", Js.Unsafe.inject (Js.number_of_float 90.0));
+             ("y", Js.Unsafe.inject (Js.number_of_float 160.0))
+           |] in
+           ignore (Js.Unsafe.fun_call (Js.Unsafe.get c "pan") [| Js.Unsafe.inject pan_obj |])
+         ) else (
+           (* Normal graphs: fit, then cap insane zoom-in *)
+           ignore (Js.Unsafe.fun_call (Js.Unsafe.get c "fit")
+             [| Js.Unsafe.inject Js.null; Js.Unsafe.inject (Js.number_of_float 48.0) |]);
+           let z = Js.Unsafe.fun_call (Js.Unsafe.get c "zoom") [||] in
+           let zf = Js.float_of_number z in
+           let zmax = 1.35 in
+           if zf > zmax then
+             ignore (Js.Unsafe.fun_call (Js.Unsafe.get c "zoom")
+               [| Js.Unsafe.inject (Js.number_of_float zmax) |])
+         );
+
+         if node_count <= 2 then (
+           let tr = c##getElementById (Js.string "transparent") in
+           let tx = tr##.position##.x in
+           let ty = tr##.position##.y in
+           (* Anchor the “start” area towards top-left of the viewport. *)
+           let desired_x = 30. in
+           let desired_y = 120. in
+           let z = Js.Unsafe.fun_call (Js.Unsafe.get c "zoom") [||] in
+           let zc = Js.float_of_number z in
+           let pan_x = desired_x -. (float_of_int tx *. zc) in
+           let pan_y = desired_y -. (float_of_int ty *. zc) in
+           let pan_obj = Js.Unsafe.obj [|
+             ("x", Js.Unsafe.inject (Js.number_of_float pan_x));
+             ("y", Js.Unsafe.inject (Js.number_of_float pan_y))
+           |] in
+           ignore (Js.Unsafe.fun_call (Js.Unsafe.get c "pan") [| Js.Unsafe.inject pan_obj |])
+         )
+       with _ -> ())
 
 let makeTreeNode cy id node =
   add_node cy id "" "" node;
