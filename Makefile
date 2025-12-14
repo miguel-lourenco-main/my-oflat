@@ -10,7 +10,7 @@ OCAMLFLAT = OCamlFlat
 OCAMLFLAT_BASE = ../$(OCAMLFLAT)
 OCAMLFLAT_LIB = $(OCAMLFLAT_BASE)/lib/$(OCAMLFLAT).ml
 NAMES = OCamlFlat Lang JS Graphics Listeners Cytoscape					\
-		FiniteAutomatonGraphics RegularExpressionGraphics				\
+		FiniteAutomatonGraphics TuringMachineGraphics RegularExpressionGraphics				\
 		ContextFreeGrammarBasicGraphics ContextFreeGrammarLL1Graphics	\
 		ContextFreeGrammarLRGraphics ContextFreeGrammarGraphics			\
 		StateVariables HtmlPageClient Controller Calling Start
@@ -25,7 +25,7 @@ endef
 
 OS = $(shell uname -s)
 ifeq ($(OS),Linux)
-	OPEN_BROWSER = "x-www-browser"
+	OPEN_BROWSER = "xdg-open"
 else
 	OPEN_BROWSER = "open"
 endif

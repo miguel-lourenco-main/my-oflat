@@ -105,6 +105,9 @@ module StateVariables =
       let changeCy1ToRegex () =
         cyType := "regular expression"
   
+      let changeCy1ToTuringMachine () =
+        cyType := "turing machine"
+
       let changeCy1ToText () =
         cyType := "info"
   
@@ -120,6 +123,8 @@ module StateVariables =
       let getAutomatonType() = "finite automaton"
   
       let getRegexType() = "regular expression"
+
+      let getTuringMachineType() = "turing machine"
   
       let getEnumerationType() = "enumeration"
   
@@ -136,6 +141,9 @@ module StateVariables =
   
       let changeCy2ToRegex () =
         cy2Type := "regular expression"
+
+      let changeCy2ToTuringMachine () =
+        cy2Type := "turing machine"
   
       let changeCy2ToEnumeration () =
         cy2Type := "enumeration"

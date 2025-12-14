@@ -25,7 +25,7 @@ open CSS
 module Lang =
   struct
     let default_language () =
-      (Js.Optdef.get
+      (Js.Opt.get
         Dom_html.window##.navigator##.language
           (fun () ->
             Js.Optdef.get Dom_html.window##.navigator##.userLanguage (fun () -> Js.string "en")))
@@ -140,6 +140,9 @@ let i18nMainTitle3 () =
 
 let i18nMainTitle4 () =
   i18n ["Context Free Grammars"; "Gramáticas Independentes de Contexto"; "Grammaires Sans Contexte"]
+
+let i18nMainTitle5 () =
+  i18n ["Turing Machines"; "Máquinas de Turing"; "Machines de Turing"]
 
 (** ---------------- Footer ----------------- **)
 

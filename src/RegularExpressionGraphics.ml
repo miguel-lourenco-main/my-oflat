@@ -18,17 +18,18 @@
 open OCamlFlat
 open BasicTypes
 open RegExpSyntax
+open RegExpTypes
 open Js_of_ocaml
 open Lang
 open JS
 
   module rec RegularExpressionGraphics : sig
-    type t = RegExpSyntax.t
+    type t = RegExpTypes.t
     type tx = string
     
     type reTree =
         Fail 
-        | Tree of word * RegExpSyntax.t * reTree list
+        | Tree of word * t * reTree list
     
       val modelDesignation: unit -> string
       class model :
@@ -96,12 +97,12 @@ open JS
     end
      =
     struct
-      type t = RegExpSyntax.t
+      type t = RegExpTypes.t
       type tx = string
     
       type reTree =
         Fail 
-        | Tree of word * RegExpSyntax.t * reTree list
+        | Tree of word * t * reTree list
     
       let modelDesignation () = "regular expression"
     

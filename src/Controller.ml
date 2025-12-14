@@ -26,14 +26,18 @@ open Js_of_ocaml
 open JS
 open Graphics
 open FiniteAutomatonGraphics
+open TuringMachineGraphics
 open RegularExpressionGraphics
 open ContextFreeGrammarGraphics
 open Lang
 open Listeners
+open ListenersTM
 open HtmlPageClient
 open StateVariables
 open String
 open Random
+open RegExpTypes
+open CFGTypes
 
     let changeToTextCtrlRight = ref (fun () -> ())
     let changeToControllerCtrlRight = ref (fun () -> ())
@@ -71,6 +75,7 @@ open Random
       method fromExpressionToAutomaton : FiniteAutomatonGraphics.model = failwith "Regex to automaton"
       method createTransition (s1 : state) (s2 : state) : unit = failwith "createTransition"
       method eliminateTransition ((c1: state), (c2: symbol), (c3: state)): unit = failwith "eliminateTransition"
+      method removeTransitionLabel (src: state) (trg: state) (label: string): unit = failwith "removeTransitionLabel"
       method defineMinimize (listColors: string array) (number : int) : unit = failwith "minimize"
       method addFinalNode (x : int) (y : int) (st: state): unit = failwith "addFinalNode"
       method turnFinalNode (st: state): unit = failwith "turnFinalNode"
@@ -144,6 +149,7 @@ open Random
       
 
       method getFA : FiniteAutomatonGraphics.model = failwith "get automata"
+      method getTM : TuringMachineGraphics.model = failwith "get turing machine"
       method getRE : RegularExpressionGraphics.model = failwith "get RE"
       method getCFG : ContextFreeGrammarGraphics.model = failwith "get CFG"
       method getExercise : Exercise.exercise = failwith "get RE"
@@ -453,6 +459,190 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
             else 
               JS.alertStr (String.concat "\n" errors)
   end
+
+  class tmController (tm: TuringMachineGraphics.model) (s: bool) =
+    object(self) inherit controller as super
+
+      val mutable myTM = tm
+      val side = s
+
+      val cy =
+        Some (if s then Cytoscape.initTmCy "cy2" else Cytoscape.initTmCy "cy")
+
+      method operationTM opName : unit =
+        super#operation opName "TM"
+
+      method model : Model.model =
+        (myTM :> Model.model)
+
+      method resetStyle =
+        Cytoscape.resetStyle self#getCy Cytoscape.faStyle
+
+      method getTM =
+        myTM
+
+      method getModel =
+        (* OCamlFlat's TM textual display is currently incomplete; JSON/spec view still works. *)
+        myTM#toDisplayString "solution"
+
+      method setTitle =
+        oneBox self#getCy_opt;
+        HtmlPageClient.defineMainTitle (TuringMachineGraphics.modelDesignation ())
+
+      method returnType = TuringMachineGraphics.modelDesignation ()
+
+      method defineExample =
+        self#operationTM "create example";
+        self#updateButtons;
+        HtmlPageClient.putCyTMButtons ();
+        HtmlPageClient.closeBoxRegex ();
+        myTM#drawExample self#getCy;
+        self#defineInformationBox;
+        Cytoscape.fit self#getCy_opt
+
+      method defineExample2 =
+        myTM#drawExample self#getCy;
+        self#defineInformationBox
+
+      method defineInformationBox =
+        let infoBox = HtmlPageClient.defineInformationBox side in
+        let nStates = myTM#numberStates in
+        HtmlPageClient.getNumberStates nStates infoBox;
+        let nTransitions = myTM#numberTransitions in
+        HtmlPageClient.getNumberTransitions nTransitions infoBox
+
+      method addNode x y st : unit =
+        self#operationTM "add Node";
+        if Set.belongs st myTM#representation.states then
+          JS.alertStr (Lang.i18nAlertExists ())
+        else (
+          myTM <- myTM#addNode st;
+          myTM#drawExample self#getCy;
+          self#defineInformationBox;
+          Cytoscape.fit self#getCy_opt
+        )
+
+      method addFinalNode x y st : unit =
+        self#operationTM "add final node";
+        myTM <- myTM#addFinalNode st;
+        myTM#drawExample self#getCy;
+        self#defineInformationBox;
+        Cytoscape.fit self#getCy_opt
+
+      method addInitialNode st : unit =
+        self#operationTM "make node initial";
+        myTM <- myTM#addInitialNode st;
+        myTM#drawExample self#getCy;
+        self#defineInformationBox;
+        Cytoscape.fit self#getCy_opt
+
+      method turnFinalNode st : unit =
+        self#operationTM "make node final";
+        myTM <- myTM#changeToFinal st;
+        myTM#drawExample self#getCy;
+        self#defineInformationBox
+
+      method removeFinalNode st : unit =
+        self#operationTM "make node not final";
+        myTM <- myTM#removeFinal st;
+        myTM#drawExample self#getCy;
+        self#defineInformationBox
+
+      method eliminateNode st : unit =
+        self#operationTM "eliminate node";
+        if st = myTM#representation.initialState then
+          JS.alertStr (Lang.i18nAlertDelete ())
+        else (
+          myTM <- myTM#eliminateNode st;
+          myTM#drawExample self#getCy;
+          self#defineInformationBox
+        )
+
+      method renameState st : unit =
+        self#operationTM "rename node";
+        let newName = JS.prompt (Lang.i18nRenameStateQuestion()) st in
+        match Js.Opt.to_option newName with
+        | None -> ()
+        | Some n ->
+            myTM <- myTM#renameState st (Js.to_string n);
+            myTM#drawExample self#getCy;
+            self#defineInformationBox
+
+      method createTransition source target : unit =
+        self#operationTM "add transition";
+        let readP = JS.prompt "Read symbol (use ~ for blank)" "a" in
+        match Js.Opt.to_option readP with
+        | None -> ()
+        | Some readS ->
+            let writeP = JS.prompt "Write symbol (use ~ for blank)" (Js.to_string readS) in
+            (match Js.Opt.to_option writeP with
+            | None -> ()
+            | Some writeS ->
+                let dirP = JS.prompt "Direction (L or R)" "R" in
+                (match Js.Opt.to_option dirP with
+                | None -> ()
+                | Some dirS ->
+                    let r = symb (Js.to_string readS) in
+                    let w = symb (Js.to_string writeS) in
+                    let d =
+                      match String.uppercase_ascii (Js.to_string dirS) with
+                      | "L" -> L
+                      | _ -> R
+                    in
+                    myTM <- myTM#newTransition (source, r, target, w, d);
+                    myTM#drawExample self#getCy;
+                    self#defineInformationBox;
+                    Cytoscape.fit self#getCy_opt))
+
+      method removeTransitionLabel srcId trgId label : unit =
+        self#operationTM "erase transition";
+        (* Edge label may contain multiple transitions, separated by " ; " *)
+        let chosen =
+          if String.contains label ';' then
+            match Js.Opt.to_option (JS.prompt (Lang.i18nWhichTransition ()) "a/a,R") with
+            | None -> None
+            | Some v -> Some (Js.to_string v)
+          else Some label
+        in
+        match chosen with
+        | None -> ()
+        | Some spec ->
+            (* spec format: r/w,D *)
+            let spec = String.trim spec in
+            (try
+              let slash = String.index spec '/' in
+              let comma = String.index spec ',' in
+              let r = String.sub spec 0 slash |> symb in
+              let w = String.sub spec (slash+1) (comma - slash - 1) |> symb in
+              let d =
+                match String.uppercase_ascii (String.sub spec (comma+1) (String.length spec - comma - 1)) with
+                | "L" -> L
+                | _ -> R
+              in
+              myTM <- myTM#eliminateTransition (srcId, r, trgId, w, d);
+              myTM#drawExample self#getCy;
+              self#defineInformationBox
+            with _ ->
+              JS.alertStr "Could not parse transition. Use format: read/write,Dir (e.g. a/b,R)")
+
+      method accept (st:string) : bool Lwt.t =
+        self#operationTM "accept";
+        let w = str2word st in
+        let res = myTM#accept w in
+        if res then JS.alertStr (Lang.i18nWordAccepted ()) else JS.alertStr (Lang.i18nWordNotAccepted ());
+        Lwt.return res
+
+      method updateButtons =
+        (* Keep only generic actions; no FA/RE/CFG-specific buttons. *)
+        List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyExpressionButtons;
+        List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
+        List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyCFGButtons;
+        HtmlPageClient.enableButton "testing";
+        HtmlPageClient.enableButton "fitGraph";
+        HtmlPageClient.enableButton "exportModel";
+        HtmlPageClient.disableButton "generate";
+        HtmlPageClient.disableButton "editModel"
+    end
       
   class reController (re: RegularExpressionGraphics.model) (s: bool) =
     object(self) inherit controller as super
@@ -495,14 +685,14 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
 
     method returnType = RegularExpression.modelDesignation
 
-    method private makeTree cy (re : RegExpSyntax.t) =
+    method private makeTree cy (re : RegExpTypes.t) =
       let nGetName = ref 0 in
       let genName () = 
         let prefix = "N" in 
         nGetName := !nGetName + 1;
         prefix ^ (string_of_int !nGetName)
       in
-      let rec makeTree2 cy (re: RegExpSyntax.t) =
+      let rec makeTree2 cy (re: RegExpTypes.t) =
       match re with
         | Plus (l, r) ->  let rootName = genName () in 
                           let rootL = makeTree2 cy l in 
@@ -818,6 +1008,15 @@ let createExerController ex lr title =
       ctrlL := (c :> controller);
     end
 
+let createTMController tm lr =
+  let c = new tmController tm lr in
+    if lr then begin
+      ctrlR := (c :> controller);
+    end
+    else begin
+      ctrlL := (c :> controller);
+    end
+
 
 module Controller
 =
@@ -936,6 +1135,11 @@ module Controller
                 HtmlPageClient.clearBox1 ();
                 let fa = new FiniteAutomatonGraphics.model (JSon j) in 
                 createFAController fa false;
+                !ctrlL#defineExample
+          | k when k = TuringMachineGraphics.modelDesignation() ->
+                HtmlPageClient.clearBox1 ();
+                let tm = new TuringMachineGraphics.model (JSon j) in
+                createTMController tm false;
                 !ctrlL#defineExample
           | k when k = RegularExpressionGraphics.modelDesignation() -> 
                 HtmlPageClient.clearBox1 ();
@@ -1157,6 +1361,44 @@ module Controller
         (let c4 = symb symbol in
           !ctrlL#eliminateTransition (srcId, c4, trgId)));;
 
+    (* -------- Turing machine graph editing -------- *)
+  ListenersTM.removeNode := fun node -> !ctrlL#eliminateNode node;;
+
+  ListenersTM.turnFinal := fun node -> !ctrlL#turnFinalNode node;;
+
+  ListenersTM.removeTypeFinal := fun node -> !ctrlL#removeFinalNode node;;
+
+  ListenersTM.turnNodeInitial := fun node -> !ctrlL#addInitialNode node;;
+
+  ListenersTM.addNode := fun x y ->
+    let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
+    match Js.Opt.to_option promptResult with
+    | None -> ()
+    | Some v -> !ctrlL#addNode x y (Js.to_string v)
+    ;;
+
+  ListenersTM.addInitialNode := fun x y ->
+    let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
+    match Js.Opt.to_option promptResult with
+    | None -> ()
+    | Some v -> !ctrlL#addInitialNode (Js.to_string v)
+    ;;
+
+  ListenersTM.addFinalNode := fun x y ->
+    let promptResult = (JS.prompt (Lang.i18nTextEnterState ()) "A") in
+    match Js.Opt.to_option promptResult with
+    | None -> ()
+    | Some v -> !ctrlL#addFinalNode x y (Js.to_string v)
+    ;;
+
+  ListenersTM.addTransition := fun src trg -> !ctrlL#createTransition src trg ;;
+
+  ListenersTM.removeTransition := fun src trg lbl -> !ctrlL#removeTransitionLabel src trg lbl ;;
+
+  ListenersTM.renameNodeListener := fun st -> !ctrlL#renameState st;;
+
+  ListenersTM.clearAutoListener := fun () -> Cytoscape.resetStyle !ctrlL#getCy Cytoscape.faStyle;;
+
     let createModelPrep titleTxt otherTxt textAreaString okAction =
       let modelContent = HtmlPageClient.editModelContent titleTxt otherTxt textAreaString okAction in
       HtmlPageClient.setModal (Js.Unsafe.coerce modelContent);
@@ -1179,6 +1421,20 @@ module Controller
 
     let createCFG () =
       createModelPrepCFG "S -> [ S ] | A\nA -> a" (fun () -> !ListenersCFG.createModelListener())
+
+    let createTM () =
+      let defaultTM = new TuringMachineGraphics.model (Arg.Representation {
+        alphabet = Set.empty;
+        states = Set.make ["START"];
+        initialState = "START";
+        transitions = Set.empty;
+        acceptStates = Set.empty
+      }) in
+      oneBox !ctrlL#getCy_opt;
+      HtmlPageClient.clearBox1();
+      createTMController defaultTM false;
+      !ctrlL#defineExample;
+      setTitle();;
     
     let extractStringFromTextArea () =
       match Dom_html.getElementById_coerce "modelStringContainer" Dom_html.CoerceTo.textarea with
@@ -1191,7 +1447,8 @@ module Controller
                 | Some select -> let value = Js.to_string select##.value in
                                   if value = "optionNewAutomaton" then createFA () else
                                   if value = "optionNewRegularExpression" then createRE () else
-                                  if value = "optionNewContextFreeGrammar" then createCFG ();
+                                  if value = "optionNewContextFreeGrammar" then createCFG () else
+                                  if value = "optionNewTuringMachine" then createTM ();
                                   select##.selectedIndex := 0;;
 
     let cfgStr2Model str = (*TODO Where to put this?*)

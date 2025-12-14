@@ -1,7 +1,8 @@
+# 1 "src/OCamlFlat.ml"
 (*
  * OCamlFlat.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -23,10 +24,11 @@
  *)
 
 let ocamlFlatVersion = "1.0"
+# 1 "src/Configuration.ml"
 (*
  * Configuration.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -59,10 +61,11 @@ struct
 
 	let diagnosticsOn () = !automaticDiagnostics
 end
+# 1 "src/Error.ml"
 (*
  * Error.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -139,10 +142,11 @@ struct
 			List.iter printMesg (!errors)
 		end
 end
+# 1 "src/Set.ml"
 (*
  * Set.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -438,10 +442,11 @@ struct
 end
 
 
+# 1 "src/BasicTypes.ml"
 (*
  * BasicTypes.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -469,33 +474,49 @@ end
 (*
  * Description: Some types and constants used across all the modules.
  *)
+
+
+# 35 "src/BasicTypes.ml"
 module type BasicTypesSig =
 sig
 	type 'a set = 'a Set.t
 	
-	(* SYMBOLS *)
 	type symbol (* opaque *)
-	type symbols = symbol set
+	
+# 41 "src/BasicTypes.ml"
+ type symbolX = char
+	
+# 45 "src/BasicTypes.ml"
+ type symbols = symbol set
 	type variable = symbol
+	type variableX = symbolX
 	type variables = variable set
 	
 	val char2symb : char -> symbol
+	val symb2char : symbol -> char
 	val str2symb : string -> symbol
 	val symb2str : symbol -> string
+	val symb2symbX : symbol -> symbolX
+	val symbX2symb : symbolX -> symbol
 	val symb : string -> symbol
+
+	val symbols2symbolsX : symbols -> symbolX list
+	val symbolsX2symbols : symbolX list -> symbols
+
 	val epsilon : symbol
 	val dollar : symbol
 	val draftVar : variable
-	val symbols : string -> symbols
-	
+	val symbolTypeName : string
+
 	(* WORDS *)
 	type word = symbol list
 	type words = word set
 	val str2word : string -> word
 	val word : string -> word
 	val word2str : word -> string
-	val strings2words : string list -> word list
-	val words2strings : word list -> string list
+	val strs2words : string list -> word list
+	val words2strs : word list -> string list
+	val symbols : string -> symbols
 	
 	(* STATES *)
 	(* type state *) (* opaque *)
@@ -505,41 +526,73 @@ sig
 	val str2state : string -> state
 	val state : string -> state
 	val draftState: state
-	
+
+	(* TRANSITIONS3 *)	
+	type transition3 = state * symbol * state
+	type transition3X = state * symbolX * state
+	type transitions3 = transition3 set
+
+	val transsX2transs3 : transition3X list -> transitions3
+	val transs2transsX3 : transitions3 -> transition3X list
+
 	(* PROPERTIES *)	
 	type property = string
 	type properties = property set
 
+	(* OTHER *)	
+	type direction = L | R
+
+	(* DISPLAY *)	
+	val str2display : string -> string
+	val symb2display : symbol ->  string
+	val symbX2display : symbolX ->  string
+	val state2display : state -> string
+
+	val symbols2display : symbols ->  string
+	val symbolsX2display : symbolX list ->  string
+	val statesX2display : state list ->  string
+	val strings2display : string list ->  string
+	val transsX2display3 : transition3X list -> string
 end
 
 module BasicTypes : BasicTypesSig =
 struct
 	type 'a set = 'a Set.t
-
-	(*
-	type symbol = string
-	let char2symb c: symbol = Char.escaped c
-	let str2symb s: symbol = s
-	let symb2str s: string = s
-	*)
-
-	(* SYMBOLS *)
 	
-	type symbol = char
+	
+# 118 "src/BasicTypes.ml"
+ type symbol = char
+	type symbolX = char
+	let symbolTypeName = "char"
+	
+# 126 "src/BasicTypes.ml"
+ type symbols = symbol set
+	type variable = symbol
+	type variableX = symbolX
+	type variables = variable set
+	
+	
+# 132 "src/BasicTypes.ml"
+ let symbDisplayQuote = "'" 
 	let char2symb c: symbol = c
-	let str2symb s: symbol = if String.length s = 1 then String.get s 0 else '?'
+	let symb2char s: char = s
+	let str2symb s: symbol = if String.length s > 0 then String.get s 0 else '?'
 	let symb2str s: string = Char.escaped s	
+
 	
-	let symb s: symbol  = str2symb s	
+# 145 "src/BasicTypes.ml"
+ let symb2symbX (s: symbol): symbolX = s
+	let symbX2symb (x: symbolX): symbol = x
+	let symb (s: string): symbol  = str2symb s
+
+	let symbols2symbolsX ss: symbolX list =
+		List.map symb2symbX (Set.toList ss)
+	let symbolsX2symbols ss: symbols =
+		Set.make (List.map symbX2symb ss)
 	
-	type symbols = symbol set
-	
+
 	let epsilon: symbol = symb "~" (* used for representing the empty transitions *)
 	let dollar: symbol = symb "$"
-
-	type variable = symbol
-	type variables = variable set
-
 	let draftVar: variable = symb "_"
 
 	(* WORDS *)
@@ -563,13 +616,14 @@ struct
 		let strs = List.map symb2str w in
 			String.concat "" strs
 
-	let strings2words ss =
+	let strs2words ss =
 		List.map str2word ss
 		
-	let words2strings ws =
+	let words2strs ws =
 		List.map word2str ws
-
-	let symbols s = Set.make (word s)
+		
+	let symbols s =
+		Set.make (word s)
 
 	(* STATES *)
 	
@@ -583,15 +637,53 @@ struct
 
 	let draftState: state = state "_"
 
+	(* TRANSITIONS3 *)
+		
+	type transition3 = state * symbol * state
+	type transition3X = state * symbolX * state
+	type transitions3 = transition3 set
+
+	let transX2trans3 (a,b,c): transition3 =
+		(a, symbX2symb b, c)
+	let transs2transsX3 s: transition3X list =
+		List.map transX2trans3 (Set.toList s)
+	let transsX2transs3 l: transitions3 =
+		Set.make (List.map transX2trans3 l)
+
 	(* PROPERTIES *)	
 	
 	type property = string
 	type properties = property set
+
+	(* OTHER *)
+	
+	type direction = L | R
+
+	(* DISPLAY *)
+
+	let str2display s: string = "\"" ^ s ^ "\""
+	let state2display s: string = "\"" ^ (state2str s) ^ "\""
+	let symb2display s: string = symbDisplayQuote ^ (symb2str s) ^ symbDisplayQuote
+	let symbX2display s: string = symb2display s
+
+	let list2display f l =
+		let l = List.map f l in
+		let core = String.concat "; " l in
+			"[" ^ core ^ "]"	
+	let symbolsX2display l: string = list2display symb2display l
+	let symbols2display s: string = list2display symbX2display (Set.toList s)
+	let statesX2display l = list2display state2display l
+	let strings2display l = list2display str2display l
+	let transsX2display3 l =
+		let t2d (a,b,c) =
+			Printf.sprintf "(%s, %s, %s)" (state2display a) (symbX2display b) (state2display c)
+		in list2display t2d l
 end
+# 1 "src/Util.ml"
 (*
  * Util.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -625,13 +717,6 @@ module type UtilSig =
 sig
 	val stripChars : string -> string -> string
 	val stripHead : string -> string
-	val symbol2DisplayString : symbol -> string
-	val string2DisplayString : string -> string
-	val state2DisplayString : state -> string
-	val symbolList2DisplayString : symbol list -> string
-	val stringList2DisplayString : string list -> string
-	val stateList2DisplayString : state list -> string
-	val transitions2DisplayString : (state*symbol*state) list -> string
 
 	val flatMap:  ('a -> 'b list) -> 'a list -> 'b list
 	val concatAll : 'a list -> 'a list list -> 'a list list
@@ -694,38 +779,7 @@ struct
 				end
 			done;
 			Bytes.to_string (Bytes.sub res 0 !j)
-
-	let symbol2DisplayString s =
-		"\"" ^ symb2str s ^ "\""
-
-	let string2DisplayString s =
-		"\"" ^ s ^ "\""
-	
-	let state2DisplayString s =
-		"\"" ^ (state2str s) ^ "\""
-	
-	let symbolList2DisplayString l =
-		let l1 = List.map (fun c -> (symb2str c)) l in
-		let core = String.concat "'; '" l1 in
-			"['" ^ core ^ "']"	
-	
-	let stringList2DisplayString l =
-		let core = String.concat "\"; \"" l in
-			"[\"" ^ core ^ "\"]"
-	
-	let stateList2DisplayString sl =
-		let l = List.map state2str sl in
-		let core = String.concat "\"; \"" l in
-			"[\"" ^ core ^ "\"]"
-
-	let transition2DisplayString (a,b,c) =
-		Printf.sprintf "(\"%s\", '%s', \"%s\")" (state2str a) (symb2str b) (state2str a)
-	
-	let transitions2DisplayString l =
-		let l1 = List.map transition2DisplayString l in
-		let core = String.concat "; " l1 in
-			"[" ^ core ^ "]"
-
+		
 	let flatMap f l =
 		List.flatten (List.map f l)
 
@@ -845,10 +899,11 @@ struct
 			test1 ()
 		end
 end
+# 1 "src/Scanner.ml"
 (*
  * Scanner.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -872,7 +927,7 @@ end
  * Description: Simple lexical analyzer that assumes that the tokens are
  * the individual non-blank characters. The function getToken is available
  * to handle the rare cases where we need a multi-char token. This module is
- * suitable for the three parsers defined in the OCamlFlat library.
+ * suitable for the three parsers defined in the OCamlFLAT library.
  * The tokens are handled in a imperative style to simplify the signature of
  * of the client parsing functions.
  *)
@@ -935,10 +990,11 @@ struct
 		Error.error !parserName str ();
 		raise Not_found
 end
+# 1 "src/JSon.ml"
 (*
  * JSon.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -969,7 +1025,6 @@ end
  *)
 
 open BasicTypes
-open Scanner
 
 module type JSonSig =
 sig
@@ -1011,6 +1066,9 @@ sig
 (*	val fieldQuintupletsList : t -> string -> (state * symbol * symbol * state * symbol set) list *)
 	val fieldQuintupletsSet : t -> string -> (state * symbol * symbol * state * word) set
 
+
+	val fieldTMTransitionSet : t -> string -> (state * symbol * state * symbol * direction) set
+	
 	val append: t -> t -> t
 	
 	val makeSymbol : symbol -> t
@@ -1022,11 +1080,14 @@ sig
 	val makeBool : bool -> t
     val makeTriplesSet : (state * symbol * state) set -> t
     val makeQuintupletsSet : (state * symbol * symbol * state * word) set -> t
+	val makeTMTransitionsSet : (state * symbol * state * symbol * direction) set -> t
 	val makeAssoc : (string * t) list -> t
 end
 
 module JSon : JSonSig =
 struct
+	open Scanner
+
 	type t =
 		| JNull
 		| JString of string
@@ -1298,6 +1359,7 @@ struct
 	
 	let dummySymb = symb "#"
 	let dummyState = state "#"
+	let dummyDirection = L
 
 	let fieldSymbol (j: t) (field: string): symbol =
 		match j |> getField field with
@@ -1355,12 +1417,17 @@ struct
 	let fieldStateSet (j: t) (field: string) =
 		Set.validate (fieldStateList j field) field
 
-
 	let fieldBool (j: t) (field: string) =
 		match fieldString j field with
 		| "false" -> false
 		| "true" -> true
 		| _ -> error field "Expected bool" false
+
+	let fieldDirection (j: t) (field: string) =
+		match fieldString j field with
+		| "L" -> L
+		| "R" -> R
+		| _ -> error field "Expected L|R" dummyDirection
 
 
 	let asStateSymbolState (j: t) (field: string) =
@@ -1393,6 +1460,25 @@ struct
 				asWord e field
 			)
 		| _ -> error field "Malformed quintuplet" (dummyState,dummySymb,dummySymb,dummyState,[])
+
+
+	let asDirection (j: t) (field: string): direction =
+		match j with
+		| JString "L" -> L
+		| JString "R" -> R
+		| _ -> error field "Expected L|R" dummyDirection
+
+
+	let asStateSymbolStateSymbolDirection (j: t) (field: string) =
+		match j with
+		| JList [a; b; c; d; e] ->
+			(	asState a field,
+				asSymbol b field,
+				asState c field,
+				asSymbol d field,
+				asDirection e field
+			)
+		| _ -> error field "Malformed TM transition" (dummyState,dummySymb,dummyState,dummySymb,dummyDirection)
 	
 	let fieldQuintupletsList (j: t) (field: string) =
 		match j |> getField field with
@@ -1402,6 +1488,16 @@ struct
 
 	let fieldQuintupletsSet (j: t) (field: string) =
 		Set.validate (fieldQuintupletsList j field) field
+
+
+	let fieldTMTransitionList (j: t) (field: string) =
+		match j |> getField field with
+		| JNull -> error field "Missing field" []
+		| JList l -> List.map (fun j -> asStateSymbolStateSymbolDirection j field) l
+		| _ -> []
+
+	let fieldTMTransitionSet (j: t) (field: string) =
+		Set.validate (fieldTMTransitionList j field) field
 
 
 	let append j1 j2 =
@@ -1437,8 +1533,22 @@ struct
 
 	let makeQuintupletsSet s =
 		JList (List.map (fun (a,b,c,d,e) ->
-				JList [JString (state2str a); JString (symb2str b); JString (symb2str c);
-						JString (state2str d); JString (word2str e)]) (Set.toList s))
+							JList [	JString (state2str a);
+									JString (symb2str b);
+									JString (symb2str c);
+									JString (state2str d);
+									JString (word2str e)])
+							(Set.toList s))
+
+	let makeTMTransitionsSet s =
+		JList (List.map (fun (a,b,c,d,e) ->
+							JList [	JString (state2str a);
+									JString (symb2str b);
+									JString (state2str c);
+									JString (symb2str d);
+									JString (if e = L then "L" else "R")])
+							(Set.toList s))
+
 
 	let makeAssoc l =
 		JAssoc l
@@ -1495,297 +1605,11 @@ struct
 		end
 
 end
-(*
- * RegExpSyntax.ml
- *
- * This file is part of the OCamlFlat library
- *
- * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
- * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
- *
- * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
- * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
- *
- * This software is distributed under the terms of the GPLv3 license.
- * See the included LICENSE file for details.
- *
- *  Written by Artur Miguel Dias (amd)
- *)
-
-(*
- * ChangeLog:
- *
- * jul/2021 (amd) - Now this module is client of the Scanner module and
- *                  the erros are registered using the Error module.
- * jan/2021 (amd) - Module in an independent file.
- * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
- *)
-
-(*
- * Description: A very simple parser for regular expressions.
- *)
-
-open BasicTypes
-open Scanner
-
-module type RegExpSyntaxSig =
-sig
-	type t =
-		| Plus of t * t
-		| Seq of t * t
-		| Star of t
-		| Symb of symbol
-		| Empty
-		| Zero
- 
-	val parse : string -> t
-	val toString : t -> string
-	val show : t -> unit
-end
-
-module RegExpSyntax : RegExpSyntaxSig =
-struct
-	(*	Grammar:
-			E -> E + E | E E | E* | c | (E) | ()
-
-		Grammar with priorities:
-			E -> T | T + E
-			T -> F | F T
-			F -> A | A*
-			A -> P | c
-			P -> (E) | ()
-	*)
-	type t =
-		| Plus of t * t
-		| Seq of t * t
-		| Star of t
-		| Symb of symbol
-		| Empty
-		| Zero
-
-	let rec parseExp () =
-		let t = parseTerm () in
-			match curr() with
-				| '+' -> skip(); Plus (t, parseExp ())
-				| _ -> t
-
-	and parseTerm () =
-		let f = parseFactor () in
-			match curr() with
-				| '+' | ')' | ' ' -> f
-				| _ -> Seq (f, parseTerm ())
-
-	and parseFactor () =
-		let a = parseAtom () in
-			match curr() with
-				| '*' -> skip(); (Star a)
-				| _ -> a
-
-	and parseAtom () =
-		match curr() with
-			| '~' -> skip(); Empty
-			| '!' -> skip(); Zero
-			| '(' -> skip(); parseParentised ()
-			| '+' | '*' -> invalid "Invalid use of wildcard\n"
-			| ' ' -> invalid "Premature end of expression\n"
-			| c -> skip(); (Symb (char2symb c))
-
-	and parseParentised () =
-		let e = parseExp () in (
-			match curr() with
-				| ')' -> skip(); e
-				| _ -> invalid "Right-parenthesis expected\n"
-		)
-
-	let parse s =
-		Scanner.start "RegExpSyntax" s;
-		try
-			parseExp ()
-		with Not_found ->
-			Zero
-
-	let rec toStringN n re =
-		match re with
-			| Plus(l, r) ->
-					(if n > 0 then "(" else "") ^
-					toStringN 0 l ^ "+" ^ toStringN 0 r
-					^ (if n > 0 then ")" else "")
-			| Seq(l, r) ->
-					(if n > 1 then "(" else "") ^
-					toStringN 1 l ^ toStringN 1 r
-					^ (if n > 1 then ")" else "")
-			| Star(r) ->
-					toStringN 2 r ^ "*"
-			| Symb(c) -> symb2str c
-			| Empty -> "~"
-			| Zero -> "!"
-
-	let toString re =
-		toStringN 0 re
-
-	let show re =
-		Util.println [toString re]
-end
-
-module RegExpSyntaxTests =
-struct
-	let active = false
-
-	let test0 () =
-		let re = RegExpSyntax.parse "ab+~*" in
-			RegExpSyntax.show re
-
-	let test1 () =
-		let re = RegExpSyntax.parse "~((a+b)*(cd)*)*" in
-			RegExpSyntax.show re
-
-	let runAll =
-		if Util.testing active "RegExpSyntax" then begin
-			test0 ();
-			test1 ()
-		end
-end
-(*
- * CFGSyntax.ml
- *
- * This file is part of the OCamlFlat library
- *
- * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
- * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
- *
- * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
- * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
- *
- * This software is distributed under the terms of the GPLv3 license.
- * See the included LICENSE file for details.
- *
- *  Written by Artur Miguel Dias (amd)
- *)
-
-(*
- * ChangeLog:
- *
- * jul/2021 (amd) - Now this module is client of the Scanner module and
- *                  the erros are registered using the Error module.
- * jan/2021 (amd) - Module in an independent file.
- * dec/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
- *)
-
-(*
- * Description: A very simple parser for CFG syntax.
- *)
- 
-open BasicTypes
-open Scanner
-
-module type CFGSyntaxSig =
-sig
-	type rule = { head : symbol; body : word; }
-	type rules = rule Set.t
-
-	val parse : string Set.t -> rule Set.t
-	val parseLine : string -> rule Set.t
-	val toStringList : rule Set.t -> string list
-	val (-->) : symbol -> string -> rule
-	val show : rule Set.t -> unit
-end
-
-module CFGSyntax: CFGSyntaxSig =
-struct
-	type rule = { head : symbol; body : word; }
-	type rules = rule Set.t
-
-	let isWhite c =
-		List.mem c [' '; '\t']
-	
-	let rec parseHead () : symbol =
-		match curr() with
-			| ' ' -> invalid "Premature end of expression\n"
-			| c -> skip() ; char2symb c
-
-	let rec parseNeck (): unit =
-		match curr() with
-			| ' ' -> invalid "Premature end of expression\n"
-			| '-' -> skip();
-					if curr() = '>' then skip()
-					else invalid "Bad neck\n"
-			| _ -> invalid "Bad neck\n"
-
-	let rec parseBody (): word list =
-		match curr() with
-			| ' ' -> [[]]
-			| '|' -> skip(); []::parseBody ()
-			| '~' -> skip(); parseBody ()
-			| c -> skip();
-					match parseBody () with
-						| [] -> invalid "never happens"
-						| x::xs -> ((char2symb c)::x)::xs
-
-	let parseLine line: rule Set.t =
-		if String.trim line = "" then
-			Set.empty
-		else (
-			Scanner.start "CFGSyntax" line;
-			try
-				let h = parseHead () in
-				let _ = parseNeck () in
-				let bs = Set.make (parseBody ()) in
-					Set.map (fun b -> {head=h; body=b}) bs
-			with Not_found ->
-				Set.empty
-		)
-
-	let parse rs: rule Set.t =
-		Set.flatMap parseLine rs
-
-	let toString1 r: string =
-		let h = r.head in
-		let b = if r.body = [] then [epsilon] else r.body in
-		let full = [symb2str h; " -> "] @ (List.map symb2str b) in
-			String.concat "" full
-
-	let toString rs: string =
-		let rl = Set.toList rs in
-		String.concat "\n" (List.map toString1 rl)
-
-	let toStringList rs: string list =
-		let rl = Set.toList rs in
-			List.map toString1 rl
-	
-	let (-->) h b : rule =
-		{ head = h; body = str2word b } ;;
-
-	let show rs =
-		Util.println [toString rs]
-end
-
-module CFGSyntaxTests =
-struct
-	let active = false
-
-	let test0 () =
-		let cfg = Set.make [ "S -> aTb | ~"; "T -> aSb" ] in
-		let rules = CFGSyntax.parse cfg in
-			CFGSyntax.show rules
-
-	let test1 () =
-		let cfg = Set.make ["S -> aSb | ~"] in
-		let rules = CFGSyntax.parse cfg in
-			CFGSyntax.show rules
-
-	let runAll =
-		if Util.testing active "CFGSyntax" then begin
-			Util.header "test0";
-			test0 ();
-			Util.header "test1";
-			test1 ();
-			Util.header ""
-		end
-end
+# 1 "src/Examples.ml"
 (*
  * Examples.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -1976,34 +1800,43 @@ struct
 		} |}
 		
 	let cfg_balanced = {| {
-
 			kind : "context free grammar",
-			description : "Language of balanced square bracket parentheses",
+			description : "CFG: Language of balanced square bracket parentheses",
 			name : "cfg_balanced",
 			alphabet : ["[", "]"],
 			variables : ["S"],
 			initial : "S",
-			rules : [	"S -> [S] | ~"]
+			rules : [	"S -> [S] | SS | ~"]
 		} |}
 
-	let exer_balanced = {| {
+	let exer_balanced_cfg = {| {
 			kind : "exercise",
-			description : "Language of balanced square bracket parentheses",
-			name : "exer_balanced",
-			problem : "CFG than generated the language of balanced parentheses",
-			inside : ["","[]","[[]]","[[[]]]"],
-			outside : ["][","[][]","[[]]]"],
-			properties : ["true"]
+			description : "CFG: Language of balanced square bracket parentheses",
+			name : "exer_balanced_cfg",
+			problem : "CFG for the language of balanced parentheses",
+			inside : ["","[]","[[]]","[][]","[[][][][[]]][]"],
+			outside : ["[","][","[[]","[[]]]"],
+			properties : []
 		} |}
 
-	let exer_astar = {| {
+	let exer_astar_fa = {| {
 			kind : "exercise",
-			description : "Exercise astar",
-			name : "exer_astar",
-			problem : "Convert the regular expression a* to finite automaton.",
+			description : "FA: all sequences of 'a's",
+			name : "exer_astar_fa",
+			problem : "Finite automaton for all sequences of 'a's",
 			inside : ["","a","aa","aaa","aaaaaaa"],
 			outside : ["d","b","ava"],
-			properties : ["true"]
+			properties : []
+		} |}
+
+	let exer_astar_re = {| {
+			kind : "exercise",
+			description : "RE: all sequences of 'a's",
+			name : "exer_astar_re",
+			problem : "Regular expression for all sequences of 'a's",
+			inside : ["","a","aa","aaa","aaaaaaa"],
+			outside : ["d","b","ava"],
+			properties : []
 		} |}
 
 	let exer_abcd = {| {
@@ -2013,7 +1846,7 @@ struct
 			problem : "Convert the regular expression (a+b)*(c+d) to finite automaton.",
 			inside : ["abc","c","ab","b","abac"],
 			outside : ["","aba","bab","abba","baab","abcd"],
-			properties : ["qqq"]
+			properties : []
 		} |}
 
 	let exer_ab = {| {
@@ -2023,7 +1856,7 @@ struct
 			problem : "Convert the regular expression ab*+ba* to finite automaton.",
 			inside : ["a","ab","abb","abbbbbbbb","b","ba","baa","baaaaaa"],
 			outside : ["","aba","bab","abba","baab","c"],
-			properties : ["qqq"]
+			properties : []
 		} |}
 
 	let exer_re2fa = {| {
@@ -2033,7 +1866,7 @@ struct
 			problem : "Converta o autómato finito com alfabeto: [x, y, z], estados: [S, T, V], estado inicial: S, transições [[S, x, S], [S, y, T], [S, z, V], [T, x, T], [T, z, T], [T, y, V], [V, x, T]], e estados finais: [V] em expressão regular.",
 			inside : ["z", "xz", "yy", "yzy", "xyy", "zxxy"],
 			outside : ["x","y","xy", "xyz", "yyx", "xzxz", "xyxz"],
-			properties : ["qqq"]
+			properties : []
 		} |}
 
 	let exer_readwrite = {| {
@@ -2043,10 +1876,58 @@ struct
 			problem : "open,close,read,write",
 			inside : ["","orc","owc","orwc","owwrwrrc","ocorwc"],
 			outside : ["or","oo","o","w","r","c","orw","owrrww","corwc"],
-			properties : ["qqq"]
+			properties : []
 		} |}
 
 
+
+	(* --- Turing machine examples --- *)
+
+	let tm_contains_a = {| {
+			kind : "turing machine",
+			description : "Accepts iff the input contains at least one 'a' (scans right; halts/rejects on blank).",
+			name : "tm_contains_a",
+			alphabet : ["a", "b"],
+			states : ["q0", "q_accept"],
+			initialState : "q0",
+			transitions : [
+				["q0", "b", "q0", "b", "R"],
+				["q0", "a", "q_accept", "a", "R"]
+			],
+			acceptStates : ["q_accept"]
+		} |}
+
+	let tm_flip_first = {| {
+			kind : "turing machine",
+			description : "Flips the first symbol (a<->b) and accepts. Demonstrates writing.",
+			name : "tm_flip_first",
+			alphabet : ["a", "b"],
+			states : ["q0", "q_accept"],
+			initialState : "q0",
+			transitions : [
+				["q0", "a", "q_accept", "b", "R"],
+				["q0", "b", "q_accept", "a", "R"]
+			],
+			acceptStates : ["q_accept"]
+		} |}
+
+	let tm_right_then_left = {| {
+			kind : "turing machine",
+			description : "Scans to the right end (blank), moves left one cell, then accepts. Demonstrates moving Left.",
+			name : "tm_right_then_left",
+			alphabet : ["a", "b"],
+			states : ["q0", "q1", "q_accept"],
+			initialState : "q0",
+			transitions : [
+				["q0", "a", "q0", "a", "R"],
+				["q0", "b", "q0", "b", "R"],
+				["q0", "~", "q1", "~", "L"],
+				["q1", "a", "q_accept", "a", "R"],
+				["q1", "b", "q_accept", "b", "R"],
+				["q1", "~", "q_accept", "~", "R"]
+			],
+			acceptStates : ["q_accept"]
+		} |}
 
 	(* Examples table *)
 
@@ -2057,6 +1938,10 @@ struct
 		("fa_abc", fa_abc);
 		("nfa_1", nfa_1);
 		("nfa_2", nfa_2);
+
+		("tm_contains_a", tm_contains_a);
+		("tm_flip_first", tm_flip_first);
+		("tm_right_then_left", tm_right_then_left);
 
 		("re_abc", re_abc);
 		("re_complex", re_complex);
@@ -2069,9 +1954,9 @@ struct
 		("cfg_simple", cfg_simple);
 		("cfg_balanced", cfg_balanced);
 
-
-		("exer_balanced", exer_balanced);
-		("exer_astar", exer_astar);
+		("exer_balanced_cfg", exer_balanced_cfg);
+		("exer_astar_fa", exer_astar_fa);
+		("exer_astar_re", exer_astar_re);
 		("exer_abcd", exer_abcd);
 		("exer_ab", exer_ab);
 		("exer_re2fa", exer_re2fa);
@@ -2101,10 +1986,11 @@ struct
 			validate ()
 
 end
+# 1 "src/Entity.ml"
 (*
  * Entity.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -2234,10 +2120,11 @@ struct
 		end
 end
 
+# 1 "src/Exercise.ml"
 (*
  * Exercise.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -2267,15 +2154,22 @@ end
 
 open BasicTypes
 
-module type ExerciseSig =
-sig
+module ExerTypes =
+struct
+	type tx =
+		unit
 	type t = {
 		problem : string;
 		inside : words;
 		outside : words;
 		properties : properties
 	}
-	
+end
+
+module type ExerciseSig =
+sig
+	open ExerTypes
+
 	class exercise :
 		(t,t) Arg.alternatives ->
 			object
@@ -2294,13 +2188,7 @@ end
 
 module Exercise : ExerciseSig =
 struct
-
-	type t = {
-		problem : string;
-		inside : words;
-		outside : words;
-		properties : string set
-	}
+	open ExerTypes
 	
 	let fromJSon j =
 		if JSon.isNull j || not (JSon.hasField j "kind") then {
@@ -2355,7 +2243,7 @@ struct
 	let active = false
 
 	let test0 () =
-		let e = new Exercise.exercise (Arg.Predef "exer_astar") in
+		let e = new Exercise.exercise (Arg.Predef "exer_balanced") in
 		let je = e#toJSon in
 			JSon.show je
 
@@ -2366,10 +2254,11 @@ struct
 end
 
 
+# 1 "src/Model.ml"
 (*
  * Model.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -2434,8 +2323,6 @@ end
 module Model : ModelSig
  =
 struct
-open Exercise
-
 	class virtual model (arg: ('r,'x) Arg.alternatives) (expectedKind: string) =
 		object(self) inherit Entity.entity arg expectedKind
 		
@@ -2453,13 +2340,13 @@ open Exercise
 										^ prop ^ ")" in
 							failwith mesg
 			
-			method checkExercise (exercise: exercise) =
+			method checkExercise (exercise: Exercise.exercise) =
 				let rep = exercise#representation in
 					   Set.for_all self#accept rep.inside
 					&& Set.for_all (fun w -> not (self#accept w)) rep.outside
 					&& Set.for_all self#checkProperty rep.properties
 						
-			method checkExerciseFailures (exercise: exercise) =
+			method checkExerciseFailures (exercise: Exercise.exercise) =
 				let rep = exercise#representation in
 				(
 					Set.filter (fun w -> not (self#accept w)) rep.inside,
@@ -2476,10 +2363,173 @@ open Exercise
 	end
 
 end
+# 1 "src/FinAutSyntax.ml"
+(*
+ * FinAutSyntax.ml
+ *
+ * This file is part of the OCamlFLAT library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * sep/2022 (amd) - New module
+ *)
+
+(*
+ * Description: Support types and functions for FAs.
+ *)
+
+open BasicTypes
+
+module FinAutTypes =
+struct
+	type tx = {
+		alphabet : symbolX list;
+		states : state list;
+		initialState : state;
+		transitions : transition3X list;
+		acceptStates : state list
+	}
+	type finiteAutomaton =
+		tx
+	type t = {
+		alphabet : symbols;
+		states : states;
+		initialState : state;
+		transitions : transitions3;
+		acceptStates : states
+	}
+	type fa =
+		t
+end
+
+module FinAutConversions =
+struct
+	open FinAutTypes
+
+	let internalize (fa: tx): t = {
+		alphabet = symbolsX2symbols fa.alphabet;
+		states = Set.make fa.states;
+		initialState = fa.initialState;
+		transitions = transsX2transs3 fa.transitions;
+		acceptStates = Set.make fa.acceptStates
+	}
+
+	let externalize (fa: t): tx = {
+		alphabet = symbols2symbolsX fa.alphabet;
+		states = Set.toList fa.states;
+		initialState = fa.initialState;
+		transitions = transs2transsX3 fa.transitions;
+		acceptStates = Set.toList fa.acceptStates
+	}
+
+	let fromJSon (j: JSon.t): t =
+		if JSon.isNull j || not (JSon.hasField j "kind") then {
+			alphabet = Set.empty;
+			states = Set.make [draftState];
+			initialState = draftState;
+			transitions = Set.empty;
+			acceptStates = Set.empty
+		}
+		else {
+			alphabet = JSon.fieldSymbolSet j "alphabet";
+			states = JSon.fieldStateSet j "states";
+			initialState = JSon.fieldState j "initialState";
+			transitions = JSon.fieldTriplesSet j "transitions";
+			acceptStates = JSon.fieldStateSet j "acceptStates"
+		}
+
+	let toJSon (id: JSon.t) (rep: t): JSon.t =
+		let body =
+			JSon.makeAssoc [
+				("alphabet", JSon.makeSymbolSet rep.alphabet);
+				("states", JSon.makeStateSet rep.states);
+				("initialState", JSon.makeState rep.initialState);
+				("transitions", JSon.makeTriplesSet rep.transitions);
+				("acceptStates", JSon.makeStateSet rep.acceptStates)
+			]
+		in JSon.append id body
+end
+
+module FinAutForLearnOCaml =
+struct
+	open FinAutTypes
+
+	let moduleName =
+		"FiniteAutomaton"
+
+	let xTypeName =
+		"finiteAutomaton"
+
+	let displayHeader (name: string) (xTypeName: string) =
+		if name = "" then ""
+		else ("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
+
+	let solution (name: string) (repx: tx): string =
+		Printf.sprintf {zzz|
+		%s{
+			alphabet = %s;
+			states = %s;
+			initialState = %s;
+			transitions = %s;
+			acceptStates = %s
+		}
+		|zzz}	(* please, do not change this line *)
+			(displayHeader name xTypeName)
+			(symbolsX2display repx.alphabet)
+			(statesX2display repx.states)
+			(state2display repx.initialState)
+			(transsX2display3 repx.transitions)
+			(statesX2display repx.acceptStates)
+
+
+	let prelude : string =
+		Printf.sprintf {zzz|
+		type symbol = %s
+		type state = string
+		type finiteAutomaton = {
+			alphabet : symbol list;
+			states : state list;
+			initialState : state;
+			transitions : (state * symbol * state) list;
+			acceptStates : state list
+		}
+		|zzz}	(* please, do not change this line *)
+			symbolTypeName
+
+	let example : JSon.t =
+		JSon.parse {|
+		{
+			kind : "finite automaton",
+			description : "this is an example",
+			name : "example",
+			alphabet: ["w", "z"],
+			states : ["START", "X", "Z"],
+			initialState : "START",
+			transitions : [
+				["START", "w", "X"], ["X", "z", "X"]
+			],
+			acceptStates : ["Z"]
+		}
+		|}	(* please, do not change this line *)
+end
+# 1 "src/FiniteAutomaton.ml"
 (*
  * FiniteAutomaton.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -2509,27 +2559,12 @@ end
  *
  * TODO: More cleanup.
  *)
- 
+
 open BasicTypes
 
 module type FiniteAutomatonSig = sig
+	open FinAutTypes
 
-	type transition = state * symbol * state
-	type transitions = transition set
-	type tx = {
-		alphabet : symbol list;
-		states : state list;
-		initialState : state;
-		transitions : transition list;
-		acceptStates : state list
-	}
-	type t = {
-		alphabet : symbols;
-		states : states;
-		initialState : state;
-		transitions : transitions;
-		acceptStates : states
-	}
 	val modelDesignation : string
 	class model :
 		(t,tx) Arg.alternatives ->
@@ -2578,73 +2613,10 @@ module type FiniteAutomatonSig = sig
 end
 
 module FiniteAutomaton : FiniteAutomatonSig =
-struct
+struct	
+	open FinAutTypes
 
-	type transition =
-		  state		(* state *)
-		* symbol	(* consumed input symbol *)
-		* state		(* next state *)
-
-	type transitions = transition set
-
-	type tx = {
-		alphabet : symbol list;
-		states : state list;
-		initialState : state;
-		transitions : transition list;
-		acceptStates : state list
-	}
-
-	type t = {
-		alphabet: symbols;			(* Alphabet *)
-		states: states;				(* States *)
-		initialState: state;		(* Initial state *)
-		transitions: transitions;	(* Transition relation *)
-		acceptStates: states		(* Accept states *)
-	}
-	
 	let modelDesignation = "finite automaton"
-
-	let internalize (fa: tx): t = {
-		alphabet = Set.make fa.alphabet;
-		states = Set.make fa.states;
-		initialState = fa.initialState;
-		transitions = Set.make fa.transitions;
-		acceptStates = Set.make fa.acceptStates
-	}
-
-	let externalize (fa: t): tx = {
-		alphabet = Set.toList fa.alphabet;
-		states = Set.toList fa.states;
-		initialState = fa.initialState;
-		transitions = Set.toList fa.transitions;
-		acceptStates = Set.toList fa.acceptStates
-	}
-
-	let fromJSon (j: JSon.t): t =
-		if JSon.isNull j || not (JSon.hasField j "kind") then {
-			alphabet = Set.empty;
-			states = Set.make [draftState];
-			initialState = draftState;
-			transitions = Set.empty;
-			acceptStates = Set.empty
-		}
-		else {
-			alphabet = JSon.fieldSymbolSet j "alphabet";
-			states = JSon.fieldStateSet j "states";
-			initialState = JSon.fieldState j "initialState";
-			transitions = JSon.fieldTriplesSet j "transitions";
-			acceptStates = JSon.fieldStateSet j "acceptStates"
-		}
-
-	let toJSon (rep: t): JSon.t =
-		JSon.makeAssoc [
-			("alphabet", JSon.makeSymbolSet rep.alphabet);
-			("states", JSon.makeStateSet rep.states);
-			("initialState", JSon.makeState rep.initialState);
-			("transitions", JSon.makeTriplesSet rep.transitions);
-			("acceptStates", JSon.makeStateSet rep.acceptStates)
-		]
 
 	(*------Auxiliary functions---------*)
 
@@ -2678,38 +2650,15 @@ struct
 	let nextStates st sy t =
 		let n = Set.filter (fun (a,b,c) -> st = a && sy = b) t in
 			transitionGet3 n
-
-	let displayHeader (name: string) (xTypeName: string) =
-		if name = "" then
-			""
-		else
-			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
-	
-	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
-		Printf.sprintf {zzz|
-		%s{
-			alphabet = %s;
-			states = %s;
-			initialState = %s;
-			transitions = %s;
-			acceptStates = %s
-		}
-		|zzz}
-			(displayHeader name xTypeName)
-			(Util.symbolList2DisplayString repx.alphabet)
-			(Util.stateList2DisplayString repx.states)
-			(Util.state2DisplayString repx.initialState)
-			(Util.transitions2DisplayString repx.transitions)
-			(Util.stateList2DisplayString repx.acceptStates)
-	
+		
 	class model (arg: (t,tx) Arg.alternatives) =
 		object(self) inherit Model.model arg modelDesignation as super
 		
 			val representation: t =
 				match arg with
 				| Arg.Representation r -> r
-				| Arg.RepresentationX r -> internalize r
-				| _ -> fromJSon (Arg.fromAlternatives arg)
+				| Arg.RepresentationX r -> FinAutConversions.internalize r
+				| _ -> FinAutConversions.fromJSon (Arg.fromAlternatives arg)
 					
 			initializer self#handleErrors	(* placement is crucial - after representation *)
 
@@ -2717,10 +2666,10 @@ struct
 				representation
 
 			method representationx: tx =
-				externalize representation
+				FinAutConversions.externalize representation
 
 			method toJSon: JSon.t =
-				JSon.append (super#toJSon) (toJSon representation)
+				FinAutConversions.toJSon (super#toJSon) representation
 
 			(**
 			* This method verifies if the automaton is valid.
@@ -2985,6 +2934,7 @@ struct
 			* Desc: The new automaton is created by eliminating from the original automaton all its non useful states, all transitions
 			* that have a non useful state, and all symbols of the alphabet that only appear in said transitions
 			*)
+
 			method cleanUselessStates: model =
 
 				let usfSts = self#getUsefulStates in
@@ -2997,13 +2947,14 @@ struct
 				let newAccSts = Set.inter representation.acceptStates usfSts in
 				let usfSts = Set.add representation.initialState usfSts in
 
-				new model (Arg.Representation {
-								alphabet = usfAlf;
-								states = usfSts;
-								initialState = representation.initialState;
-								transitions = usfTrs;
-								acceptStates = newAccSts
-						} )
+				let fa = {
+						alphabet = usfAlf;
+						states = usfSts;
+						initialState = representation.initialState;
+						transitions = usfTrs;
+						acceptStates = newAccSts
+				} in
+					new model (Arg.Representation fa)
 
 
 			(**
@@ -3283,41 +3234,12 @@ struct
 					| _ -> super#checkProperty prop		
 					
 		(* Learn-OCaml support *)
-			method moduleName =
-				"FiniteAutomaton"
-
-			method xTypeName =
-				"finiteAutomaton"
-
-			method xTypeDeclString : string = {|
-				type symbol = char
-				type state = string
-				type finiteAutomaton = {
-					alphabet : symbol list;
-					states : state list;
-					initialState : state;
-					transitions : (state * symbol * state) list;
-					acceptStates : state list
-				}|}
-
+			method moduleName = FinAutForLearnOCaml.moduleName
+			method xTypeName = FinAutForLearnOCaml.xTypeName
+			method xTypeDeclString : string = FinAutForLearnOCaml.prelude
 			method toDisplayString (name: string): string =
-				toDisplayString name self#xTypeName self#representationx
-
-			method example : JSon.t =
-				JSon.parse {|
-				{
-					kind : "finite automaton",
-					description : "this is an example",
-					name : "example",
-					alphabet: ["w", "z"],
-					states : ["START", "X", "Z"],
-					initialState : "START",
-					transitions : [
-						["START", "w", "X"], ["X", "z", "X"]
-					],
-					acceptStates : ["Z"]
-				}
-			|}
+				FinAutForLearnOCaml.solution name self#representationx
+			method example : JSon.t = FinAutForLearnOCaml.example
 
 		end
 end
@@ -3886,10 +3808,227 @@ struct
 		end
 end
 
+# 1 "src/RegExpSyntax.ml"
+(*
+ * RegExpSyntax.ml
+ *
+ * This file is part of the OCamlFLAT library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * sep/2022 (amd) - New submodules RegExpConversions and RegExpForLearnOCaml
+ * jul/2021 (amd) - Now this module is client of the Scanner module and
+ *                  the erros are registered using the Error module.
+ * jan/2021 (amd) - Module in an independent file.
+ * jun/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Support types and functions for REs including a parser for REs.
+ *)
+
+open BasicTypes
+
+module RegExpTypes =
+struct
+	type tx =
+		string
+	type regularExpression =
+		tx
+	type t =
+		| Plus of t * t
+		| Seq of t * t
+		| Star of t
+		| Symb of symbol
+		| Empty
+		| Zero
+	type re =
+		t
+	type reTree =
+		| Fail
+		| Tree of word * t * reTree list
+end
+
+module type RegExpSyntaxSig =
+sig
+	open RegExpTypes
+	
+	val parse : string -> t
+	val toString : t -> string
+	val show : t -> unit
+end
+
+module RegExpSyntax : RegExpSyntaxSig =
+struct
+	open Scanner
+	open RegExpTypes
+
+	(*	Grammar:
+			E -> E + E | E E | E* | c | (E) | ()
+
+		Grammar with priorities:
+			E -> T | T + E
+			T -> F | F T
+			F -> A | A*
+			A -> P | c
+			P -> (E) | ()
+	*)
+	let rec parseExp () =
+		let t = parseTerm () in
+			match curr() with
+				| '+' -> skip(); Plus (t, parseExp ())
+				| _ -> t
+
+	and parseTerm () =
+		let f = parseFactor () in
+			match curr() with
+				| '+' | ')' | ' ' -> f
+				| _ -> Seq (f, parseTerm ())
+
+	and parseFactor () =
+		let a = parseAtom () in
+			match curr() with
+				| '*' -> skip(); (Star a)
+				| _ -> a
+
+	and parseAtom () =
+		match curr() with
+			| '~' -> skip(); Empty
+			| '!' -> skip(); Zero
+			| '(' -> skip(); parseParentised ()
+			| '+' | '*' -> invalid "Invalid use of wildcard\n"
+			| ' ' -> invalid "Premature end of expression\n"
+			| c -> skip(); (Symb (char2symb c))
+
+	and parseParentised () =
+		let e = parseExp () in (
+			match curr() with
+				| ')' -> skip(); e
+				| _ -> invalid "Right-parenthesis expected\n"
+		)
+
+	let parse s =
+		Scanner.start "RegExpSyntax" s;
+		try
+			parseExp ()
+		with Not_found ->
+			Zero
+
+	let rec toStringN n re =
+		match re with
+			| Plus(l, r) ->
+					(if n > 0 then "(" else "") ^
+					toStringN 0 l ^ "+" ^ toStringN 0 r
+					^ (if n > 0 then ")" else "")
+			| Seq(l, r) ->
+					(if n > 1 then "(" else "") ^
+					toStringN 1 l ^ toStringN 1 r
+					^ (if n > 1 then ")" else "")
+			| Star(r) ->
+					toStringN 2 r ^ "*"
+			| Symb(c) -> symb2str c
+			| Empty -> "~"
+			| Zero -> "!"
+
+	let toString re =
+		toStringN 0 re
+
+	let show re =
+		Util.println [toString re]
+end
+
+module RegExpConversions =
+struct
+	open RegExpTypes
+
+	let internalize (re: tx): t =
+		RegExpSyntax.parse re
+
+	let externalize (re: t): tx =
+		RegExpSyntax.toString re
+
+	let fromJSon j =
+		if JSon.isNull j || not (JSon.hasField j "kind") then
+			Zero
+		else
+			let re = JSon.fieldString j "re" in
+				RegExpSyntax.parse re
+
+	let toJSon (id: JSon.t) (rep: t): JSon.t =
+		let body =
+			JSon.makeAssoc [
+				("re", JSon.makeString (RegExpSyntax.toString rep));
+			]
+		in JSon.append id body
+end
+
+module RegExpForLearnOCaml =
+struct
+	open RegExpTypes
+
+	let moduleName =
+		"RegularExpression"
+
+	let xTypeName =
+		"regularExpression"
+
+	let solution (name: string) (repx: tx): string =
+		Printf.sprintf {zzz|
+		%s	%s
+		|zzz}	(* please, do not change this line *)
+			(FinAutForLearnOCaml.displayHeader name xTypeName)
+			(state2display repx)
+
+	let prelude : string = {|
+		type regularExpression = string
+		|}	(* please, do not change this line *)
+
+	let example : JSon.t =
+		JSon.parse {| {
+			kind : "regular expression",
+			description : "this is a simple example",
+			name : "example",
+			re : "w*+(w+yz)*"
+		}
+		|}	(* please, do not change this line *)
+end
+
+module RegExpSyntaxTests =
+struct
+	let active = false
+
+	let test0 () =
+		let re = RegExpSyntax.parse "ab+~*" in
+			RegExpSyntax.show re
+
+	let test1 () =
+		let re = RegExpSyntax.parse "~((a+b)*(cd)*)*" in
+			RegExpSyntax.show re
+
+	let runAll =
+		if Util.testing active "RegExpSyntax" then begin
+			test0 ();
+			test1 ()
+		end
+end
+# 1 "src/RegularExpression.ml"
 (*
  * RegularExpression.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -3920,15 +4059,11 @@ end
  *)
 
 open BasicTypes
-open RegExpSyntax
 
 module type RegularExpressionSig =
-sig	
-	type tx = string
-	type t = RegExpSyntax.t
-	type reTree =
-	| Fail
-	| Tree of word * t * reTree list
+sig
+	open RegExpTypes
+
 	val modelDesignation : string
 	class model :
 		(t,tx) Arg.alternatives ->
@@ -3967,49 +4102,12 @@ end
 
 module RegularExpression : RegularExpressionSig =
 struct
-	type tx = string
-
-	type t = RegExpSyntax.t
-	
-	type reTree =
-	| Fail
-	| Tree of word * t * reTree list
+	open RegExpTypes
 
 	let modelDesignation = "regular expression"
 
-	let internalize (re: tx): t =
-		RegExpSyntax.parse re
-
-	let externalize (re: t): tx =
-		RegExpSyntax.toString re
-
-	let fromJSon j =
-		if JSon.isNull j || not (JSon.hasField j "kind") then
-			RegExpSyntax.Zero
-		else
-			let re = JSon.fieldString j "re" in
-				RegExpSyntax.parse re
-
-	let toJSon (rep: t): JSon.t =
-		JSon.makeAssoc [
-			("re", JSon.makeString (RegExpSyntax.toString rep));
-		]
-
 	(* auxiliary functions *)
 	let seqConcat aset bset = Set.flatMap (fun s1 -> Set.map (fun s2 -> s1@s2) bset) aset
-
-	let displayHeader (name: string) (xTypeName: string) =
-		if name = "" then
-			""
-		else
-			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
-
-	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
-		Printf.sprintf {zzz|
-		%s	%s
-		|zzz}
-			(displayHeader name xTypeName)
-			(Util.string2DisplayString repx)
 
 	class model (arg: (t,tx) Arg.alternatives) =
 		object(self) inherit Model.model arg modelDesignation as super
@@ -4017,19 +4115,19 @@ struct
 			val representation: t =
 				match arg with
 					| Arg.Representation r -> r
-					| Arg.RepresentationX r -> internalize r
-					| _ -> fromJSon (Arg.fromAlternatives arg)
+					| Arg.RepresentationX r -> RegExpConversions.internalize r
+					| _ -> RegExpConversions.fromJSon (Arg.fromAlternatives arg)
 
 			initializer self#handleErrors	(* placement is crucial - after representation *)
 
 			method toJSon: JSon.t =
-				JSon.append (super#toJSon) (toJSon representation)
+				RegExpConversions.toJSon (super#toJSon) representation
 
 			method representation: t =
 				representation
 
 			method representationx: tx =
-				externalize representation
+				RegExpConversions.externalize representation
 
 			method validate = (
 
@@ -4358,29 +4456,14 @@ struct
 					| _ -> super#checkProperty prop
 
 		(* Learn-OCaml support *)
-			method moduleName =
-				"RegularExpression"
-
-			method xTypeName =
-				"regularExpression"
-
-			method xTypeDeclString : string = {|
-				type regularExpression = string
-				|}
-
+			method moduleName = RegExpForLearnOCaml.moduleName
+			method xTypeName = RegExpForLearnOCaml.xTypeName
+			method xTypeDeclString : string = RegExpForLearnOCaml.prelude
 			method toDisplayString (name: string): string =
-				toDisplayString name self#xTypeName self#representationx
-
-			method example : JSon.t =
-				JSon.parse {| {
-					kind : "regular expression",
-					description : "this is a simple example",
-					name : "example",
-					re : "w*+(w+yz)*"
-				} |}
+				RegExpForLearnOCaml.solution name self#representationx
+			method example : JSon.t = RegExpForLearnOCaml.example
 		end
 end
-
 
 module RegularExpressionTests: sig end =
 struct
@@ -4524,11 +4607,967 @@ struct
 			testMore ()
 		end
 end
+# 1 "src/FinEnuSyntax.ml"
+(*
+ * FinEnuSyntax.ml
+ *
+ * This file is part of the OCamlFLAT library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
 
+(*
+ * ChangeLog:
+ *
+ * sep/2022 (amd) - New module
+ *)
+
+ (*
+ * Description: Support types and functions for FEs.
+ *)
+
+open BasicTypes
+
+module FinEnuTypes =
+struct
+	type tx =
+		string list
+	type finiteEnumeration =
+		tx
+	type t =
+		words
+	type fe =
+		t
+end
+
+module FinEnuConversions =
+struct
+	open FinEnuTypes
+
+	let internalize (fe: tx): t =
+		Set.make (strs2words fe)
+
+	let externalize (fe: t): tx =
+		words2strs (Set.toList fe)
+
+	let fromJSon j =
+		if JSon.isNull j || not (JSon.hasField j "kind") then
+			Set.empty
+		else
+			let strings = JSon.fieldStringSet j "words" in
+			let words = Set.map str2word strings in
+				words
+	
+	let toJSon (id: JSon.t) (rep: t): JSon.t =
+		let body =
+			JSon.makeAssoc [
+				("words", JSon.makeStringSet (Set.map word2str rep))
+			]
+		in JSon.append id body
+end
+
+module FinEnuForLearnOCaml =
+struct
+	open FinEnuTypes
+
+	let moduleName =
+		"FiniteEnumeration"
+
+	let xTypeName =
+		"finiteEnumeration"
+
+	let solution (name: string) (repx: tx): string =
+		Printf.sprintf {zzz|
+		%s	%s
+		|zzz}	(* please, do not change this line *)
+			(FinAutForLearnOCaml.displayHeader name xTypeName)
+			(strings2display repx)
+
+	let prelude : string = {| {
+		type symbol = char
+		type state = string
+		type transition = state * symbol * state
+
+		type finiteAutomaton = {
+			alphabet : symbol list;
+			states : state list;
+			initialState : state;
+			transitions : transition list;
+			acceptStates : state list
+		}
+		|}	(* please, do not change this line *)
+
+	let example : JSon.t =
+		JSon.parse {| {
+			kind : "finite enumeration",
+			description : "this is an example",
+			name : "example",
+			words : ["Red", "Yellow", "Blue"]
+		}
+		|}	(* please, do not change this line *)
+
+end
+# 1 "src/FiniteEnumeration.ml"
+(*
+ * FiniteEnumeration.ml
+ *
+ * This file is part of the OCamlFLAT library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by João Gonçalves (jg)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
+ * may/2021 (amd) - Added support for an extern representation.
+ * mar/2021 (amd) - New module
+ *)
+
+(*
+ * Description: Finite language, directly defined as a set of words.
+ *)
+
+open BasicTypes
+
+module FiniteEnumeration =
+struct
+	open FinEnuTypes
+
+	let modelDesignation = "finite enumeration"
+
+	class model (arg: (t,tx) Arg.alternatives) =
+		object(self) inherit Model.model arg modelDesignation as super
+		
+			val representation: t =
+				match arg with
+					| Arg.Representation r -> r
+					| Arg.RepresentationX r -> FinEnuConversions.internalize r
+					| _ -> FinEnuConversions.fromJSon (Arg.fromAlternatives arg)
+
+			initializer self#handleErrors	(* placement is crucial - after representation *)
+
+			method representation: t =
+				representation
+
+			method representationx: tx =
+				FinEnuConversions.externalize representation
+
+			method toJSon: JSon.t =
+				FinEnuConversions.toJSon (super#toJSon) representation
+
+			method validate: unit = ()
+
+			method tracing : unit = ()
+
+			method accept (w: word): bool =
+				Set.belongs w representation
+
+			method generate (length: int): words =
+				Set.filter (fun w -> List.length w == length) representation
+
+			method checkProperty (prop: string) =
+				match prop with
+					| "finite enumeration" -> true
+					| _ -> super#checkProperty prop
+
+		(* Learn-OCaml support *)
+			method moduleName = FinEnuForLearnOCaml.moduleName
+			method xTypeName = FinEnuForLearnOCaml.xTypeName
+			method xTypeDeclString : string = FinEnuForLearnOCaml.prelude
+			method toDisplayString (name: string): string =
+				FinEnuForLearnOCaml.solution name self#representationx
+			method example : JSon.t = FinEnuForLearnOCaml.example
+		end
+end
+
+module FiniteEnumerationTests : sig end =
+struct
+	let active = false
+	
+	let fe_colors = {| {
+		kind : "finite enumeration",
+		description : "this is an example",
+		name : "colors",
+		words : ["Red", "Yellow", "Blue"]
+	} |}
+	
+	let exer_colors = {| {
+		kind : "exercise",
+		description : "this is an example",
+		name : "exer_colors",
+		problem : "Colors of length 3",
+		inside : ["Red"],
+		outside : ["","Yellow","Blue"],
+		properties : ["true"]
+	} |}
+
+	let test0 () =
+		let fe = new FiniteEnumeration.model (Arg.Text fe_colors) in
+		let e = new Exercise.exercise (Arg.Text exer_colors) in
+		let (ins,outs,props) = fe#checkExerciseFailures e in	
+			Util.printWords ins;
+			Util.printWords outs;
+			Util.printStrings props
+		
+	let runAll =
+		if Util.testing active "FiniteEnumeration" then begin
+			test0 ();
+		end
+end
+
+# 1 "src/CFGSyntax.ml"
+(*
+ * CFGSyntax.ml
+ *
+ * This file is part of the OCamlFLAT library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Artur Miguel Dias (amd)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * sep/2022 (amd) - New submodules CFGConversions and CFGForLearnOCaml
+ * jul/2021 (amd) - Now this module is client of the Scanner module and
+ *                  the erros are registered using the Error module.
+ * jan/2021 (amd) - Module moved to an independent file.
+ * dec/2019 (amd) - Initial version, inside the big file "OCamlFlatSupport.ml".
+ *)
+
+(*
+ * Description: Support types and functions for CFGs including a parser for CFGs.
+ *)
+ 
+open BasicTypes
+
+module CFGTypes =
+struct
+	type rule =
+		{ head : symbol; body : word; }
+	type rules =
+		rule Set.t
+	type tx = {
+		alphabet : symbolX list;
+		variables : variableX list;
+		initial : variableX;
+		rules : string list
+	}
+	type contextFreeGrammar =
+		tx
+	type t = {
+		alphabet : symbols;
+		variables : variables;
+		initial : variable;
+		rules : rules
+	}
+	type cfg =
+		t
+	type cfgTree =
+		  Leaf of symbol
+		| Root of symbol * cfgTree list
+end
+
+module type CFGSyntaxSig =
+sig
+	open CFGTypes
+
+	val parse : string Set.t -> rule Set.t
+	val parseLine : string -> rule Set.t
+	val toStringList : rule Set.t -> string list
+	val (-->) : symbol -> string -> rule
+	val show : rule Set.t -> unit
+end
+
+module CFGSyntax: CFGSyntaxSig =
+struct
+	open Scanner
+	open CFGTypes
+
+	let isWhite c =
+		List.mem c [' '; '\t']
+	
+	let rec parseHead () : symbol =
+		match curr() with
+			| ' ' -> invalid "Premature end of expression\n"
+			| c -> skip() ; char2symb c
+
+	let rec parseNeck (): unit =
+		match curr() with
+			| ' ' -> invalid "Premature end of expression\n"
+			| '-' -> skip();
+					if curr() = '>' then skip()
+					else invalid "Bad neck\n"
+			| _ -> invalid "Bad neck\n"
+
+	let rec parseBody (): word list =
+		match curr() with
+			| ' ' -> [[]]
+			| '|' -> skip(); []::parseBody ()
+			| '~' -> skip(); parseBody ()
+			| c -> skip();
+					match parseBody () with
+						| [] -> invalid "never happens"
+						| x::xs -> ((char2symb c)::x)::xs
+
+	let parseLine line: rule Set.t =
+		if String.trim line = "" then
+			Set.empty
+		else (
+			Scanner.start "CFGSyntax" line;
+			try
+				let h = parseHead () in
+				let _ = parseNeck () in
+				let bs = Set.make (parseBody ()) in
+					Set.map (fun b -> {head=h; body=b}) bs
+			with Not_found ->
+				Set.empty
+		)
+
+	let parse rs: rule Set.t =
+		Set.flatMap parseLine rs
+
+	let toString1 r: string =
+		let h = r.head in
+		let b = if r.body = [] then [epsilon] else r.body in
+		let full = [symb2str h; " -> "] @ (List.map symb2str b) in
+			String.concat "" full
+
+	let toString rs: string =
+		let rl = Set.toList rs in
+		String.concat "\n" (List.map toString1 rl)
+
+	let toStringList rs: string list =
+		let rl = Set.toList rs in
+			List.map toString1 rl
+	
+	let (-->) h b : rule =
+		{ head = h; body = str2word b } ;;
+
+	let show rs =
+		Util.println [toString rs]
+end
+
+module CFGConversions =
+struct
+	open CFGTypes
+
+	let internalize (cfg: tx): t = {
+		alphabet = symbolsX2symbols cfg.alphabet;
+		variables = symbolsX2symbols cfg.variables;
+		initial = symbX2symb cfg.initial;
+		rules = CFGSyntax.parse (Set.make cfg.rules)
+	}
+
+	let externalize (cfg: t): tx = {
+		alphabet = symbols2symbolsX cfg.alphabet;
+		variables = symbols2symbolsX cfg.variables;
+		initial = symb2symbX cfg.initial;
+		rules = CFGSyntax.toStringList cfg.rules
+	}
+
+	let fromJSon j =
+		if JSon.isNull j || not (JSon.hasField j "kind") then {
+			alphabet = Set.empty;
+			variables = Set.make [draftVar];
+			initial = draftVar;
+			rules = Set.empty;
+		}
+		else {
+			alphabet = JSon.fieldSymbolSet j "alphabet";
+			variables = JSon.fieldSymbolSet j "variables";
+			initial = JSon.fieldSymbol j "initial";
+			rules = CFGSyntax.parse (JSon.fieldStringSet j "rules");
+		}
+
+	let rule2str {head=h; body=b} =
+		let bb = if b = [] then [epsilon] else b in
+			(symb2str h) ^ " -> " ^ (word2str bb)
+
+	let toJSon (id: JSon.t) (rep: t): JSon.t =
+		let body =
+			JSon.makeAssoc [
+				("alphabet", JSon.makeSymbolSet rep.alphabet);
+				("variables", JSon.makeSymbolSet rep.variables);
+				("initial", JSon.makeSymbol rep.initial);
+				("rules", JSon.makeStringSet (Set.map rule2str rep.rules))
+			]
+		in JSon.append id body
+end
+
+module CFGForLearnOCaml =
+struct
+	open CFGTypes
+
+	let moduleName =
+		"ContextFreeGrammar"
+
+	let xTypeName =
+		"contextFreeGrammar"
+
+	let solution (name: string) (repx: tx): string =
+		Printf.sprintf {zzz|
+		%s{
+			alphabet = %s;
+			variables = %s;
+			initial = %s;
+			rules = %s
+		}
+		|zzz}	(* please, do not change this line *)
+			(FinAutForLearnOCaml.displayHeader name xTypeName)
+			(symbolsX2display repx.alphabet)
+			(symbolsX2display repx.variables)
+			(symbX2display repx.initial)
+			(strings2display repx.rules)
+
+	let prelude : string =
+		Printf.sprintf {zzz|
+			type symbol = %s
+			type variable = %s
+			type rule = string
+			type contextFreeGrammar = {
+				alphabet : symbol list;
+				variables : variable list;
+				initial : variable;
+				rules : rule list
+			}
+		|zzz}	(* please, do not change this line *)
+				symbolTypeName symbolTypeName
+
+		let example : JSon.t =
+			JSon.parse {| {
+				kind : "context free grammar",
+				description : "this is an example",
+				name : "cfg_simple",
+				alphabet : ["0", "1"],
+				variables : ["S", "X"],
+				initial : "S",
+				rules : [ "S -> 1S0 | X", "X -> 0X1 | ~" ]
+			}
+			|}	(* please, do not change this line *)
+end
+
+module CFGSyntaxTests =
+struct
+	let active = false
+
+	let test0 () =
+		let cfg = Set.make [ "S -> aTb | ~"; "T -> aSb" ] in
+		let rules = CFGSyntax.parse cfg in
+			CFGSyntax.show rules
+
+	let test1 () =
+		let cfg = Set.make ["S -> aSb | ~"] in
+		let rules = CFGSyntax.parse cfg in
+			CFGSyntax.show rules
+
+	let runAll =
+		if Util.testing active "CFGSyntax" then begin
+			Util.header "test0";
+			test0 ();
+			Util.header "test1";
+			test1 ();
+			Util.header ""
+		end
+end
+# 1 "src/CFGChomsky.ml"
+(*
+ * ChomskyNormalForm.ml
+ *
+ * This file is part of the OCamlFLAT library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Guilherme Fernandes (gf)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * sep/2022 (amd) - Adapted the Guilherme code to the context of OCamlFLAT
+ * jul/2022 (gf) - New module (original code inside the "contributions" dir)
+ *)
+
+(*
+ * Description: ???
+ *)
+ 
+open BasicTypes
+
+module type ChomskyNormalFormSig =
+sig
+	open CFGTypes
+
+	val chomsky : cfg -> cfg	
+	val cykAccept : cfg -> word -> bool	
+	val accept : cfg -> word -> bool	
+end
+
+module ChomskyNormalForm : ChomskyNormalFormSig =
+struct
+	open CFGTypes
+(*Remove rule rule from grammar cfg
+  and return a new grammar*)
+let rec removeRule (rule : rule) (cfg : cfg) : cfg = 
+  let newRules = Set.filter (fun x -> x <> rule) cfg.rules in 
+  {alphabet = cfg.alphabet;
+  variables = cfg.variables;
+  initial = cfg.initial;
+  rules = newRules
+  }
+;;
+
+(*Generate a random char*)
+let randVar (forbiddenSymbols : symbols) : symbol =
+	let var = ref (Char.uppercase_ascii (Char.chr (97 + (Random.int 26)))) in
+	while Set.belongs (char2symb !var) forbiddenSymbols do 
+		var := Char.uppercase_ascii (Char.chr (97 + (Random.int 26))) 
+	done;
+	char2symb !var
+;;
+
+(* return the symbols used in grammar cfg *)
+let usedSymbols (cfg : cfg) : symbols = 
+	Set.union cfg.variables cfg.alphabet
+;;
+
+(* return the direct derivations of the 
+   variable var in grammar cfg*)
+let directDeriv (var : symbol) (cfg : cfg) : rules =
+	Set.filter ( fun x -> x.head = var) cfg.rules
+;;
+
+(* return the number of direct derivations
+ of the variable var in grammar cfg*)
+let numberOfProdVar (var : symbol) (cfg : cfg) : int = 
+	Set.size (directDeriv var cfg)
+;;
+
+
+(*returns the rule with a body equal to bdy and,
+  if it does not exist, generates a new one with the body bdy*)
+  (* in rulesWithSameBdy it is necessary to check
+  	if numberOfProdVar x.head is equal to 1
+	because if not, we may be changing
+	the grammar ex: S -> a
+	S -> b
+	if we look for bdy 'a' we will find the S
+	but we will also add production b
+	the grammar
+	 *)   
+let getRule (bdy : word) (cfg : cfg) : rule = 
+	let rulesWithSameBdy =
+			Set.filter ( fun x -> x.body = bdy && numberOfProdVar x.head cfg = 1) cfg.rules in
+		if Set.size rulesWithSameBdy > 0 then 
+			Set.hd rulesWithSameBdy
+		else
+			{head = randVar (usedSymbols cfg); body = bdy}
+;;
+
+
+(*checks if there is a rule in grammar cfg that 
+  contains the initial variable on the right-hand side*)
+let containsSInRHS (cfg : cfg) : bool = 
+	Set.exists (fun x -> List.mem cfg.initial x.body) cfg.rules
+;;
+
+(* adds a new rule to grammar cfg and sSymb indicates if 
+  variable in the left-hand side is the initial variable*)
+let addRule (rule : rule) (cfg : cfg) (sSymb : bool): cfg = 
+  {alphabet = cfg.alphabet;
+  variables = Set.union (Set.make [rule.head]) cfg.variables;
+  initial = if sSymb then rule.head else cfg.initial;
+  rules = Set.cons rule cfg.rules
+  }
+;;
+
+(*START*)
+(*Eliminate the start symbol from right-hand side *)
+let delSFromRHS (cfg : cfg) : cfg = 
+  if containsSInRHS cfg then 
+    let newS = randVar (usedSymbols cfg) in
+    addRule {head = newS; body = [cfg.initial]} cfg true
+  else cfg
+;;
+
+(*------------------------------------------------------------------------------------------------*)
+
+(*checks if symbol var is a cfg grammar variable*)
+let isVariable (var : symbol) (cfg : cfg) : bool = 
+  Set.belongs var cfg.variables
+;;
+
+(*checks if symbol symbol is a terminal symbol*)
+let isTerminalSymbol (symbol : symbol) (cfg : cfg) : bool = 
+  Set.belongs symbol cfg.alphabet
+;;
+(*checks if var produces the word in grammar cfg
+  and seen are the rules already parsed*)
+let rec prodWord (var : symbol) (word : word) (cfg : cfg) (seen : rules): bool = 
+  let direct = directDeriv var cfg in 
+  let words = Set.map (fun x -> x.body) direct in 
+		Set.belongs word words 
+	|| Set.exists (fun x -> not (Set.belongs x seen) 
+		&& List.for_all (fun y -> prodWord y word cfg (Set.cons x seen)) x.body) direct
+;; 
+
+(*checks if var produces the word in grammar cfg*)
+let varProdWord (var : symbol) (word : word) (cfg : cfg) : bool = 
+  prodWord var word cfg Set.empty
+;;
+
+(*checks if var produces the empty word in grammar cfg*)
+let prodEpsilon (var : symbol) (cfg : cfg) : bool =
+  varProdWord var [] cfg 
+;;
+
+(*generates all possible words by applying the epsilon
+  transformation, if the variable we are analyzing derives epsilon*)
+let rec epsilonProdsCombs (word : word) (cfg : cfg) : words = 
+  match word with
+  | [] -> Set.make [[]]
+  | hd::tl -> let a = epsilonProdsCombs tl cfg in
+              if prodEpsilon hd cfg then 
+                let b = Set.map ( fun x -> hd::x) a in
+                if numberOfProdVar hd cfg > 1 then
+                  Set.union a b
+                else a
+              else
+                Set.map (fun x -> hd::x) a
+;;
+
+
+(*test*)
+let rec print rules =
+  match rules with
+  | [] -> Format.printf "\n"
+  | hd::tl ->
+		Format.printf "{head = %s; body = " (symb2str hd.head); 
+		List.iter (fun x -> Format.printf "%s" (symb2str x)) hd.body;
+		Format.printf "}\n";
+		Format.print_flush ();
+		print tl
+;;
+
+(*for each element x in bodies 
+  add a rule with head leftSide and body x*)
+let rec addNewRules (leftSide : symbol) (bodies : words) (cfg : cfg) : cfg =
+ 	Set.match_ bodies
+		(fun () -> cfg)
+		(fun hd tl ->
+			let nCfg = addNewRules leftSide tl cfg in
+              if hd <> [leftSide] then
+                addRule {head = leftSide; body = hd} nCfg false
+              else nCfg)
+  ;;
+
+(*verifies if symb is the cfg grammar start symbol *)
+let isStartSymbol (symb : symbol) (cfg : cfg) : bool = 
+  symb = cfg.initial
+;;
+
+(*Eliminate ε-rules of cfgRules
+  and returns a new grammar without ε-rules *)
+  let rec delEpsilonRules (cfgRules: rules) (cfg : cfg) : cfg =
+ 	Set.match_ cfgRules
+		(fun () -> cfg)
+		(fun hd tl ->
+			let nCfg = delEpsilonRules tl cfg in
+              let epsilonProd = epsilonProdsCombs hd.body cfg in 
+              let cfgWithRules = addNewRules hd.head epsilonProd nCfg in
+              if isStartSymbol hd.head cfgWithRules then 
+                cfgWithRules 
+              else 
+                removeRule {head = hd.head; body = []} cfgWithRules)
+;;
+
+
+
+
+(*DEL*)
+(*Eliminate ε-rules of cfg grammar*)
+let cleanEpsilonRules (cfg : cfg) : cfg = 
+  delEpsilonRules cfg.rules cfg 
+;;
+
+
+
+
+
+(*------------------------------------------------------------------------------------------------*)
+
+(*checks if rule derivates only one variable*)
+let isAnUnitProduction (rule : rule) (cfg : cfg) : bool = 
+  List.length rule.body = 1 && isVariable (List.hd rule.body) cfg
+;;
+
+let rec addRules (rules : rules ) (cfg : cfg) : cfg =
+	Set.match_ rules
+		(fun () -> cfg)
+		(fun hd tl -> addRules tl (addRule hd cfg false))
+
+(*UNIT*)
+(*let unitFor1 (seen : rules) (rule : rule) (cfg : cfg) : rules * cfg = 
+  let nCfg = removeRule rule cfg in
+  let direct = directDeriv (List.hd rule.body) nCfg in 
+  let words = List.map (fun x -> x.body) direct in
+  let nW = List.filter( fun x -> not(List.mem {head = rule.head; body = x} seen)) words in
+  let analyzed = List.map( fun x-> {head = rule.head; body = x})nW in
+  (analyzed, addNewRules rule.head nW nCfg)
+;;
+
+(* Eliminate unit rules and seen
+  are the rules already parsed*)
+let rec processUnitProduction (seen : rules) (cfgRules: rules) (cfg : cfg) : cfg = 
+  match cfgRules with
+  | [] -> cfg
+  | hd::tl -> if isAnUnitProduction hd cfg then
+                let (a, b) = unitFor1 seen hd cfg in
+                processUnitProduction (seen@a) b.rules b
+              else 
+                processUnitProduction seen tl cfg
+;;*)
+let unitFor1 (seen : rules) (rule : rule) (cfg : cfg) : rules  = 
+  let direct = directDeriv (List.hd rule.body) cfg in 
+  let words = Set.map (fun x -> x.body) direct in
+  let nW = Set.filter ( fun x -> not (Set.belongs {head = rule.head; body = x} seen)) words in
+  Set.map ( fun x-> {head = rule.head; body = x}) nW 
+;;
+
+(* Eliminate unit rules and seen
+  are the rules already parsed*)
+let rec processUnitProduction (seen : rules) (cfgRules: rules) (cfg : cfg) : cfg = 
+	Set.match_ cfgRules
+		(fun () -> cfg)
+		(fun hd tl ->
+			let nCfg = processUnitProduction seen tl cfg in
+              if isAnUnitProduction hd nCfg then
+                let sdnCfg = removeRule hd nCfg in
+                let rules = unitFor1 seen hd sdnCfg in
+                processUnitProduction (Set.union rules seen) rules (addRules rules sdnCfg)
+              else 
+                nCfg)
+;;
+
+(*UNIT*)  
+(*Eliminate unit rules from cfg grammar*)
+let rec delUnitProductions (cfgRules: rules) (cfg : cfg) : cfg = 
+  processUnitProduction Set.empty cfgRules cfg;;
+
+(*------------------------------------------------------------------------------------------------*)
+
+(*checks if the right-hand side of the 
+  rule has one isolated terminal symbol*)
+let isNonSolitaryTerminalsRule (rule : rule) (cfg : cfg) : bool = 
+  let terminals = List.filter ( fun x -> isTerminalSymbol x cfg) rule.body in
+        List.length terminals > 1 
+    ||  (List.length terminals > 0 && List.length rule.body > 1)
+;;
+
+(*removes the non solitary terminal symbols from word and
+  add a new rule to cfg grammar for each one
+  and returns a ( new word * new grammar)*)
+let rec addRulesFromNonSolitary (bdy : word) (cfg : cfg) : word * cfg = 
+  match bdy with
+  | [] -> (bdy, cfg)
+  | hd::tl -> let (a, b) = addRulesFromNonSolitary tl cfg in
+              if isTerminalSymbol hd b then
+                let rule = getRule [hd] b in
+                let nCfg = addRule rule b false in
+                (rule.head::a, nCfg)
+              else
+                (hd::a, b)
+;;
+
+(*TERM*)
+(*Eliminate rules with nonsolitary terminals*)
+(*let rec delRulesNonSolitaryTerminals (cfgRules: rules) (cfg : cfg) : cfg = (*trocar nome*)
+  match cfgRules with
+  | [] -> cfg
+  | hd::tl -> if isNonSolitaryTerminalsRule hd cfg then 
+                let (a, b) = cleanNonSolitary hd.body cfg in
+                let nCfg = addRule {head = hd.head; body = a} b false in
+                delRulesNonSolitaryTerminals tl (removeRule hd nCfg)
+              else
+                delRulesNonSolitaryTerminals tl cfg
+
+;;*)
+
+
+let rec processRulesWithNonSolitaryTerminals (cfgRules: rules) (cfg : cfg) : cfg = 
+	Set.match_ cfgRules
+		(fun () -> cfg)
+		(fun hd tl ->
+			let nCfg = processRulesWithNonSolitaryTerminals tl cfg in
+              if isNonSolitaryTerminalsRule hd nCfg then 
+                let (a, b) = addRulesFromNonSolitary hd.body nCfg in
+                addRule {head = hd.head; body = a} (removeRule hd b) false 
+              else
+                nCfg)
+;;
+
+
+(*------------------------------------------------------------------------------------------------*)
+(* checks if the rule has more than 2 
+  non terminal symbols in right-hand side*)
+let hasMoreThan2NonTerminalsInRHS (rule : rule) (cfg : cfg) : bool = 
+    let nonTerminalsInRHS = List.filter ( fun x -> isVariable x cfg) rule.body in
+    List.length nonTerminalsInRHS > 2
+;;
+
+(* split the word when it finds the first variable*)
+let rec splitBodyByVariables (body:word) (cfg : cfg) : word * word = 
+	match body with
+	| [] -> ([], [])
+	| hd::tl -> let (a, b) = splitBodyByVariables tl cfg in
+							if isVariable hd cfg then 
+								([hd], tl)
+							else
+								(hd::a, b)
+;;
+
+(*let binFor1 (rule : rule) (cfg : cfg) : cfg = 
+  let cfgWithoutHd = removeRule rule cfg in 
+  let (a, b) = splitBodyByVariables rule.body cfgWithoutHd in
+  let var = randVar (usedSymbols cfgWithoutHd) in 
+  let nCfg = addRule {head = rule.head; body = a@[var]} cfgWithoutHd false in
+  addRule {head = var; body = b} nCfg false
+;;*)
+
+
+let binFor1 (rule : rule) (cfg : cfg) : rules = 
+  let (a, b) = splitBodyByVariables rule.body cfg in
+  let var = randVar (usedSymbols cfg) in 
+	Set.make [{head = rule.head; body = a@[var]}; {head = var; body = b}]
+;;
+
+let rec processRHSwithMoreThan2NonTerminals (cfgRules: rules) (cfg : cfg) : cfg = 
+	Set.match_ cfgRules
+		(fun () -> cfg)
+		(fun hd tl ->
+			let nCfg = processRHSwithMoreThan2NonTerminals tl cfg in
+              if hasMoreThan2NonTerminalsInRHS hd nCfg then 
+                let cfgWithoutHd = removeRule hd nCfg in 
+                let rules = binFor1 hd cfgWithoutHd in
+                let sdCfg = addRules rules cfgWithoutHd in
+                processRHSwithMoreThan2NonTerminals rules sdCfg
+              else
+                nCfg)
+;;
+
+(*BIN*)
+(*Eliminate right-hand sides with more than 2 nonterminals*)
+(*let rec processRHSwithMoreThan2NonTerminals (cfgRules: rules) (cfg : cfg) : cfg = 
+  match cfgRules with
+  | [] -> cfg
+  | hd::tl -> if hasMoreThan2NonTerminalsInRHS hd cfg then 
+                let sdCfg = binFor1 hd cfg in
+                processRHSwithMoreThan2NonTerminals sdCfg.rules sdCfg
+              else
+                processRHSwithMoreThan2NonTerminals tl cfg
+;;*)
+
+(*let rec delRHSwithMoreThan2NonTerminals (cfgRules: rules) (cfg : cfg) : cfg = 
+  match cfgRules with
+  | [] -> cfg
+  | hd::tl -> let nCfg = delRHSwithMoreThan2NonTerminals tl cfg in 
+              if hasMoreThan2NonTerminalsInRHS hd nCfg then 
+                binFor1 hd nCfg   // It doesn't work because we need to
+                                  // analyze the new rules added in binFor1
+              else
+                nCfg
+
+            
+;;*)
+
+
+
+(*------------------------------------------------------------------------------------------------*)
+(*Convert cfg grammar to Chomsky normal form*)
+let chomsky (cfg: cfg) : cfg =
+  let start = delSFromRHS cfg in
+  let term = processRulesWithNonSolitaryTerminals start.rules start in
+  let bin = processRHSwithMoreThan2NonTerminals term.rules term in 
+  let del = cleanEpsilonRules bin in
+  let unit = delUnitProductions del.rules del in
+  unit 
+;;
+
+
+(* IMPERATIVE FORM of cykAccept*)
+
+(* https://www.geeksforgeeks.org/cocke-younger-kasami-cyk-algorithm/ *)
+
+(*check if rule derivate variables
+  pre: rule is in chomsky form*)
+let prodVars (rule : rule) : bool =
+    List.length rule.body = 2
+;;
+
+let cykAccept (cfg: cfg) (w: word) =
+  if w = [] then
+	prodEpsilon cfg.initial cfg
+  else
+    let n = List.length w in
+    let matrix = Array.make_matrix n n (Set.empty) in
+    for j = 0 to (n-1) do
+      let vars = Set.filter(fun x -> List.length x.body = 1 && List.nth x.body 0 = List.nth w j) cfg.rules in
+      let lhs = Set.map ( fun x -> x.head) vars in
+      matrix.(j).(j) <- Set.union matrix.(j).(j) lhs;
+      for i = j downto 0 do 
+        for k = i to (j-1) do
+          let vars = Set.filter(fun x -> prodVars x && Set.belongs (List.nth x.body 0) matrix.(i).(k)
+                                          && Set.belongs (List.nth x.body 1) matrix.(k+1).(j)) cfg.rules in
+          let lhs = Set.map ( fun x -> x.head) vars in
+          matrix.(i).(j) <- Set.union matrix.(i).(j) lhs
+        done
+      done
+    done; 
+    Set.belongs cfg.initial matrix.(0).(n-1)
+
+let accept (cfg: cfg) (w: word) =
+	cykAccept (chomsky cfg) w
+
+end
+# 1 "src/ContextFreeGrammar.ml"
 (*
  * ContextFreeGrammar.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -4563,24 +5602,13 @@ open BasicTypes
 
 module type ContextFreeGrammarSig =
 sig
-	type cfgTree = Leaf of char | Root of char * cfgTree list
-	type tx = {
-		alphabet : symbol list;
-		variables : variable list;
-		initial : variable;
-		rules : string list
-	}
-	type t = {
-		alphabet : symbols;
-		variables : variables;
-		initial : variable;
-		rules : CFGSyntax.rules
-	}
+	open CFGTypes
+
 	val modelDesignation : string
 	
 	val first : word -> bool -> t -> symbol Set.t
 	val follow : symbol -> bool -> t -> symbol Set.t
-	val lookahead : CFGSyntax.rule -> bool -> t -> symbol Set.t
+	val lookahead : rule -> bool -> t -> symbol Set.t
 	
 	class model :
 		(t,tx) Arg.alternatives ->
@@ -4597,7 +5625,7 @@ sig
 				method isRegular: bool
 				method first: word -> symbol Set.t
 			  method follow: symbol -> symbol Set.t
-			  method lookahead: CFGSyntax.rule -> symbol Set.t
+			  method lookahead: rule -> symbol Set.t
 				method accept: word -> bool
 				method acceptWithTracing: word -> unit
 				method generate: int -> words
@@ -4616,69 +5644,14 @@ sig
 			end
 end
 
+
+
+
 module ContextFreeGrammar : ContextFreeGrammarSig =
 struct
-  open CFGSyntax
-
-	type cfgTree = Leaf of char | Root of char * cfgTree list
-
-	open CFGSyntax
-
-	type tx = {
-		alphabet : symbol list;
-		variables : variable list;
-		initial : variable;
-		rules : string list
-	}
-
-	type t = {
-		alphabet : symbols;
-		variables : variables;
-		initial : variable;
-		rules : CFGSyntax.rules
-	}
+	open CFGTypes
 
 	let modelDesignation = "context free grammar"
-
-	let internalize (cfg: tx): t = {
-		alphabet = Set.make cfg.alphabet;
-		variables = Set.make cfg.variables;
-		initial = cfg.initial;
-		rules = CFGSyntax.parse (Set.make cfg.rules)
-	}
-
-	let externalize (cfg: t): tx = {
-		alphabet = Set.toList cfg.alphabet;
-		variables = Set.toList cfg.variables;
-		initial = cfg.initial;
-		rules = CFGSyntax.toStringList cfg.rules
-	}
-
-	let fromJSon j =
-		if JSon.isNull j || not (JSon.hasField j "kind") then {
-			alphabet = Set.empty;
-			variables = Set.make [draftVar];
-			initial = draftVar;
-			rules = Set.empty;
-		}
-		else {
-			alphabet = JSon.fieldSymbolSet j "alphabet";
-			variables = JSon.fieldSymbolSet j "variables";
-			initial = JSon.fieldSymbol j "initial";
-			rules = CFGSyntax.parse (JSon.fieldStringSet j "rules");
-		}
-	
-	let rule2str {head=h; body=b} =
-		let bb = if b = [] then [epsilon] else b in
-			(symb2str h) ^ " -> " ^ (word2str bb)
-
-	let toJSon (rep: t): JSon.t =
-		JSon.makeAssoc [
-			("alphabet", JSon.makeSymbolSet rep.alphabet);
-			("variables", JSon.makeSymbolSet rep.variables);
-			("initial", JSon.makeSymbol rep.initial);
-			("rules", JSon.makeStringSet (Set.map rule2str rep.rules))
-		]
 
 	(*------Auxiliary functions---------*)
 
@@ -4725,28 +5698,6 @@ struct
 		let hasVar w = List.exists (fun c -> Set.belongs c vs) w in
 		let ws = Set.filter (fun w -> not (hasVar w)) ws in
 			Set.map (fun w -> removeEpsi w) ws
-
-	let displayHeader (name: string) (xTypeName: string) =
-		if name = "" then
-			""
-		else
-			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
-
-	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
-		Printf.sprintf {zzz|
-		%s{
-			alphabet = %s;
-			variables = %s;
-			initial = %s;
-			rules = %s
-		}
-		|zzz}
-			(displayHeader name xTypeName)
-			(Util.symbolList2DisplayString repx.alphabet)
-			(Util.symbolList2DisplayString repx.variables)
-			(Util.symbol2DisplayString repx.initial)
-			(Util.stringList2DisplayString repx.rules)
-
 
   let removeEpsilonFromWord w =
     List.filter (fun c -> c <> epsilon) w
@@ -4854,8 +5805,8 @@ struct
 			val representation: t =
 				match arg with
 					| Arg.Representation r -> r
-					| Arg.RepresentationX r -> internalize r
-					| _ -> fromJSon (Arg.fromAlternatives arg)
+					| Arg.RepresentationX r -> CFGConversions.internalize r
+					| _ -> CFGConversions.fromJSon (Arg.fromAlternatives arg)
 
 			initializer self#handleErrors	(* placement is crucial - after representation *)
 
@@ -4863,10 +5814,10 @@ struct
 				representation
 
 			method representationx: tx =
-				externalize representation
+				CFGConversions.externalize representation
 
 			method toJSon: JSon.t =
-				JSon.append (super#toJSon) (toJSon representation)
+				CFGConversions.toJSon (super#toJSon) representation
 
 			method validate: unit = (
 
@@ -4967,7 +5918,12 @@ struct
 			*
 			* @returns bool -> true if it accepts the word, false otherwise
 			*)
+
+
 			method accept (testWord:word) : bool =
+				ChomskyNormalForm.accept (self#representation) testWord
+
+			method private acceptXXX (testWord:word) : bool =
 
 				(* any word with a symbol not from the cfg alphabet will not be accepted
 				if not (Set.subset (Set.make testWord) representation.alphabet) then false else
@@ -5174,37 +6130,12 @@ struct
 					| _ -> super#checkProperty prop
 
 		(* Learn-OCaml support *)
-			method moduleName =
-				"ContextFreeGrammar"
-
-			method xTypeName =
-				"contextFreeGrammar"
-
-			method xTypeDeclString : string = {|
-				type symbol = char
-				type variable = char
-				type rule = string
-				type contextFreeGrammar = {
-					alphabet : symbol list;
-					variables : variable list;
-					initial : variable;
-					rules : rule list
-				}
-				|}
-
+			method moduleName = CFGForLearnOCaml.moduleName
+			method xTypeName = CFGForLearnOCaml.xTypeName
+			method xTypeDeclString : string = CFGForLearnOCaml.prelude
 			method toDisplayString (name: string): string =
-				toDisplayString name self#xTypeName self#representationx
-
-			method example : JSon.t =
-				JSon.parse {| {
-					kind : "context free grammar",
-					description : "this is an example",
-					name : "cfg_simple",
-					alphabet : ["0", "1"],
-					variables : ["S", "X"],
-					initial : "S",
-					rules : [ "S -> 1S0 | X", "X -> 0X1 | ~" ]
-				} |}
+				CFGForLearnOCaml.solution name self#representationx
+			method example : JSon.t = CFGForLearnOCaml.example
 		end
 end
 
@@ -5245,283 +6176,51 @@ struct
 		let ws = m#generate 4 in
 			Util.printWords ws
 
+	let show m =
+		let j = m#toJSon in
+			JSon.show j
+	
+	let showB b =
+		if b then print_string "YES\n"
+		else print_string "NO\n"	
+	
+	let testChomsky () =
+		let m = new ContextFreeGrammar.model (Arg.Predef "cfg_balanced") in
+			showB (m#accept (word ""));			
+			showB (m#accept (word "[[[]]]"));			
+			showB (m#accept (word "[[][][]][]"));		
+			showB (m#accept (word "[[][]]][]"))			
+
+	let testExercice () =
+		let e = new Exercise.exercise (Arg.Predef "exer_balanced") in
+		let g = new ContextFreeGrammar.model (Arg.Predef "cfg_balanced") in
+		let b = g#checkExercise e in
+			showB b
+
 	let runAll =
 		if Util.testing active "ContextFreeGrammar" then begin
+		(*
 			test0 ();
 			test1 ();
 			testRegular ();
 			testAcc ();
 			testTrace ();
-			testGen ()
+			testGen ()*)
+			testExercice()
 		end
 end
 
-(*
- * PushdownAutomaton.ml
- *
- * This file is part of the OCamlFlat library
- *
- * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
- * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
- *
- * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
- * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
- *
- * This software is distributed under the terms of the GPLv3 license.
- * See the included LICENSE file for details.
- *
- *  Written by Carlos Freitas (cf)
- *)
 
-(*
- * ChangeLog:
- *
- * ???/2022 (cf) - ???.
- * may/2022 (amd) - Initial skeleton.
- *)
-
-(*
- * Description: Pushdown automata functionality.
- *)
-
+# 3 "src/RDParser.ml"
 open BasicTypes
-
-module type PushdownAutomatonSig = sig
-
-	type transition = state * symbol * symbol * state * symbol list
-	type transitions = transition set
-	type tx = {
-		inputAlphabet: symbol list;
-		stackAlphabet: symbol list;
-		states: state list;
-		initialState: state;
-		initialStackSymbol: symbol;
-		transitions: transition list;
-		acceptStates: state list;
-		criteria: bool
-	}
-	type t = {
-		inputAlphabet : symbols;
-		stackAlphabet : symbols;
-		states : states;
-		initialState : state;
-		initialStackSymbol : symbol;
-		transitions : transitions;
-		acceptStates : states;
-		criteria: bool; (* true = acceptStates | false = emptyStack *) 
-	}
-	val modelDesignation : string
-	class model :
-		(t,tx) Arg.alternatives ->
-			object
-				method id: Entity.t
-				method errors : string list
-				method handleErrors : unit
-				method toJSon: JSon.t
-				method representation : t
-				method representationx : tx
-				method validate : unit
-				
-				method tracing : unit
-
-				method accept : word -> bool
-				method generate : int -> words	
-			
-			(* Exercices support *)
-				method checkProperty : string -> bool
-				method checkExercise : Exercise.exercise -> bool
-				method checkExerciseFailures : Exercise.exercise
-											-> words * words * properties
-
-			(* Learn-OCaml support *)
-				method moduleName : string
-				method xTypeName : string
-				method xTypeDeclString : string
-				method toDisplayString : string -> string
-				method example : JSon.t			end
-end
-
-module PushdownAutomaton : PushdownAutomatonSig =
-struct
-
-	type transition =
-		  state			(* state *)	
-		* symbol		(* current symbol on top of the stack *)
-		* symbol		(* consumed input symbol *)
-		* state			(* next state *)
-		* symbol list	(* new top of stack*)
-
-	type transitions = transition set
-
-	type tx = {
-		inputAlphabet: symbol list;
-		stackAlphabet: symbol list;
-		states: state list;
-		initialState: state;
-		initialStackSymbol: symbol;
-		transitions: transition list;
-		acceptStates: state list;
-		criteria: bool
-	}
-	
-	type t = {
-		inputAlphabet: symbols;		(* Input Alphabet *)
-		stackAlphabet: symbols;		(* Stack Alphabet *)
-		states: states;				(* States *)
-		initialState: state;		(* Initial state *)
-		initialStackSymbol: symbol;	(* Initial Symbol on the Stack *)
-		transitions: transitions;	(* Transition relation *)
-		acceptStates: states;		(* Accept states *)
-		criteria: bool				(* true = acceptStates | false = emptyStack *)
-	}
-
-	let modelDesignation = "pushdown automaton"
-
-	let internalize (pda: tx): t = {
-		inputAlphabet = Set.make pda.inputAlphabet;
-		stackAlphabet = Set.make pda.stackAlphabet;
-		states = Set.make pda.states;
-		initialState = pda.initialState;
-		initialStackSymbol = pda.initialStackSymbol;
-		transitions = Set.make pda.transitions;
-		acceptStates = Set.make pda.acceptStates;
-		criteria = pda.criteria
-	}
-
-	let externalize (pda: t): tx = {
-		inputAlphabet = Set.toList pda.inputAlphabet;
-		stackAlphabet = Set.toList pda.stackAlphabet;
-		states = Set.toList pda.states;
-		initialState = pda.initialState;
-		initialStackSymbol = pda.initialStackSymbol;
-		transitions = Set.toList pda.transitions;
-		acceptStates = Set.toList pda.acceptStates;
-		criteria = pda.criteria
-	}
-
-	let fromJSon (j: JSon.t): t =
-		if JSon.isNull j || not (JSon.hasField j "kind") then {			
-			inputAlphabet = Set.empty;
-			stackAlphabet = Set.make [draftVar];
-			states = Set.make [draftState];
-			initialState = draftState;
-			initialStackSymbol = draftVar;
-			transitions = Set.empty;
-			acceptStates = Set.empty;
-			criteria = false
-		}
-		else {
-			inputAlphabet = JSon.fieldSymbolSet j "inputAlphabet";
-			stackAlphabet = JSon.fieldSymbolSet j "stackAlphabet";
-			states = JSon.fieldStateSet j "states";
-			initialState = JSon.fieldState j "initialState";
-			initialStackSymbol = JSon.fieldSymbol j "initialStackSymbol";
-			transitions = JSon.fieldQuintupletsSet j "transitions";
-			acceptStates = JSon.fieldStateSet j "acceptStates";
-			criteria = JSon.fieldBool j "criteria"
-		}
-
-	let toJSon (rep: t): JSon.t =
-		JSon.makeAssoc [
-			("inputAlphabet", JSon.makeSymbolSet rep.inputAlphabet);
-			("stackAlphabet", JSon.makeSymbolSet rep.stackAlphabet);
-			("states", JSon.makeStateSet rep.states);
-			("initialState", JSon.makeState rep.initialState);
-			("initialStackSymbol", JSon.makeSymbol rep.initialStackSymbol);
-			("transitions", JSon.makeQuintupletsSet rep.transitions);
-			("acceptStates", JSon.makeStateSet rep.acceptStates);
-			("criteria", JSon.makeBool rep.criteria)
-		]
-	
-			
-	class model (arg: (t,tx) Arg.alternatives) =
-		object(self) inherit Model.model arg modelDesignation as super
-
-			val representation: t =
-				match arg with
-				| Arg.Representation r -> r
-				| Arg.RepresentationX r -> internalize r
-				| _ -> fromJSon (Arg.fromAlternatives arg)
-
-			initializer self#handleErrors	(* placement is crucial - after representation *)
-
-			method representation: t =
-				representation
-
-			method representationx: tx =
-				externalize representation
-
-			method toJSon: JSon.t =
-				JSon.append (super#toJSon) (toJSon representation)
-
-			method validate: unit = ()
-
-			method tracing : unit = ()
-						
-			method accept(w: word): bool =
-				false
-
-			method generate (length: int): words =
-				Set.empty	
-		
-		(* Learn-OCaml support *)
-		(* incomplete *)
-			method moduleName =
-				"PushdownAutomaton"
-
-			method xTypeName =
-				"pushdownAutomaton"
-				
-			method xTypeDeclString : string = ""
-
-			method toDisplayString (name: string): string = ""
-
-			method example : JSon.t =
-				JSon.parse {|
-				{
-					kind : "pushdown automaton"
-				}
-			|}
-	end
-end
-	
-module PushdownAutomatonTests : sig end =
-struct
-	let active = true
-
-	let pda_astar = {| {
-			kind : "pushdown automaton",
-			description : "this is an example",
-			name : "dfa_astar",
-			alphabet: ["a"],
-			states : ["START"],
-			initialState : "START",
-			transitions : [
-				["START", "a", "START"]
-			],
-			acceptStates : ["START"]
-			} |}
-	
-	let test0 () = (* not a pushdown automaton - will change*)
-		let pda = new PushdownAutomaton.model (Arg.Text pda_astar) in
-			let j = pda#toJSon in
-				JSon.show j
-
-	let runAll =
-		if Util.testing active "PushdownAutomaton" then begin
-			Util.header "PushdownAutomatonTests starting...";
-			test0 ()
-		end
-end
-
-open BasicTypes
+open CFGTypes
 
 module RDParser =
 struct
 
   (* given a head, returns the set of all its bodies according to the cfg's rules *)
 	let bodiesOfHead h rl =
-	  let open CFGSyntax in
+	  let open CFGTypes in
 		let rls = Set.filter (fun r -> r.head = h) rl in
 			Set.map (fun r -> r.body) rls
 
@@ -5591,7 +6290,7 @@ struct
 
 
     (*TODO Move to lower level*)
-    method createFunCalls funs (rep:ContextFreeGrammar.t) =
+    method createFunCalls funs (rep: t) =
       match funs with
       | [] -> []
       | x::xs when Set.belongs x rep.alphabet -> [matchCharFun ^ functionArgsOpen ^ "\'" ^ symb2str x ^ "\'" ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
@@ -5625,8 +6324,8 @@ struct
       createIf2 true ifList tabLevel
 
   
-    method symbolFunction s (rep:ContextFreeGrammar.t) =
-      let open CFGSyntax in
+    method symbolFunction s (rep: t) =
+      let open CFGTypes in
       let rec getNextTerminals rule = 
 (*        Printf.printf "\tGetting lookahead for rules";*)
 (*        List.iter (fun r -> Printf.printf " %s " r) (CFGSyntax.toStringList (Set.make [rule]));*)
@@ -5648,7 +6347,7 @@ struct
       self#createFun (symb2str s) (self#createIf mergedMap 1)
 
 
-    method virtual build : ContextFreeGrammar.t -> string
+    method virtual build : t -> string
 
   end
 end
@@ -5671,7 +6370,7 @@ struct
   class virtual parser =
     object(self) inherit RDParser.parser as super
     
-      method build (rep:ContextFreeGrammar.t) =
+      method build (rep: t) =
         self#setupIncludes ^
         self#setupVariables ^
         self#getCharFunction ^
@@ -5699,7 +6398,7 @@ struct
           in
       printDecl vars ^ "\n"
     
-      method build (rep:ContextFreeGrammar.t) =
+      method build (rep: t) =
         Util.stripHead (self#setupIncludes ^
         self#setupVariables ^
         self#functionDeclarations rep.variables ^
@@ -5731,7 +6430,7 @@ struct
         in
         printFunctionsX vars rep first
     
-      method build (rep:ContextFreeGrammar.t) =
+      method build (rep: t) =
         Util.stripHead (self#setupIncludes ^
         self#setupVariables ^
         self#getCharFunction ^
@@ -5765,9 +6464,9 @@ struct
 
     method setupIncludes =
   	  Printf.sprintf {|
-		#include <stdio.h>
-		#include <stdlib.h>
-		#include <string.h>
+		 #include <stdio.h>
+		 #include <stdlib.h>
+		 #include <string.h>
       |}
     
     
@@ -5880,7 +6579,7 @@ struct
                 currentCharVar (arrayVar) (currentIndexVar)
         
         
-    method createFunCalls funs (rep:ContextFreeGrammar.t) =
+    method createFunCalls funs (rep: t) =
       match funs with
       | [] -> []
       | x::xs when Set.belongs x rep.alphabet -> [matchCharFun ^ functionArgsOpen ^ "\'" ^ (symb2str x) ^ "\'" ^ functionArgsClose ^ expressionTermination] @ self#createFunCalls xs rep
@@ -6036,7 +6735,7 @@ struct
 		}
       |} name contents
 
-	method build (rep:ContextFreeGrammar.t) =
+	method build (rep: t) =
 		"public class Main {" ^
 			super#build rep ^
 		"}"
@@ -6044,17 +6743,13 @@ struct
   end
 end
 
+
+# 3 "src/LL1Grammar.ml"
 open BasicTypes
+open CFGTypes  
 
 module type LL1GrammarSig =
-sig
-
-  open ContextFreeGrammar  
-  
-  type cfgTree = Leaf of symbol | Root of symbol * cfgTree list
-  type t = ContextFreeGrammar.t
-  type tx = ContextFreeGrammar.tx
-	
+sig  
   type syntaxTable = { term : symbol option; var : symbol option; rBody : word option }
   type acceptTable = { input : string; stack: string; production: string }
   type recognized = { recog : string; left : string }
@@ -6100,7 +6795,7 @@ sig
 				
 				method first: word -> symbol Set.t
 			  method follow: symbol -> symbol Set.t
-			  method lookahead: CFGSyntax.rule -> symbol Set.t
+			  method lookahead: rule -> symbol Set.t
 			  method isLL1: bool
 			  method isLeftRecursive: bool
 			  method createParsingTable: ((variable * symbol) * word) Set.t
@@ -6142,18 +6837,11 @@ end
 
 module LL1Grammar : LL1GrammarSig =
 struct
-  
   open ContextFreeGrammar  
-  open CFGSyntax
   open RDParserC
   open RDParserOCaml
   open RDParserJava
-  
-	type cfgTree = Leaf of symbol | Root of symbol * cfgTree list
-
-  type t = ContextFreeGrammar.t
-  type tx = ContextFreeGrammar.tx
-  
+   
   type syntaxTable = { term : symbol option; var : symbol option; rBody : word option }
   type acceptTable = { input : string; stack: string; production: string }
   type recognized = { recog : string; left : string }
@@ -6565,7 +7253,7 @@ struct
       Set.nth acceptableVars 0
 
 
-  let rec leftCorner2 symbol seen (rep:ContextFreeGrammar.t) =
+  let rec leftCorner2 symbol seen (rep: t) =
     match symbol with
     | [] -> Set.empty
     | x::xs ->
@@ -7085,9 +7773,6 @@ end
 
 module LL1GrammarTests: sig end =
 struct
-
-  open CFGSyntax
-
 	let active = false
 
   let example1 = {| {
@@ -7432,13 +8117,13 @@ struct
 
   let firstPairConversion_old l = Set.make (List.map (fun (a,b) -> (a, Set.make b)) l)
   let followPairConversion_old l = Set.make (List.map (fun (a,b) -> (a, Set.make b)) l)
-  let lookaheadPairConversion_old l = Set.make (List.map (fun (a,b) -> parseLine a, Set.make b) l)
+  let lookaheadPairConversion_old l = Set.make (List.map (fun (a,b) -> CFGSyntax.parseLine a, Set.make b) l)
 
   let firstPairConversion l = Set.make (List.map (fun (a,b) -> (symb a, Set.make (List.map char2symb b))) l)
   let followPairConversion l = Set.make (List.map (fun (a,b) -> (char2symb a, Set.make (List.map char2symb b))) l)
-  let lookaheadPairConversion l = Set.make (List.map (fun (a,b) -> (Set.nth (parseLine a) 0), Set.make (List.map char2symb b)) l)
+  let lookaheadPairConversion l = Set.make (List.map (fun (a,b) -> (Set.nth (CFGSyntax.parseLine a) 0), Set.make (List.map char2symb b)) l)
 
-  let printRepresentation (rep:ContextFreeGrammar.t) =
+  let printRepresentation (rep: t) =
     Printf.printf "Alphabet = "; Util.printAlphabet rep.alphabet;
     Printf.printf "Variables = "; Util.printAlphabet rep.variables;
     Printf.printf "Initial = %s\n" (symb2str rep.initial);
@@ -7484,7 +8169,7 @@ struct
     ) s1 && Set.size s1 = Set.size s2
 
   let testFirst g r =
-    let allResults = Set.map (fun v -> (v, g#first [v])) (g#representation : LL1Grammar.t).variables in
+    let allResults = Set.map (fun v -> (v, g#first [v])) (g#representation : t).variables in
 (*    Printf.printf "\n\tComparing:";*)
 (*    Set.iter (fun (v,b) -> Printf.printf "\n\t\t%s->\t" (symb2str v); Set.iter (fun s ->  Printf.printf " %s " (symb2str s)) b) r;*)
 (*    Printf.printf "\n\twith:";*)
@@ -7494,7 +8179,7 @@ struct
     compareTheseSets r allResults
 
   let testFollow g r =
-    let allResults = Set.map (fun v -> (v, g#follow v)) (g#representation : LL1Grammar.t).variables in
+    let allResults = Set.map (fun v -> (v, g#follow v)) (g#representation : t).variables in
 (*    Printf.printf "\n\tComparing:";*)
 (*    Set.iter (fun (v,b) -> Printf.printf "\n\t\t%s->\t" (symb2str v); Set.iter (fun s ->  Printf.printf " %s " (symb2str s)) b) r;*)
 (*    Printf.printf "\n\twith:";*)
@@ -7504,7 +8189,7 @@ struct
     compareTheseSets r allResults
     
   let testLookahead g r =
-    let rep = (g#representation : LL1Grammar.t) in
+    let rep = (g#representation : t) in
     let allResults = 
       Set.flatMap (fun v -> 
         let rules = Set.filter (fun {head=h; _} -> h = v ) rep.rules in
@@ -8265,10 +8950,13 @@ struct
 			testEmptyRemoval3 ()
 		end
 end
+
+
+# 3 "src/LRGrammar.ml"
 (*
  * LRGrammar.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -8294,7 +8982,7 @@ end
  *)
  
 open BasicTypes
-open CFGSyntax
+open CFGTypes  
 
 (*
 module type LRGrammarSig =
@@ -8362,8 +9050,6 @@ end
 module LR0Grammar =
 struct
 	open LRAux
-	type t = ContextFreeGrammar.t
-	type tx = ContextFreeGrammar.tx
 
 	type lr0Item = {head:symbol; body1:symbol list; body2:symbol list}		
 	type lr0State = lr0Item set
@@ -8577,8 +9263,6 @@ module SLR1Grammar =
 struct
 	open LRAux
 	open LR0Grammar
-	type t = ContextFreeGrammar.t
-	type tx = ContextFreeGrammar.tx
 	
 (*
 	type lr0Item = LR0Grammar.lr0Item		
@@ -8769,8 +9453,6 @@ end
 module LR1Grammar =
 struct
 	open LRAux
-	type t = ContextFreeGrammar.t
-	type tx = ContextFreeGrammar.tx
 	
 	type lr1Item = {head:symbol; body1:symbol list; body2:symbol list; lookahead:symbols}	
 	type lr1State = lr1Item set
@@ -9204,8 +9886,6 @@ end
 (*----- Test functions LR1-----*)
 module LRTests =
 	struct
-	type t = ContextFreeGrammar.t
-	type tx = ContextFreeGrammar.tx
 	open LR0Grammar
 	open SLR1Grammar
 	open LR1Grammar
@@ -9518,8 +10198,6 @@ end
 	
 module LRGrammar =
 struct
-	type t = ContextFreeGrammar.t
-	type tx = ContextFreeGrammar.tx
 	open LR1Grammar
 	
 	class model (arg: (t,tx) Arg.alternatives) =
@@ -9561,10 +10239,13 @@ struct
 		)
 end
 *)
+
+ 
+# 3 "src/ContextFreeGrammarFull.ml"
 (*
  * ContextFreeGrammarFull.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -9591,12 +10272,10 @@ end
  *)
 
 open BasicTypes
+open CFGTypes  
 
 module type ContextFreeGrammarFullSig =
 sig
-	type t = ContextFreeGrammar.t
-	type tx = ContextFreeGrammar.tx
-	
 	type syntaxTable = LL1Grammar.syntaxTable
 	type acceptTable = LL1Grammar.acceptTable
 	type recognized = LL1Grammar.recognized
@@ -9619,7 +10298,7 @@ sig
 				method isRegular: bool
 				method first: word -> symbol Set.t
 				method follow: symbol -> symbol Set.t
-				method lookahead: CFGSyntax.rule -> symbol Set.t
+				method lookahead: rule -> symbol Set.t
 				method accept: word -> bool
 				method acceptWithTracing: word -> unit
 				method generate: int -> words
@@ -9674,9 +10353,6 @@ end
 
 module ContextFreeGrammarFull : ContextFreeGrammarFullSig =
 struct
-	type t = ContextFreeGrammar.t
-	type tx = ContextFreeGrammar.tx
-	
 	type syntaxTable = LL1Grammar.syntaxTable
 	type acceptTable = LL1Grammar.acceptTable
 	type recognized = LL1Grammar.recognized
@@ -9690,10 +10366,13 @@ struct
 
 
 end
+
+
+# 3 "src/PushdownAutomaton.ml"
 (*
- * FiniteEnumeration.ml
+ * PushdownAutomaton.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -9704,72 +10383,178 @@ end
  * This software is distributed under the terms of the GPLv3 license.
  * See the included LICENSE file for details.
  *
- *  Written by João Gonçalves (jg)
+ *  Written by Carlos Freitas (cf)
  *)
 
 (*
  * ChangeLog:
  *
- * jul/2021 (amd) - Improved Learn-OCaml support and error handling.
- * may/2021 (amd) - Added support for an extern representation.
- * mar/2021 (amd) - New module
+ * ???/2022 (cf) - ???.
+ * may/2022 (amd) - Initial skeleton.
  *)
 
 (*
- * Description: Finite language, directly defined as a set of words.
+ * Description: Pushdown automata functionality.
  *)
 
 open BasicTypes
 
-module FiniteEnumeration =
+module type PushdownAutomatonSig = sig
+
+	type transition = state * symbol * symbol * state * symbol list
+	type transitions = transition set
+	type tx = {
+		inputAlphabet: symbol list;
+		stackAlphabet: symbol list;
+		states: state list;
+		initialState: state;
+		initialStackSymbol: symbol;
+		transitions: transition list;
+		acceptStates: state list;
+		criteria: bool
+	}
+	type t = {
+		inputAlphabet : symbols;
+		stackAlphabet : symbols;
+		states : states;
+		initialState : state;
+		initialStackSymbol : symbol;
+		transitions : transitions;
+		acceptStates : states;
+		criteria: bool; (* true = acceptStates | false = emptyStack *) 
+	}
+	val modelDesignation : string
+	class model :
+		(t,tx) Arg.alternatives ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon: JSon.t
+				method representation : t
+				method representationx : tx
+				method validate : unit
+				
+				method tracing : unit
+
+				method accept : word -> bool
+				method generate : int -> words	
+			
+			(* Exercices support *)
+				method checkProperty : string -> bool
+				method checkExercise : Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+
+			(* Learn-OCaml support *)
+				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
+				method toDisplayString : string -> string
+				method example : JSon.t			end
+end
+
+module PushdownAutomaton : PushdownAutomatonSig =
 struct
 
-	type tx = string list
+	type transition =
+		  state			(* state *)	
+		* symbol		(* current symbol on top of the stack *)
+		* symbol		(* consumed input symbol *)
+		* state			(* next state *)
+		* symbol list	(* new top of stack*)
 
-	type t = words
+	type transitions = transition set
 
-	let modelDesignation = "finite enumeration"
-
-	let internalize (fe: tx): t =
-		Set.make (strings2words fe)
-
-	let externalize (fe: t): tx =
-		words2strings (Set.toList fe)
-
-	let fromJSon j =
-		if JSon.isNull j || not (JSon.hasField j "kind") then
-			Set.empty
-		else
-			let strings = JSon.fieldStringSet j "words" in
-			let words = Set.map str2word strings in
-				words
+	type tx = {
+		inputAlphabet: symbol list;
+		stackAlphabet: symbol list;
+		states: state list;
+		initialState: state;
+		initialStackSymbol: symbol;
+		transitions: transition list;
+		acceptStates: state list;
+		criteria: bool
+	}
 	
+	type t = {
+		inputAlphabet: symbols;		(* Input Alphabet *)
+		stackAlphabet: symbols;		(* Stack Alphabet *)
+		states: states;				(* States *)
+		initialState: state;		(* Initial state *)
+		initialStackSymbol: symbol;	(* Initial Symbol on the Stack *)
+		transitions: transitions;	(* Transition relation *)
+		acceptStates: states;		(* Accept states *)
+		criteria: bool				(* true = acceptStates | false = emptyStack *)
+	}
+
+	let modelDesignation = "pushdown automaton"
+
+	let internalize (pda: tx): t = {
+		inputAlphabet = Set.make pda.inputAlphabet;
+		stackAlphabet = Set.make pda.stackAlphabet;
+		states = Set.make pda.states;
+		initialState = pda.initialState;
+		initialStackSymbol = pda.initialStackSymbol;
+		transitions = Set.make pda.transitions;
+		acceptStates = Set.make pda.acceptStates;
+		criteria = pda.criteria
+	}
+
+	let externalize (pda: t): tx = {
+		inputAlphabet = Set.toList pda.inputAlphabet;
+		stackAlphabet = Set.toList pda.stackAlphabet;
+		states = Set.toList pda.states;
+		initialState = pda.initialState;
+		initialStackSymbol = pda.initialStackSymbol;
+		transitions = Set.toList pda.transitions;
+		acceptStates = Set.toList pda.acceptStates;
+		criteria = pda.criteria
+	}
+
+	let fromJSon (j: JSon.t): t =
+		if JSon.isNull j || not (JSon.hasField j "kind") then {			
+			inputAlphabet = Set.empty;
+			stackAlphabet = Set.make [draftVar];
+			states = Set.make [draftState];
+			initialState = draftState;
+			initialStackSymbol = draftVar;
+			transitions = Set.empty;
+			acceptStates = Set.empty;
+			criteria = false
+		}
+		else {
+			inputAlphabet = JSon.fieldSymbolSet j "inputAlphabet";
+			stackAlphabet = JSon.fieldSymbolSet j "stackAlphabet";
+			states = JSon.fieldStateSet j "states";
+			initialState = JSon.fieldState j "initialState";
+			initialStackSymbol = JSon.fieldSymbol j "initialStackSymbol";
+			transitions = JSon.fieldQuintupletsSet j "transitions";
+			acceptStates = JSon.fieldStateSet j "acceptStates";
+			criteria = JSon.fieldBool j "criteria"
+		}
+
 	let toJSon (rep: t): JSon.t =
 		JSon.makeAssoc [
-			("words", JSon.makeStringSet (Set.map word2str rep))
+			("inputAlphabet", JSon.makeSymbolSet rep.inputAlphabet);
+			("stackAlphabet", JSon.makeSymbolSet rep.stackAlphabet);
+			("states", JSon.makeStateSet rep.states);
+			("initialState", JSon.makeState rep.initialState);
+			("initialStackSymbol", JSon.makeSymbol rep.initialStackSymbol);
+			("transitions", JSon.makeQuintupletsSet rep.transitions);
+			("acceptStates", JSon.makeStateSet rep.acceptStates);
+			("criteria", JSon.makeBool rep.criteria)
 		]
-
-	let displayHeader (name: string) (xTypeName: string) =
-		if name = "" then
-			""
-		else
-			("let " ^ name ^ ": " ^ xTypeName ^ " =\n\t\t")
-
-	let toDisplayString (name: string) (xTypeName: string) (repx: tx): string =
-		Printf.sprintf {zzz|
-		%s	%s
-		|zzz}
-			(displayHeader name xTypeName)
-			(Util.stringList2DisplayString repx)
-
+	
+			
 	class model (arg: (t,tx) Arg.alternatives) =
 		object(self) inherit Model.model arg modelDesignation as super
-		
+
 			val representation: t =
 				match arg with
-					| Arg.Representation r -> r
-					| Arg.RepresentationX r -> internalize r
-					| _ -> fromJSon (Arg.fromAlternatives arg)
+				| Arg.Representation r -> r
+				| Arg.RepresentationX r -> internalize r
+				| _ -> fromJSon (Arg.fromAlternatives arg)
 
 			initializer self#handleErrors	(* placement is crucial - after representation *)
 
@@ -9785,91 +10570,281 @@ struct
 			method validate: unit = ()
 
 			method tracing : unit = ()
-
-			method accept (w: word): bool =
-				Set.belongs w representation
+						
+			method accept(w: word): bool =
+				false
 
 			method generate (length: int): words =
-				Set.filter (fun w -> List.length w == length) representation
-
-			method checkProperty (prop: string) =
-				match prop with
-					| "finite enumeration" -> true
-					| _ -> super#checkProperty prop
-
+				Set.empty	
+		
 		(* Learn-OCaml support *)
+		(* incomplete *)
 			method moduleName =
-				"FiniteEnumeration"
+				"PushdownAutomaton"
 
 			method xTypeName =
-				"finiteEnumeration"
+				"pushdownAutomaton"
+				
+			method xTypeDeclString : string = ""
 
-			method xTypeDeclString : string = {| {
-				type symbol = char
-				type state = string
-				type transition = state * symbol * state
-
-				type finiteAutomaton = {
-					alphabet : symbol list;
-					states : state list;
-					initialState : state;
-					transitions : transition list;
-					acceptStates : state list
-				} |}
-
-			method toDisplayString (name: string): string =
-				toDisplayString name self#xTypeName self#representationx
+			method toDisplayString (name: string): string = ""
 
 			method example : JSon.t =
-				JSon.parse {| {
-					kind : "finite enumeration",
-					description : "this is an example",
-					name : "example",
-					words : ["Red", "Yellow", "Blue"]
-				} |}
-
-		end
+				JSon.parse {|
+				{
+					kind : "pushdown automaton"
+				}
+			|}
+	end
 end
-
-module FiniteEnumerationTests : sig end =
+	
+module PushdownAutomatonTests : sig end =
 struct
 	let active = false
-	
-	let fe_colors = {| {
-		kind : "finite enumeration",
-		description : "this is an example",
-		name : "colors",
-		words : ["Red", "Yellow", "Blue"]
-	} |}
-	
-	let exer_colors = {| {
-		kind : "exercise",
-		description : "this is an example",
-		name : "exer_colors",
-		problem : "Colors of length 3",
-		inside : ["Red"],
-		outside : ["","Yellow","Blue"],
-		properties : ["true"]
-	} |}
 
-	let test0 () =
-		let fe = new FiniteEnumeration.model (Arg.Text fe_colors) in
-		let e = new Exercise.exercise (Arg.Text exer_colors) in
-		let (ins,outs,props) = fe#checkExerciseFailures e in	
-			Util.printWords ins;
-			Util.printWords outs;
-			Util.printStrings props
-		
+	let pda_astar = {| {
+			kind : "pushdown automaton",
+			description : "this is an example",
+			name : "dfa_astar",
+			alphabet: ["a"],
+			states : ["START"],
+			initialState : "START",
+			transitions : [
+				["START", "a", "START"]
+			],
+			acceptStates : ["START"]
+			} |}
+	
+	let test0 () = (* not a pushdown automaton - will change*)
+		let pda = new PushdownAutomaton.model (Arg.Text pda_astar) in
+			let j = pda#toJSon in
+				JSon.show j
+
 	let runAll =
-		if Util.testing active "FiniteEnumeration" then begin
-			test0 ();
+		if Util.testing active "PushdownAutomaton" then begin
+			Util.header "PushdownAutomatonTests starting...";
+			test0 ()
 		end
 end
 
+
+# 3 "src/TuringMachine.ml"
+(*
+ * TuringMachine.ml
+ *
+ * This file is part of the OCamlFLAT library
+ *
+ * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
+ * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
+ *
+ * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
+ * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
+ *
+ * This software is distributed under the terms of the GPLv3 license.
+ * See the included LICENSE file for details.
+ *
+ *  Written by Miguel Lourenço (ml)
+ *)
+
+(*
+ * ChangeLog:
+ *
+ * ???/2022 (ml) - ???.
+ * jun/2022 (amd) - Initial skeleton.
+ *)
+
+(*
+ * Description: Turing machine functionality.
+ *)
+
+open BasicTypes
+
+module TurMachTypes =
+struct
+	type transition = state * symbol * state * symbol * direction
+	type transitions = transition set
+	type tx = {
+		alphabet : symbol list;
+		states : state list;
+		initialState : state;
+		transitions : transition list;
+		acceptStates : state list
+	}
+	type t = {
+		alphabet : symbols;
+		states : states;
+		initialState : state;
+		transitions : transitions;
+		acceptStates : states
+	}
+end
+
+open TurMachTypes
+
+module type TuringMachineSig = sig
+	val modelDesignation : string
+	class model :
+		(t,tx) Arg.alternatives ->
+			object
+				method id: Entity.t
+				method errors : string list
+				method handleErrors : unit
+				method toJSon: JSon.t
+				method representation : t
+				method representationx : tx
+				method validate : unit
+				
+				method tracing : unit
+
+				method accept : word -> bool
+				method generate : int -> words	
+			
+			(* Exercices support *)
+				method checkProperty : string -> bool
+				method checkExercise : Exercise.exercise -> bool
+				method checkExerciseFailures : Exercise.exercise
+											-> words * words * properties
+
+			(* Learn-OCaml support *)
+				method moduleName : string
+				method xTypeName : string
+				method xTypeDeclString : string
+				method toDisplayString : string -> string
+				method example : JSon.t			end
+end
+
+module TuringMachine : TuringMachineSig =
+struct
+	let modelDesignation = "turing machine"
+
+	let internalize (tm: tx): t = {
+		alphabet = Set.make tm.alphabet;
+		states = Set.make tm.states;
+		initialState = tm.initialState;
+		transitions = Set.make tm.transitions;
+		acceptStates = Set.make tm.acceptStates
+	}
+
+	let externalize (tm: t): tx = {
+		alphabet = Set.toList tm.alphabet;
+		states = Set.toList tm.states;
+		initialState = tm.initialState;
+		transitions = Set.toList tm.transitions;
+		acceptStates = Set.toList tm.acceptStates
+	}
+
+	let fromJSon (j: JSon.t): t =
+		if JSon.isNull j || not (JSon.hasField j "kind") then {
+			alphabet = Set.empty;
+			states = Set.make [draftState];
+			initialState = draftState;
+			transitions = Set.empty;
+			acceptStates = Set.empty
+		}
+		else {
+			alphabet = JSon.fieldSymbolSet j "alphabet";
+			states = JSon.fieldStateSet j "states";
+			initialState = JSon.fieldState j "initialState";
+			transitions = JSon.fieldTMTransitionSet j "transitions";
+			acceptStates = JSon.fieldStateSet j "acceptStates"
+		}
+
+	let toJSon (rep: t): JSon.t =
+		JSon.makeAssoc [
+			("alphabet", JSon.makeSymbolSet rep.alphabet);
+			("states", JSon.makeStateSet rep.states);
+			("initialState", JSon.makeState rep.initialState);
+			("transitions", JSon.makeTMTransitionsSet rep.transitions);
+			("acceptStates", JSon.makeStateSet rep.acceptStates)
+		]	
+			
+	class model (arg: (t,tx) Arg.alternatives) =
+		object(self) inherit Model.model arg modelDesignation as super
+			val representation: t =
+				match arg with
+				| Arg.Representation r -> r
+				| Arg.RepresentationX r -> internalize r
+				| _ -> fromJSon (Arg.fromAlternatives arg)
+
+			initializer self#handleErrors	(* placement is crucial - after representation *)
+
+			method representation: t =
+				representation
+
+			method representationx: tx =
+				externalize representation
+
+			method toJSon: JSon.t =
+				JSon.append (super#toJSon) (toJSon representation)
+
+			method validate: unit =
+				Error.error self#id.Entity.name
+					"The alphabet contains epsilon '~', and it should not" ()
+
+
+			method tracing : unit = ()
+						
+			method accept(w: word): bool =
+				false
+
+			method generate (length: int): words =
+				Set.empty	
+		
+		(* Learn-OCaml support *)
+		(* incomplete *)
+			method moduleName =
+				"TuringMachine"
+
+			method xTypeName =
+				"turingMachine"
+				
+			method xTypeDeclString : string = ""
+
+			method toDisplayString (name: string): string = ""
+
+			method example : JSon.t =
+				JSon.parse {|
+				{
+					kind : "turing machine"
+				}
+			|}
+	end
+end
+	
+module TuringMachineTests : sig end =
+struct
+	let active = false
+
+	let tm_astar = {| {
+			kind : "turing machine",
+			description : "this is an example",
+			name : "tm_astar",
+			alphabet: ["a"],
+			states : ["START"],
+			initialState : "START0",
+			transitions : [
+				["START", "a", "START", "b", "L"]
+			],
+			acceptStates : ["START"]
+			} |}
+	
+	let test0 () = (* not a pushdown automaton - will change*)
+		let tm = new TuringMachine.model (Arg.Text tm_astar) in
+			let j = tm#toJSon in
+				JSon.show j
+
+	let runAll =
+		if Util.testing active "TuringMachine" then begin
+			Util.header "TuringMachineTests starting...";
+			test0 ()
+		end
+end
+
+# 1 "src/PolyModel.ml"
 (*
  * PolyModel.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -9918,6 +10893,7 @@ end
 
 module PolyModel : PolyModelSig =
 struct
+
 	let json2model (j: JSon.t): Model.model =	(* will build any model *)
 		let kind = JSon.fieldString j "kind" in
 			if FiniteAutomaton.modelDesignation = kind then
@@ -9970,7 +10946,7 @@ struct
 					str2state name in
 
 
-		let rec compile (rep: RegExpSyntax.t) : FiniteAutomaton.t =
+		let rec compile (rep: RegExpTypes.t) : FinAutTypes.t =
 			match rep with
 				| Plus(l, r) ->
 						let fa1 = compile l in
@@ -10035,8 +11011,8 @@ struct
 			new FiniteAutomaton.model (Arg.Representation (compile re#representation))
 
 	let fa2reMake fa =
-		let open FiniteAutomaton in
-		let open RegExpSyntax in
+		let open FinAutTypes in
+		let open RegExpTypes in
 		(* Since the algorithm only works for deterministic automaton, we first convert it
 			to its deterministic equivalent *)
 		let fa = fa#toDeterministic in
@@ -10048,6 +11024,7 @@ struct
 
 		(* transforms the set of expressions into the regex: plus of all expressions of the set *)
 		let rec plusSet reSet =
+			let open RegExpTypes in
 			let rec pls l =
 				match l with
 					[] -> Zero
@@ -10154,7 +11131,7 @@ struct
 
 		(* create gcf rules for plus expression *)
 		let convertPlsRules rl i1 i2 newInit =
-
+			let open CFGTypes in
 			let newRule1 = {head = newInit; body = [i1]} in
 			let newRule2 = {head = newInit; body = [i2]} in
 
@@ -10164,6 +11141,7 @@ struct
 
 		(* create gcf rules for seq expression *)
 		let convertSeqRules lcfg rcfg =
+			let open CFGTypes in
 			let rl1 = lcfg.rules in
 			let rl2 = rcfg.rules in
 			let alp1 = lcfg.alphabet in
@@ -10184,6 +11162,7 @@ struct
 
 		(* create gcf rules for star expression *)
 		let convertStrRules cfg =
+			let open CFGTypes in
 
 			let newBody b =
 				match b with
@@ -10200,7 +11179,8 @@ struct
 
 
 		let rec compile rep =
-			let open RegExpSyntax in
+			let open RegExpTypes in
+			let open CFGTypes in
 			match rep with
 
 				| Plus(l, r) ->
@@ -10293,8 +11273,7 @@ struct
 	* @returns FiniteAutomaton.model -> the equivalent finite automaton
 	*)
 	let cfg2fa cfg =
-		let open ContextFreeGrammar in
-		let open CFGSyntax in
+		let open CFGTypes in
 
 		let rep = cfg#representation in
 
@@ -10328,13 +11307,14 @@ struct
 
 		let transitions = Set.flatMap (fun r -> ruleToTrans r.head r.body) rep.rules in
 
-		let open FiniteAutomaton in
-		let fa = {alphabet = alphabet;
-		states = states;
-		initialState = initialState;
-					transitions = transitions;
-					acceptStates = acceptStates} in
-
+		let open FinAutTypes in
+		let fa = {
+			alphabet = alphabet;
+			states = states;
+			initialState = initialState;
+			transitions = transitions;
+			acceptStates = acceptStates
+		} in
 			new FiniteAutomaton.model (Arg.Representation (fa))
 
 
@@ -10423,529 +11403,11 @@ struct
 			testSimplify ()
 		end
 end
-(*
- * TopLevel.ml
- *
- * This file is part of the OCamlFlat library
- *
- * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
- * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
- *
- * NOVA LINCS - NOVA Laboratory for Computer Science and Informatics
- * Dept. de Informatica, FCT, Universidade Nova de Lisboa.
- *
- * This software is distributed under the terms of the GPLv3 license.
- * See the included LICENSE file for details.
- *
- *  Written by João Gonçalves (jg)
- *)
-
-(*
- * ChangeLog:
- *
- * feb/2021 (amd) - Added some missing functions.
- * feb/2020 (jg) - Initial version.
- *)
-
-(*
- * Description: Set of functions with simple signatures to the used in the
- * ocaml toplevel system. In a sense, this provides a command-line interface
- * to most of the functionalities of the OCamlFlat library.
- *
- * TODO: Improve.
- *)
-
-open BasicTypes
-open Exercise
-open FiniteAutomaton
-open RegularExpression
-open ContextFreeGrammar
-open LL1Grammar
-open PolyModel
-
-module TopLevel =
-struct
-(* Toplevel types *)
-
-	type finiteAutomaton = {
-			alphabet: symbol list;
-			states: state list;
-			initialState: state;
-			transitions: FiniteAutomaton.transition list;
-			acceptStates: state list
-		}
-
-	type regularExpression = string
-
-	type contextFreeGrammar = {
-			alphabet: symbol list;
-			variables: symbol list;
-			initial: symbol;
-			rules: string list
-		}
-
-	type exercise = {
-			inside: string list;
-			outside: string list;
-			properties : string list
-		}
-
-
-	(* Toplevel convertions *)
-
-	let fa_convertTo (fa: FiniteAutomaton.t ) =
-		{
-			alphabet = Set.toList fa.alphabet;
-			states = Set.toList fa.states;
-			initialState = fa.initialState;
-			transitions = Set.toList fa.transitions;
-			acceptStates = Set.toList fa.acceptStates
-		}
-
-	let fa_convertFrom (fa: finiteAutomaton) : FiniteAutomaton.t =
-		{
-			alphabet = Set.make fa.alphabet;
-			states = Set.make fa.states;
-			initialState = fa.initialState;
-			transitions = Set.make fa.transitions;
-			acceptStates = Set.make fa.acceptStates
-		}
-
-	let re_convertTo re : regularExpression = RegExpSyntax.toString re
-
-	let re_convertFrom re = RegExpSyntax.parse re
-
-	let cfg_convertTo (cfg: ContextFreeGrammar.t ) =
-		let alpha = Set.toList cfg.alphabet in
-		let variables = Set.toList cfg.variables in
-		let initial = cfg.initial in
-		let rules = CFGSyntax.toStringList cfg.rules in
-			{
-				alphabet = alpha;
-				variables = variables;
-				initial = initial;
-				rules = rules
-			}
-
-	let cfg_convertFrom (cfg: contextFreeGrammar) : ContextFreeGrammar.t =
-			{
-				alphabet = Set.make cfg.alphabet;
-				variables = Set.make cfg.variables;
-				initial = cfg.initial;
-				rules = CFGSyntax.parse (Set.make cfg.rules)
-			}
-
-	let exer_convertTo (exer: Exercise.t): exercise =
-		let inws = Set.map (fun w -> word2str w) exer.inside in
-		let outws = Set.map (fun w -> word2str w) exer.outside in
-			{
-				inside = Set.toList inws;
-				outside = Set.toList outws;
-				properties = Set.toList exer.properties
-			}
-
-	let exer_convertFrom (exer: exercise) : Exercise.t =
-		let inws = List.map (fun s -> str2word s) exer.inside in
-		let outws = List.map (fun s -> str2word s) exer.outside in
-			{
-				problem = "";
-				inside = Set.make inws;
-				outside = Set.make outws;
-				properties = Set.make exer.properties
-			}
-
-	let exer_convertFailures ins outs props =
-		let ins = Set.map (fun w -> word2str w) ins in
-		let outs = Set.map (fun w -> word2str w) outs in
-			(Set.toList ins, Set.toList outs, Set.toList props)
-
-
-	(* Automaton functions *)
-
-	let fa_load file =
-		let a = new FiniteAutomaton.model (Arg.File file) in
-			fa_convertTo a#representation
-
-	let fa_build text =
-		let a = new FiniteAutomaton.model (Arg.Text text) in
-			fa_convertTo a#representation
-
-	let fa_json json =
-		let a = new FiniteAutomaton.model (Arg.JSon json) in
-			fa_convertTo a#representation
-
-	let fa_predef name =
-		fa_build (Examples.example name)
-
-	let fa_accept fa w =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let w = str2word w in
-			a#accept w
-
-	let fa_traceAccept fa w =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let w = str2word w in
-			a#acceptWithTracing w
-
-	let fa_generate fa l =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let b = Set.map (fun w -> word2str w) (a#generate l) in
-			Set.toList b
-
-	let fa_reachable fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let start = fa.initialState in
-			Set.toList (a#reachable start)
-
-	let fa_productive fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-			Set.toList (a#productive)
-
-	let fa_clean fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let b = a#cleanUselessStates in
-			fa_convertTo b#representation
-
-
-	let fa_toDeter fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let b = a#toDeterministic in
-			fa_convertTo b#representation
-
-
-	let fa_isDeter fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-			a#isDeterministic
-
-	let fa_minimize fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let b = a#minimize in
-			fa_convertTo b#representation
-
-	let fa_isMin fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-			a#isMinimized
-
-	let fa_toRegex fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let b = fa2re a in
-			re_convertTo b#representation
-
-	(* Regex functions *)
-
-	let re_load file =
-		let a = new RegularExpression.model (Arg.File file) in
-			re_convertTo a#representation
-
-	let re_build text =
-		let a = new RegularExpression.model (Arg.Text text) in
-			re_convertTo a#representation
-
-	let re_json json =
-		let a = new RegularExpression.model (Arg.JSon json) in
-			re_convertTo a#representation
-
-	let re_predef name =
-		re_build (Examples.example name)
-
-	let re_alphabet re =
-		let re = re_convertFrom re in
-		let a = new RegularExpression.model (Arg.Representation re) in
-			Set.toList a#alphabet
-
-	let re_accept re w =
-		let re = re_convertFrom re in
-		let a = new RegularExpression.model (Arg.Representation re) in
-		let w = str2word w in
-			a#accept w
-
-	let re_trace re w =
-		let re = re_convertFrom re in
-		let a = new RegularExpression.model (Arg.Representation re) in
-		let w = str2word w in
-			a#allTrees w
-
-	let re_generate re l =
-		let re = re_convertFrom re in
-		let a = new RegularExpression.model (Arg.Representation re) in
-		let b = Set.map (fun w -> word2str w) (a#generate l) in
-			Set.toList b
-
-	let re_simplify re =
-		let re = re_convertFrom re in
-		let a = new RegularExpression.model (Arg.Representation re) in
-		let b =	a#simplify in
-			re_convertTo b#representation
-
-	let re_toFA re =
-		let re = re_convertFrom re in
-		let a = new RegularExpression.model (Arg.Representation re) in
-		let b =	re2fa a in
-			fa_convertTo b#representation
-
-
-
-	(* CFG functions *)
-
-	let cfg_load file =
-		let a = new ContextFreeGrammar.model (Arg.File file) in
-			cfg_convertTo a#representation
-
-	let cfg_build text =
-		let a = new ContextFreeGrammar.model (Arg.Text text) in
-			cfg_convertTo a#representation
-
-	let cfg_json json =
-		let a = new ContextFreeGrammar.model (Arg.JSon json) in
-			cfg_convertTo a#representation
-
-	let cfg_predef name =
-		cfg_build (Examples.example name)
-
-	let cfg_accept cfg w =
-		let cfg = cfg_convertFrom cfg in
-		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let w = str2word w in
-			a#accept w
-
-	let cfg_trace cfg w =
-		let cfg = cfg_convertFrom cfg in
-		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let w = str2word w in
-			a#acceptWithTracing w
-
-	let cfg_generate cfg l =
-		let cfg = cfg_convertFrom cfg in
-		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let b = Set.map (fun w -> word2str w) (a#generate l) in
-			Set.toList b
-
-	let cfg_toFA cfg =
-		let cfg = cfg_convertFrom cfg in
-		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let b =	cfg2fa a in
-			fa_convertTo b#representation
-
-	let cfg_toRe cfg =
-		let cfg = cfg_convertFrom cfg in
-		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let b =	cfg2re a in
-			re_convertTo b#representation
-
-  (* LL1 functions *)
-
-  let ll1_toggleSimplified cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      a#toggleSimplified
-
-  let ll1_first cfg w =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-    let w = str2word w in
-		  Set.toList (a#first w)
-
-  let ll1_follow cfg w =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-		  Set.toList (a#follow w)
-
-  let ll1_lookahead cfg rl =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-		  Set.toList (a#lookahead rl)
-		  
-  let ll1_isLL1 cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-		  a#isLL1
-
-  let ll1_isLeftRecursive cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-		  a#isLeftRecursive
-
-  let ll1_createParsingTable cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      Set.toList a#createParsingTable
-
-  let ll1_hasParsingTableConflict cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      a#hasParsingTableConflict
-
-  let ll1_accept w cfg =
-    let cfg = cfg_convertFrom cfg in
-    let w = str2word w in
-    let a = new LL1Grammar.model (Representation cfg) in
-      a#acceptZ w
-
-	let ll1_productiveSymbols cfg = 
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      Set.toList a#productiveSymbols
-
-	let ll1_accessibleSymbols cfg = 
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      Set.toList a#accessibleSymbols
-
-  let ll1_productiveRewrite cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      cfg_convertTo (a#productiveRewrite)#representation
-      
-  let ll1_accessibleRewrite cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      cfg_convertTo (a#accessibleRewrite)#representation
-      
-  let ll1_clean cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      List.map (fun {tType = t; grammar = g} -> (t, cfg_convertTo g#representation)) a#clean
-
-  let ll1_isFullyProductive cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      a#isFullyProductive
-      
-  let ll1_isFullyAccessible cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      a#isFullyAccessible
-      
-  let ll1_isClean cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      a#isClean
-
-  let ll1_removeLeftRecursion cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      cfg_convertTo (a#removeLeftRecursion).grammar#representation
-
-  let ll1_removeDirectLeftRecursion cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      cfg_convertTo (a#removeDirectLeftRecursion)#representation
-
-  let ll1_leftFactoring cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      cfg_convertTo (a#leftFactoring).grammar#representation
-
-  let ll1_isLeftFactoring cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      a#isLeftFactoring
-      
-  let ll1_leftCorner s cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      Set.toList (a#leftCorner s)
-  
-  let ll1_removeEmptyProductions cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      cfg_convertTo (a#removeEmptyProductions).grammar#representation
-
-  let ll1_removeUnitProductions cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      cfg_convertTo (a#removeUnitProductions).grammar#representation
-  
-  let ll1_generateRecursiveDescendentParser lang cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      Printf.printf "%s" (a#generateRecursiveDescendentParser lang)
-
-  let ll1_transformToLL1 cfg =
-    let cfg = cfg_convertFrom cfg in
-    let a = new LL1Grammar.model (Representation cfg) in
-      List.map ( fun {tType = t; grammar = g} -> 
-        (t, cfg_convertTo g#representation)
-               )a#transformToLL1
-
-
-	(* Exercise functions *)
-
-	let exer_load file =
-		let e = new Exercise.exercise (Arg.File file) in
-			exer_convertTo e#representation
-
-	let exer_build text =
-		let e = new Exercise.exercise (Arg.Text text) in
-			exer_convertTo e#representation
-
-	let exer_json json =
-		let e = new Exercise.exercise (Arg.JSon json) in
-			exer_convertTo e#representation
-
-	let exer_predef name =
-		exer_build (Examples.example name)
-
-	let exer_testFA exer fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let exer = exer_convertFrom exer in
-		let e = new Exercise.exercise (Arg.Representation exer) in
-			a#checkExercise e
-
-	let exer_testFAFailures exer fa =
-		let fa = fa_convertFrom fa in
-		let a = new FiniteAutomaton.model (Arg.Representation fa) in
-		let exer = exer_convertFrom exer in
-		let e = new Exercise.exercise (Arg.Representation exer) in
-		let (ins,outs,props) = a#checkExerciseFailures e in
-			exer_convertFailures ins outs props
-
-	let exer_testRe exer re =
-		let re = re_convertFrom re in
-		let a = new RegularExpression.model (Arg.Representation re) in
-		let exer = exer_convertFrom exer in
-		let e = new Exercise.exercise (Arg.Representation exer) in
-			a#checkExercise e
-
-	let exer_testReFailures exer re =
-		let re = re_convertFrom re in
-		let a = new RegularExpression.model (Arg.Representation re) in
-		let exer = exer_convertFrom exer in
-		let e = new Exercise.exercise (Arg.Representation exer) in
-		let (ins,outs,props) = a#checkExerciseFailures e in
-			exer_convertFailures ins outs props
-
-	let exer_testCfg exer cfg =
-		let cfg = cfg_convertFrom cfg in
-		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let exer = exer_convertFrom exer in
-		let e = new Exercise.exercise (Arg.Representation exer) in
-			a#checkExercise e
-
-	let exer_testCfgFailures exer cfg =
-		let cfg = cfg_convertFrom cfg in
-		let a = new ContextFreeGrammar.model (Arg.Representation cfg) in
-		let exer = exer_convertFrom exer in
-		let e = new Exercise.exercise (Arg.Representation exer) in
-		let (ins,outs,props) = a#checkExerciseFailures e in
-			exer_convertFailures ins outs props
-end
+# 1 "src/LearnOCaml.ml"
 (*
  * LearnOCaml.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -10981,7 +11443,7 @@ end
  * 
  * The current solution comprehends:
  *
- * - A technique that allows the OCamlFlat library to be available inside the
+ * - A technique that allows the OCamlFLAT library to be available inside the
  *   exercise environment of Learn-OCaml (via the file "prepare.ml").
  *   
  * - The idea of reducing FLAT model analysis to OCaml function analysis. This
@@ -11002,8 +11464,8 @@ open BasicTypes
 module type LearnOCamlSig =
 sig
 	val setOCamlFlatDir : string -> unit
-	val setLearnOCamlDir : string -> unit
-	val setLearnOCamlTarget : string -> unit
+	val setExercicesDir : string -> unit
+	val setExerciceName : string -> unit
 	val processAnswer : Model.model
 					-> Exercise.exercise -> (string * int) list
 	val decl2json : string -> JSon.t
@@ -11014,26 +11476,26 @@ module LearnOCaml : LearnOCamlSig =
 struct
 	(* ----- Dir/File management ----- *)
 	let oCamlFlatDir = ref ""
-	let learnOCamlDir = ref ""
-	let learnOCamlTarget = ref ""		
+	let exercicesDir = ref ""
+	let exerciceName = ref ""		
 
 	let setOCamlFlatDir dirname =
 		oCamlFlatDir := Util.handleHomeDir dirname
 
-	let setLearnOCamlDir dirname =
-		learnOCamlDir := Util.handleHomeDir dirname
+	let setExercicesDir dirname =
+		exercicesDir := Util.handleHomeDir dirname
 
-	let setLearnOCamlTarget filename =
-		learnOCamlTarget := filename
+	let setExerciceName filename =
+		exerciceName := filename
 
 	let initialize () =
 		if !oCamlFlatDir = "" then
 			begin
 				setOCamlFlatDir
 					"~/work/OCamlFlat";
-				setLearnOCamlDir
+				setExercicesDir
 					"~/work/learn-test/my-learn-ocaml-repository/exercises";
-				setLearnOCamlTarget
+				setExerciceName
 					"default"
 			end
 
@@ -11041,7 +11503,7 @@ struct
 		!oCamlFlatDir ^ "/lib/OCamlFlat.ml"
 
 	let targetDir () =
-		!learnOCamlDir ^ "/" ^ !learnOCamlTarget
+		!exercicesDir ^ "/" ^ !exerciceName
 	
 	let targetFile fileName =
 		targetDir () ^ "/" ^ fileName
@@ -11059,6 +11521,9 @@ struct
 			output_string co text;
 			close_out co
 		end
+
+	let getExerciceDirContents () =
+		Array.to_list (Sys.readdir !exercicesDir)
 	
 	(* ----- Utility functions ----- *)
 	let processUnitTest m expected w =
@@ -11164,10 +11629,10 @@ struct
 	
 	let contents (exercise: JSon.t) =
 		Printf.sprintf
-	{ooo_descr_html_ooo|
+{ooo_descr_html_ooo|
 		<h3> %s </h3>
 		<p> %s </p>
-	|ooo_descr_html_ooo}
+|ooo_descr_html_ooo}
 		(JSon.fieldString exercise "description")
 		(JSon.fieldString exercise "problem")
 	
@@ -11182,10 +11647,11 @@ struct
 	let contents (exercise: JSon.t) =
 		Printf.sprintf
 	{ooo_meta_json_ooo|
-		{ "learnocaml_version" : "1",
-		  "kind"               : "exercise",
-		  "stars"              : 0,
-		  "title"              : "%s"
+		{
+		  "learnocaml_version" : "1",
+		  "kind" : "exercise",
+		  "stars" : 0,
+		  "title" : "%s"
 		}
 	|ooo_meta_json_ooo}
 		(JSon.fieldString exercise "description")
@@ -11197,16 +11663,6 @@ struct
 	(* ----- FILE prelude.ml ----- *)
 	let fileName =
 		"prelude.ml"
-
-	let contents_old =
-	{ooo_prelude_ml_ooo|
-		(* Some code is loaded in the toplevel before your code. *)
-		let greetings = "Hello world!"
-	|ooo_prelude_ml_ooo}
-
-	let generateFile_Prelude_old () =
-		let text = contents_old in
-			createTargetFile fileName text
 
 	let generateFile_Prelude (solution: Model.model) =
 		let text = solution#xTypeDeclString in
@@ -11232,7 +11688,9 @@ struct
 		(JSon.toStringN 2 solution#toJSon)
 
 	let contents (solution: Model.model) =
-		solution#toDisplayString "solution"
+		let signature = "\n\t\t(* OCamlFlat exercise *)" in
+		let body = solution#toDisplayString "solution" in
+			signature ^ body
 	
 	let generateFile_Solution (solution: Model.model) useJSon =
 		let text =
@@ -11268,16 +11726,15 @@ struct
 		in
 			createTargetFile fileName text
 
-	
 	(* ----- FILE test.ml ----- *)
 	let fileName =
 		"test.ml"
 	
 	let exercisePart (exercise: JSon.t) =
 		Printf.sprintf
-	{ooo_exercice_ooo|
+	{ooo_exercise_ooo|
 		let exercise = {| %s |}
-	|ooo_exercice_ooo}
+	|ooo_exercise_ooo}
 		(JSon.toStringN 2 exercise)
 
 	let handleAnswerPartJSon =
@@ -11349,6 +11806,30 @@ struct
 		in
 			createTargetFile fileName text	
 
+	(* ----- FILE index.json ----- *)
+	let fileName =
+		"../index.json"
+		
+	let contents (l: string list) =
+		Printf.sprintf
+	{ooo_index_json_ooo|
+		{
+		  "learnocaml_version" : "1",
+		  "groups" : { "OCamlFLAT": {
+		    "title": "OCamlFLAT exercise pack for Learn-OCaml",
+		    "exercises": %s
+		  } }
+		}
+	|ooo_index_json_ooo}
+		(strings2display l)
+	
+	let generateFile_Index () =
+		let l = getExerciceDirContents () in
+		let l = List.filter (fun x -> x <> "index.json") l in
+		let text = contents l in
+		let text = String.map (fun x -> if x = ';' then ',' else x) text in
+			createTargetFile fileName text
+
 	(* ----- generateExerciseDir ----- *)
 	
 	let generateExerciseDir exercise solution useJSon =
@@ -11361,35 +11842,40 @@ struct
 			generateFile_Prepare ();
 			generateFile_Solution solution useJSon;
 			generateFile_Template solution useJSon;
-			generateFile_Test exercise solution useJSon
+			generateFile_Test exercise solution useJSon;
+			generateFile_Index ()
 end
 
 
 module LearnOCamlTests =
 struct
-	let active = false
+	let active = true
 
-	let prepare () =
+	let prepare target =
+		print_string ("Generate: " ^ target ^ "\n");
 		LearnOCaml.setOCamlFlatDir "~/work/OCamlFlat";
-		LearnOCaml.setLearnOCamlDir "~/work/OCamlFlat/lo";
-		LearnOCaml.setLearnOCamlTarget "default"
+		LearnOCaml.setExercicesDir "~/work/OCamlFlat/exercises";
+		LearnOCaml.setExerciceName target
 
 	let prepare0 () =
 		LearnOCaml.setOCamlFlatDir "~/work/OCamlFlat";
-		LearnOCaml.setLearnOCamlDir "~/work/learn/my-learn-ocaml-repository/exercises";
-		LearnOCaml.setLearnOCamlTarget "default"
+		LearnOCaml.setExercicesDir "~/work/learn/my-learn-ocaml-repository/exercises";
+		LearnOCaml.setExerciceName "default"
+
+	let make exercise model =
+		prepare exercise;
+		let exercise = Examples.jsonExample exercise in
+		let solution = Examples.jsonExample model in
+			LearnOCaml.generateExerciseDir exercise solution false
 	
 	let test0 () =
-		prepare();
-		let exercise = Examples.jsonExample "exer_astar" in
-		let solution = Examples.jsonExample "dfa_astar" in
-			LearnOCaml.generateExerciseDir exercise solution false
+		make "exer_astar_fa" "dfa_astar"
 			
 	let test1 () =
-		prepare();
-		let exercise = Examples.jsonExample "exer_astar" in
-		let solution = Examples.jsonExample "re_astar" in
-			LearnOCaml.generateExerciseDir exercise solution false
+		make "exer_astar_re" "re_astar"
+			
+	let test2 () =
+		make "exer_balanced_cfg" "cfg_balanced"
 	
 	let fe_colors = {| {
 		kind : "finite enumeration",
@@ -11397,15 +11883,9 @@ struct
 		name : "colors",
 		words : ["Red", "Yellow", "Blue"]
 	} |}
-
-	let test2 () =
-		prepare();
-		let exercise = Examples.jsonExample "exer_balanced" in
-		let solution = Examples.jsonExample "cfg_balanced" in
-			LearnOCaml.generateExerciseDir exercise solution false
 			
 	let test3 () =
-		prepare();
+		prepare "exer_astar";
 		let exercise = Examples.jsonExample "exer_astar" in
 		let solution = JSon.parse fe_colors in
 			LearnOCaml.generateExerciseDir exercise solution false
@@ -11447,7 +11927,9 @@ struct
  
 	let runAll =
 		if Util.testing active "LearnOCaml" then begin
-			test4 ()
+			test0 ();
+			test1 ();
+			test2 ()
 		end
 end
 
@@ -11477,10 +11959,11 @@ Learnocaml_report.t:
 	  | Code of string (** For expressions *)
 	  | Output of string (** For output *)
 *)
+# 1 "src/Tests.ml"
 (*
  * Tests.ml
  *
- * This file is part of the OCamlFlat library
+ * This file is part of the OCamlFLAT library
  *
  * LEAFS project (partially supported by the OCaml Software Foundation) [2020/21]
  * FACTOR project (partially supported by the Tezos Foundation) [2019/20]
@@ -11507,29 +11990,32 @@ Learnocaml_report.t:
  * tests in several modules and this stuff needs to be reviewed.
  *)
 
-open TopLevel
-open Examples
-
 module Tests : sig end =
 struct
+	open Examples
+
 	let active = false
+
+(*
+	open TopLevel
+
+
 
 	let test1 () =
 		let a = fa_predef "dfa_1" in
-			Util.println [if fa_accept a "ab" then "OK" else "ERROR"]
+			Util.println [if fa_accept a "ab" then "OK" else "ERROR"] *)
 
 	let runAll =
 		if Util.testing active "Tests" then begin
-			test1 ()
+
 		end
 end
-open FiniteAutomaton
-open ContextFreeGrammar
-open TopLevel
+# 1 "src/PreOpen.ml"
 open Examples
-open Tests
 
-type finiteAutomaton = FiniteAutomaton.tx
-type regularExpression = RegularExpression.tx
-type contextFreeGrammar = ContextFreeGrammar.tx
-type finiteEnumeration = FiniteEnumeration.tx
+
+type symbol = char
+type finiteAutomaton = FinAutTypes.finiteAutomaton
+type regularExpression = RegExpTypes.regularExpression
+type contextFreeGrammar = CFGTypes.contextFreeGrammar
+type finiteEnumeration = FinEnuTypes.finiteEnumeration

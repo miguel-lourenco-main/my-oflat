@@ -1,6 +1,7 @@
 open OCamlFlat
 open BasicTypes
 open CFGSyntax
+open CFGTypes
 open JS
 open Js_of_ocaml
 open Js.Opt
@@ -9,8 +10,8 @@ open ContextFreeGrammarBasicGraphics
 
 module rec ContextFreeGrammarLL1Graphics :
 sig
-	type t = ContextFreeGrammarFull.t
-	type tx = ContextFreeGrammarFull.tx
+	type t = CFGTypes.t
+	type tx = CFGTypes.tx
 	type cfgTree2 = Leaf of string * symbol | Root of string * symbol * cfgTree2 list
 	type syntaxTable = ContextFreeGrammarFull.syntaxTable
 	type acceptTable = ContextFreeGrammarFull.acceptTable
@@ -62,8 +63,8 @@ sig
 				method first1: string
 				method follow: symbol -> symbol Set.t
 				method follow1: string
-				method lookahead: CFGSyntax.rule -> symbol Set.t
-				method lookahead1: CFGSyntax.rule -> string
+				method lookahead: CFGTypes.rule -> symbol Set.t
+				method lookahead1: CFGTypes.rule -> string
 				method isLL1: bool
 				method isLeftRecursive: bool
 				method createParsingTable: ((variable * symbol) * word) Set.t
@@ -133,8 +134,8 @@ end
 struct
 	open CFGSyntax
 
-	type t = ContextFreeGrammarFull.t
-	type tx = ContextFreeGrammarFull.tx
+	type t = CFGTypes.t
+	type tx = CFGTypes.tx
 	type cfgTree2 = Leaf of string * symbol | Root of string * symbol * cfgTree2 list
 	type syntaxTable = LL1Grammar.syntaxTable
 	type acceptTable = LL1Grammar.acceptTable
@@ -776,9 +777,9 @@ struct
     in
     List.map ( fun {LL1Grammar.syntaxTable; acceptedString; acceptTable; recognized; accepted; nodes} -> 
         let nodes = List.map (fun f -> match f with
-               | LL1Grammar.Leaf a -> let id = (symb2str a ^ string_of_int (getRepeatNum a repeatsTbl)) in
+               | CFGTypes.Leaf a -> let id = (symb2str a ^ string_of_int (getRepeatNum a repeatsTbl)) in
                                       Leaf (id,a) 
-               | LL1Grammar.Root (a,b) -> let id = (symb2str a ^ string_of_int (getRepeatNum a repeatsTbl)) in
+               | CFGTypes.Root (a, _children) -> let id = (symb2str a ^ string_of_int (getRepeatNum a repeatsTbl)) in
                                       Root (id,a,[])
           ) nodes in
         let cyId = None in

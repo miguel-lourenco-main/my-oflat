@@ -72,6 +72,22 @@ open OCamlFlat.BasicTypes
       let changeDirectionListener = ref (fun () -> ())
   end
   
+  module ListenersTM =
+    struct
+      include Listeners
+      let removeNode = ref (fun (node : state) -> ())
+      let turnFinal = ref (fun (node : state) -> ())
+      let removeTypeFinal = ref (fun (node : state) -> ())
+      let turnNodeInitial = ref (fun (node : state) -> ())
+      let addNode = ref (fun (x : int) (y : int) -> ())
+      let addInitialNode = ref (fun (x : int) (y : int) -> ())
+      let addFinalNode = ref (fun (x : int) (y : int) -> ())
+      let addTransition = ref (fun (src : state) (trg : state) -> ())
+      let removeTransition = ref (fun (srcId : state) (trgId : state) (label : state) -> ())
+      let renameNodeListener = ref (fun (state : state) -> ())
+      let clearAutoListener = ref (fun () -> ())
+    end
+
   module ListenersCFG =
     struct
       include Listeners

@@ -25,8 +25,8 @@ open Cytoscape
 module rec FiniteAutomatonGraphics : sig
 	type transition = state * symbol * state
 	type transitions = transition set
-	type t = FiniteAutomaton.t
-  type tx = FiniteAutomaton.tx
+	type t = FinAutTypes.t
+  type tx = FinAutTypes.tx
 	val modelDesignation: unit -> string (* a funtion required for module recursive call *)
 	class model :
 	  (t, tx) Arg.alternatives ->
@@ -127,8 +127,8 @@ struct
 
 	type transitions = transition set
 
-	type t = FiniteAutomaton.t
-  type tx = FiniteAutomaton.tx
+	type t = FinAutTypes.t
+  type tx = FinAutTypes.tx
 
 	let modelDesignation () = "finite automaton"	
 

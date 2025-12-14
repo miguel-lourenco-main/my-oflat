@@ -22,11 +22,45 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1, maximum-scale=1" charset="utf-8">
     <script src="https://unpkg.com/lodash"></script>
-    <script src="https://unpkg.com/cytoscape"></script>
-    <script src="https://unpkg.com/cytoscape-cxtmenu"></script>
-    <script src="https://unpkg.com/cytoscape-edgehandles"></script>
+    <!-- Use explicit UMD bundle paths (more stable than package root on CDNs) -->
+    <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+    <script src="https://unpkg.com/cytoscape-cxtmenu/cytoscape-cxtmenu.js"></script>
+    <script src="https://unpkg.com/cytoscape-edgehandles/cytoscape-edgehandles.js"></script>
     <script src="https://unpkg.com/dagre/dist/dagre.js"></script>
-    <script src="https://unpkg.com/cytoscape-dagre"></script>
+    <script src="https://unpkg.com/cytoscape-dagre/cytoscape-dagre.js"></script>
+    <script>
+      // Some Cytoscape extensions no longer auto-register reliably depending on
+      // the bundle format served by the CDN.  Register explicitly when needed
+      // so features like the right-click context menu work consistently.
+      (function () {
+        function safeUse(globalName) {
+          try {
+            var ext = window[globalName];
+            if (typeof cytoscape === "function" && typeof cytoscape.use === "function" && typeof ext === "function") {
+              cytoscape.use(ext);
+            }
+          } catch (e) {
+            // keep startup resilient; features will just be unavailable
+          }
+        }
+
+        // Common UMD global names for Cytoscape extensions:
+        // cxtmenu
+        safeUse("cytoscapeCxtmenu");
+        safeUse("cytoscapeCxtMenu");
+        safeUse("cxtmenu");
+
+        // edgehandles
+        safeUse("cytoscapeEdgehandles");
+        safeUse("cytoscapeEdgeHandles");
+        safeUse("edgehandles");
+
+        // dagre
+        safeUse("cytoscapeDagre");
+        safeUse("cytoscapeDAGRE");
+        safeUse("dagre");
+      })();
+    </script>
     <script src="OFLAT.js"></script>
     <script src="GraphLibrary.js"></script>
     <script src="XBridge.js"></script>
@@ -81,6 +115,7 @@
           <option id="optionNewAutomaton" value="optionNewAutomaton"></option>
           <option id="optionNewRegularExpression" value="optionNewRegularExpression"></option>
           <option id="optionNewContextFreeGrammar" value="optionNewContextFreeGrammar"></option>
+          <option id="optionNewTuringMachine" value="optionNewTuringMachine"></option>
         </select>
         <div id = "tooltipNewModel" class = "tooltiptext"></div>
       </div>

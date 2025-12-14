@@ -604,7 +604,23 @@ let initCy cy =
 let initFaCy cyContainer =
   let props = mk_graph ~style:faStyle ~layout: faLayout cyContainer in
   let cy = display props in
-  let eh = (Js.Unsafe.coerce cy)##edgehandles edgehandlesOptions in
+  (* Some Cytoscape extensions may not be registered depending on how the page
+     loads external scripts. Guard calls to extension APIs so the app still
+     runs (even if some UI features like context menus are unavailable). *)
+  let eh =
+    let cyu = Js.Unsafe.coerce cy in
+    let has_edgehandles =
+      Js.Optdef.test
+        (Js.Unsafe.get cyu "edgehandles" : Js.Unsafe.any Js.Optdef.t)
+    in
+    if has_edgehandles then
+      cyu##edgehandles edgehandlesOptions
+    else
+      Js.Unsafe.coerce
+        (object%js
+           method start (_ : DataItem.t Js.t) = ()
+         end)
+  in
   on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles -> 
     let source = data_fromName sourceNode "id" in 
     let target = data_fromName targetNode "id" in
@@ -614,12 +630,126 @@ let initFaCy cyContainer =
       !ListenersFA.addTransition source target;
       !Listeners.updateRightListener ()
   );
-  if cyContainer <> "cy2" then begin
+  let has_cxtmenu =
+    let cyu = Js.Unsafe.coerce cy in
+    Js.Optdef.test
+      (Js.Unsafe.get cyu "cxtmenu" : Js.Unsafe.any Js.Optdef.t)
+  in
+  if has_cxtmenu && cyContainer <> "cy2" then begin
     cy##cxtmenu(menu cy eh);
     cy##cxtmenu(menu2);
-    cy##cxtmenu(menu3) end;
+    cy##cxtmenu(menu3)
+  end;
   add_node cy ~pos:(0,200) "transparent" "" "transparent" "transparent";
   cy##autolock( false );
+  cy
+
+let menuTM cy eh =
+  Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "node"
+    val commands =
+      let menu1 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextRemove())
+        val select = fun element ->
+          !ListenersTM.removeNode (data_fromName element "id");
+          !Listeners.updateRightListener ()
+      end) in
+      let menu2 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextTurnFinal())
+        val select = fun element ->
+          !ListenersTM.turnFinal (data_fromName element "id");
+          !Listeners.updateRightListener ()
+      end) in
+      let menu3 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextRemoveFinal())
+        val select = fun element ->
+          !ListenersTM.removeTypeFinal (data_fromName element "id");
+          !Listeners.updateRightListener ()
+      end) in
+      let menu4 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextTurnInitial())
+        val select = fun element ->
+          (* For TM, we interpret "make initial" as set initial state. *)
+          !ListenersTM.turnNodeInitial (data_fromName element "id");
+          !Listeners.updateRightListener ()
+      end) in
+      let menu5 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextRenameState())
+        val select = fun element ->
+          !ListenersTM.renameNodeListener (data_fromName element "id");
+          !Listeners.updateRightListener ()
+      end) in
+      let menu6 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAddTransition())
+        val select = fun element ->
+          eh##start element
+      end) in
+      Js.array [| menu1; menu2; menu3; menu4; menu5; menu6 |]
+  end
+
+let menuTM2 =
+  Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "core"
+    val commands =
+      let menu1 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAdd ())
+        val select = fun element evt ->
+          !ListenersTM.addNode evt##.position##.x evt##.position##.y;
+          !Listeners.updateRightListener ()
+      end) in
+      let menu2 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAddInitial ())
+        val select = fun element evt ->
+          !ListenersTM.addInitialNode evt##.position##.x evt##.position##.y;
+          !Listeners.updateRightListener ()
+      end) in
+      let menu3 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextAddFinal ())
+        val select = fun element evt ->
+          !ListenersTM.addFinalNode evt##.position##.x evt##.position##.y;
+          !Listeners.updateRightListener ()
+      end) in
+      Js.array [| menu1; menu2; menu3 |]
+  end
+
+let menuTM3 =
+  Js.Unsafe.coerce @@ object%js
+    val selector = Js.string "edge"
+    val commands =
+      let menu1 = Js.def (object%js
+        val content = Js.string (Lang.i18nTextRemove ())
+        val select = fun element ->
+          (let source = element##source in
+           let srcId = data_fromName source "id" in
+           let target = element##target in
+           let trgId = data_fromName target "id" in
+           let lbl = data_fromName element "label" in
+           !ListenersTM.removeTransition srcId trgId lbl;
+           !Listeners.updateRightListener ())
+      end) in
+      Js.array [| menu1 |]
+  end
+
+let initTmCy cyContainer =
+  let props = mk_graph ~style:faStyle ~layout:faLayout cyContainer in
+  let cy = display props in
+  let eh = (Js.Unsafe.coerce cy)##edgehandles edgehandlesOptions in
+  on cy "ehcomplete" "" (fun event sourceNode targetNode addedEles ->
+    let source = data_fromName sourceNode "id" in
+    let target = data_fromName targetNode "id" in
+    let ele = data_fromName addedEles "id" in
+    let getElement = elementId cy ele in
+    cy##remove (getElement);
+    !ListenersTM.addTransition source target;
+    !Listeners.updateRightListener ()
+  );
+  if cyContainer <> "cy2" then begin
+    cy##cxtmenu(menuTM cy eh);
+    cy##cxtmenu(menuTM2);
+    cy##cxtmenu(menuTM3)
+  end;
+  add_node cy ~pos:(0,200) "transparent" "" "transparent" "transparent";
+  cy##autolock(false);
   cy
 
 let startTree cyContainer =

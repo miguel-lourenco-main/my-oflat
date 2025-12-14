@@ -1,6 +1,7 @@
 open OCamlFlat
 open BasicTypes
 open CFGSyntax
+open CFGTypes
 open JS
 open Js_of_ocaml
 open Js.Opt
@@ -8,8 +9,8 @@ open Lang
 
 module rec ContextFreeGrammarBasicGraphics :
 sig
-	type t = ContextFreeGrammarFull.t
-	type tx = ContextFreeGrammarFull.tx
+	type t = CFGTypes.t
+	type tx = CFGTypes.tx
 
 	type syntaxTable = LL1Grammar.syntaxTable
 	type acceptTable = LL1Grammar.acceptTable
@@ -38,7 +39,7 @@ sig
 				method isRegular: bool
 				method first: word -> symbol Set.t
 				method follow: symbol -> symbol Set.t
-				method lookahead: CFGSyntax.rule -> symbol Set.t
+				method lookahead: CFGTypes.rule -> symbol Set.t
 
 			(* LL1Grammar *)
 				method isSimplified : bool
@@ -92,8 +93,8 @@ end
 struct
 	open CFGSyntax
 
-	type t = ContextFreeGrammarFull.t
-	type tx = ContextFreeGrammarFull.tx
+	type t = CFGTypes.t
+	type tx = CFGTypes.tx
 
 	type syntaxTable = LL1Grammar.syntaxTable
 	type acceptTable = LL1Grammar.acceptTable

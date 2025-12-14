@@ -45,6 +45,7 @@ module HtmlPageClient: sig
 
 
   val putCyAutomataButtons: unit -> unit
+  val putCyTMButtons: unit -> unit
   val closeInfo: unit -> unit
   val putCyButtons: unit -> unit
   val putCy2Buttons: unit -> unit
@@ -286,6 +287,8 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       title##.innerHTML := Js.string (Lang.i18nMainTitle3 ())
     else if type1 = "context free grammar" then
       title##.innerHTML := Js.string (Lang.i18nMainTitle4 ())
+    else if type1 = "turing machine" then
+      title##.innerHTML := Js.string (Lang.i18nMainTitle5 ())
     else ()
 
   let disableButton buttonName =
@@ -519,6 +522,41 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     let divButtons3 = div "clear" in
       Dom.appendChild buttonBox divButtons3;
     let clearAuto = button1 (Lang.i18nClearAuto ()) "clearAuto" "tooltip3" !ListenersFA.clearAutoListener in
+      Dom.appendChild divButtons3 clearAuto;
+      let tool = div2 "tooltipClearAuto" "tooltiptext3" (Lang.i18nTooltipClear ()) in
+        Dom.appendChild clearAuto tool
+
+  let putCyTMButtons () =
+    (* TM gets a simplified toolbar: keep same look and core actions,
+       but TM-specific algorithms are not implemented yet. *)
+    putCyButtons();
+    let buttonBox = Dom_html.getElementById "buttonBox" in
+    let divButtons1 = div "min" in
+      Dom.appendChild buttonBox divButtons1;
+    let notImplemented () =
+      JS.alertStr "Not implemented for Turing Machines yet."
+    in
+    let c = button1 (Lang.i18nClean ()) "clean" "tooltip3" notImplemented in
+      Dom.appendChild divButtons1 c;
+      let tool = div2 "tooltipClean" "tooltiptext3" (Lang.i18nTooltipClean ()) in
+        Dom.appendChild c tool;
+    let divButtons = div "prod" in
+      Dom.appendChild buttonBox divButtons;
+    let b = button1 (Lang.i18nProductive ()) "productive" "tooltip3" notImplemented in
+      Dom.appendChild divButtons b;
+      let tool = div2 "tooltipProductive" "tooltiptext3" (Lang.i18nTooltipProductive ()) in
+        Dom.appendChild b tool;
+    let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" notImplemented in
+      Dom.appendChild divButtons a;
+      let tool = div2 "tooltipAccessible" "tooltiptext3" (Lang.i18nTooltipAccessible ()) in
+        Dom.appendChild a tool;
+    let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" notImplemented in
+      Dom.appendChild divButtons u;
+      let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ()) in
+        Dom.appendChild u tool;
+    let divButtons3 = div "clear" in
+      Dom.appendChild buttonBox divButtons3;
+    let clearAuto = button1 (Lang.i18nClearAuto ()) "clearAuto" "tooltip3" !ListenersTM.clearAutoListener in
       Dom.appendChild divButtons3 clearAuto;
       let tool = div2 "tooltipClearAuto" "tooltiptext3" (Lang.i18nTooltipClear ()) in
         Dom.appendChild clearAuto tool
@@ -1080,6 +1118,9 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
     putInnerHtml "optionNewAutomaton" (Lang.i18nMainTitle1());
     putInnerHtml "optionNewRegularExpression" (Lang.i18nMainTitle2());
     putInnerHtml "optionNewContextFreeGrammar" (Lang.i18nMainTitle4());
+    (match Dom_html.getElementById_opt "optionNewTuringMachine" with
+     | None -> ()
+     | Some _ -> putInnerHtml "optionNewTuringMachine" (Lang.i18nMainTitle5()));
 
     putInnerHtml "editModel" (Lang.i18nEditModel ());
     putInnerHtml "fitGraph" (Lang.i18nFitGraph ());
@@ -1132,6 +1173,12 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
       (putInnerHtml "tooltipCloseLeft" (Lang.i18nTooltipCloseLeft ());
       putInnerHtmlButtons "changeDirection" (Lang.i18nDirection ()) "tooltipDirection" "tooltiptext2" (Lang.i18nTooltipDirection ());
       putInnerHtml "mainTitle" (Lang.i18nMainTitle2 ()));
+
+    if (StateVariables.getCy1Type() = StateVariables.getTuringMachineType()) then
+      (putInnerHtml "tooltipCloseLeft" (Lang.i18nTooltipCloseLeft ());
+      putInnerHtml "mainTitle" (Lang.i18nMainTitle5 ());
+      putInnerHtml "infoBox" "";
+      !Listeners.defineInformationBoxListener());
 
     if (StateVariables.getCy2Type() = StateVariables.getEnumerationType()) then
       (putInnerHtml "enumVerify" (Lang.i18nVerify ());
