@@ -636,9 +636,15 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
       method accept (st:string) : bool Lwt.t =
         self#operationTM "accept";
         let w = str2word st in
-        let res = myTM#accept w in
-        if res then JS.alertStr (Lang.i18nWordAccepted ()) else JS.alertStr (Lang.i18nWordNotAccepted ());
-        Lwt.return res
+        let (outc, _trace) = TuringMachine.evalWithTrace ~max_steps:5000 myTM#representation w in
+        (match outc with
+        | TuringMachine.Accepted ->
+            JS.alertStr (Lang.i18nWordAccepted ())
+        | TuringMachine.Rejected ->
+            JS.alertStr (Lang.i18nWordNotAccepted ())
+        | TuringMachine.DidNotHalt ->
+            JS.alertStr "The machine did not halt within the step limit.");
+        Lwt.return (outc = TuringMachine.Accepted)
 
       method updateButtons =
         (* Keep only generic actions; no FA/RE/CFG-specific buttons. *)
@@ -646,10 +652,32 @@ class faController (fa: FiniteAutomatonGraphics.model) (s: bool)=
         List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyAutomataButtons;
         List.iter (fun el -> HtmlPageClient.disableButton el) listOnlyCFGButtons;
         HtmlPageClient.enableButton "testing";
+        HtmlPageClient.enableButton "start";
+        HtmlPageClient.enableButton "forward";
+        HtmlPageClient.enableButton "backwards";
         HtmlPageClient.enableButton "fitGraph";
         HtmlPageClient.enableButton "exportModel";
         HtmlPageClient.disableButton "generate";
         HtmlPageClient.disableButton "editModel"
+
+      method getNewSentence =
+        Js.string myTM#newSentence1
+
+      method startStep word =
+        self#operationTM "accept start";
+        HtmlPageClient.fitBoxRegex ();
+        myTM#startAccept self#getCy (str2word word);
+        (Dom_html.getElementById "regExp")##.innerHTML := self#getNewSentence
+
+      method nextStep =
+        self#operationTM "accept next";
+        myTM#next self#getCy;
+        (Dom_html.getElementById "regExp")##.innerHTML := self#getNewSentence
+
+      method backStep =
+        self#operationTM "accept back";
+        myTM#back self#getCy;
+        (Dom_html.getElementById "regExp")##.innerHTML := self#getNewSentence
     end
       
   class reController (re: RegularExpressionGraphics.model) (s: bool) =
@@ -1406,6 +1434,35 @@ module Controller
   ListenersTM.renameNodeListener := fun st -> !ctrlL#renameState st;;
 
   ListenersTM.clearAutoListener := fun () -> Cytoscape.resetStyle !ctrlL#getCy Cytoscape.faStyle;;
+
+  (* -------- TM "state evaluation" (FA-like, over TM state graph) -------- *)
+  ListenersTM.paintAllProductivesListener :=
+    fun () ->
+      !ctrlL#resetStyle;
+      (!ctrlL#getTM)#productivePainting !ctrlL#getCy;;
+
+  ListenersTM.paintAllReachableListener :=
+    fun () ->
+      !ctrlL#resetStyle;
+      (!ctrlL#getTM)#reachablePainting !ctrlL#getCy;;
+
+  ListenersTM.paintAllUsefulListener :=
+    fun () ->
+      !ctrlL#resetStyle;
+      (!ctrlL#getTM)#usefulPainting !ctrlL#getCy;;
+
+  ListenersTM.cleanUselessListener :=
+    fun () ->
+      let tm = !ctrlL#getTM in
+      if tm#areAllStatesUseful then
+        JS.alertStr (Lang.i18nAlertClean ())
+      else (
+        let tm2 = tm#cleanUselessStates1 !ctrlL#getCy in
+        twoBoxes !ctrlL#getCy_opt;
+        createTMController tm2 true;
+        !ctrlR#defineExample2;
+        Cytoscape.fit !ctrlR#getCy_opt
+      );;
 
     let createModelPrep titleTxt otherTxt textAreaString okAction =
       let modelContent = HtmlPageClient.editModelContent titleTxt otherTxt textAreaString okAction in

@@ -75,6 +75,13 @@ open OCamlFlat.BasicTypes
   module ListenersTM =
     struct
       include Listeners
+      (* TM "state evaluation" actions (analogous to FA), computed over the TM state graph
+         ignoring tape/configurations. *)
+      let paintAllProductivesListener = ref (fun () -> ())
+      let paintAllReachableListener = ref (fun () -> ())
+      let paintAllUsefulListener = ref (fun () -> ())
+      let cleanUselessListener = ref (fun () -> ())
+
       let removeNode = ref (fun (node : state) -> ())
       let turnFinal = ref (fun (node : state) -> ())
       let removeTypeFinal = ref (fun (node : state) -> ())

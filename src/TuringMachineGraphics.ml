@@ -20,6 +20,7 @@ open BasicTypes
 open Js_of_ocaml
 open JS
 open Cytoscape
+open Lang
 
 module rec TuringMachineGraphics : sig
   type transition = state * symbol * state * symbol * direction
@@ -71,6 +72,26 @@ module rec TuringMachineGraphics : sig
         method newTransition : transition -> TuringMachineGraphics.model
         method eliminateTransition : transition -> TuringMachineGraphics.model
         method renameState : state -> string -> TuringMachineGraphics.model
+
+        (** Step-by-step evaluation (FA-like) **)
+        val mutable position : int
+        val mutable isOver : bool
+        method isOver : bool
+        method newSentence1 : string
+        method startAccept : Cytoscape.cytoscape Js.t -> word -> unit
+        method next : Cytoscape.cytoscape Js.t -> unit
+        method back : Cytoscape.cytoscape Js.t -> unit
+
+        (** State-evaluation over the TM state graph (FA-analogue) **)
+        method reachable : state -> states
+        method productive : states
+        method getUsefulStates : states
+        method getUselessStates : states
+        method areAllStatesUseful : bool
+        method cleanUselessStates1 : Cytoscape.cytoscape Js.t -> TuringMachineGraphics.model
+        method productivePainting : Cytoscape.cytoscape Js.t -> unit
+        method reachablePainting : Cytoscape.cytoscape Js.t -> unit
+        method usefulPainting : Cytoscape.cytoscape Js.t -> unit
       end
 end =
 struct
@@ -160,8 +181,8 @@ struct
       inherit TuringMachine.model arg as super
 
       method accept (w: word) : bool =
-        (* Override the current stub implementation in OCamlFlat. *)
-        simulate ~max_steps:5000 self#representation w
+        (* Delegate to OCamlFlat's evaluator (halts in accept). *)
+        super#accept w
 
       method generate (n:int) : words =
         (* Not implemented yet. *)
@@ -293,6 +314,158 @@ struct
           transitions = newTransitions;
           acceptStates = newAcceptStates
         })
+
+      (* ---------------- Step-by-step evaluation (FA-like) ---------------- *)
+
+      val mutable position : int = 0
+      val mutable isOver : bool = false
+      val mutable steps : TuringMachine.config array = [||]
+      val mutable lastOutcome : TuringMachine.outcome option = None
+      val mutable tapeStr : string = ""
+
+      method isOver : bool = isOver
+
+      method newSentence1 : string = tapeStr
+
+      method private paintCurrent (cy : Cytoscape.cytoscape Js.t) : unit =
+        if Array.length steps = 0 then ()
+        else (
+          Cytoscape.resetStyle cy Cytoscape.faStyle;
+          let cfg = steps.(position) in
+          let st = TuringMachine.configState cfg in
+          let color =
+            if isOver then
+              match lastOutcome with
+              | Some TuringMachine.Accepted -> "green"
+              | Some TuringMachine.Rejected -> "red"
+              | Some TuringMachine.DidNotHalt -> "orange"
+              | None -> "blue"
+            else "blue"
+          in
+          Cytoscape.paintNode cy st color
+        )
+
+      method startAccept (cy : Cytoscape.cytoscape Js.t) (w : word) : unit =
+        (* Keep UI responsive: cap trace length. *)
+        let max_steps = 1000 in
+        position <- 0;
+        isOver <- false;
+        try
+          let (outc, trace) = TuringMachine.evalWithTrace ~max_steps self#representation w in
+          lastOutcome <- Some outc;
+          steps <- Array.of_list trace;
+          isOver <- (Array.length steps <= 1);
+          tapeStr <-
+            if Array.length steps = 0 then ""
+            else TuringMachine.configTapeToString steps.(0);
+          self#paintCurrent cy
+        with _ ->
+          (* Determinism/validation issues. *)
+          steps <- [||];
+          lastOutcome <- None;
+          tapeStr <- "";
+          isOver <- true;
+          JS.alertStr "Could not start step-by-step evaluation. Check determinism and transitions."
+
+      method next (cy : Cytoscape.cytoscape Js.t) : unit =
+        if Array.length steps = 0 then
+          JS.alertStr (Lang.i18nAlertNoMoreStates ())
+        else if isOver then
+          JS.alertStr (Lang.i18nAlertNoMoreStates ())
+        else (
+          position <- position + 1;
+          if position >= Array.length steps - 1 then isOver <- true;
+          tapeStr <- TuringMachine.configTapeToString steps.(position);
+          self#paintCurrent cy
+        )
+
+      method back (cy : Cytoscape.cytoscape Js.t) : unit =
+        if Array.length steps = 0 then
+          JS.alertStr (Lang.i18nAlertArrivedInitial ())
+        else (
+          position <- position - 1;
+          isOver <- false;
+          if position < 0 then (
+            position <- 0;
+            JS.alertStr (Lang.i18nAlertArrivedInitial ())
+          );
+          tapeStr <- TuringMachine.configTapeToString steps.(position);
+          self#paintCurrent cy
+        )
+
+      (* ---------------- State-evaluation over TM state graph ---------------- *)
+
+      method private neighbours (st: state) : states =
+        let trs = self#representation.transitions in
+        let out = Set.filter (fun (s, _r, _t, _w, _d) -> s = st) trs in
+        Set.map (fun (_s, _r, t, _w, _d) -> t) out
+
+      method reachable (s: state) : states =
+        let rec bfs (frontier: states) (visited: states) =
+          if frontier = Set.empty then visited
+          else
+            let next = Set.flatMap (fun st -> self#neighbours st) frontier in
+            let new_frontier = Set.diff next visited in
+            bfs new_frontier (Set.union visited new_frontier)
+        in
+        bfs (Set.make [s]) (Set.make [s])
+
+      method productive : states =
+        (* states that can reach an accept state (reverse graph reachability) *)
+        let trs = self#representation.transitions in
+        let revNeighbours (st: state) : states =
+          let inc = Set.filter (fun (_s, _r, t, _w, _d) -> t = st) trs in
+          Set.map (fun (s, _r, _t, _w, _d) -> s) inc
+        in
+        let rec bfs (frontier: states) (visited: states) =
+          if frontier = Set.empty then visited
+          else
+            let next = Set.flatMap revNeighbours frontier in
+            let new_frontier = Set.diff next visited in
+            bfs new_frontier (Set.union visited new_frontier)
+        in
+        bfs self#representation.acceptStates self#representation.acceptStates
+
+      method getUsefulStates : states =
+        Set.inter self#productive (self#reachable self#representation.initialState)
+
+      method getUselessStates : states =
+        Set.diff self#representation.states self#getUsefulStates
+
+      method areAllStatesUseful : bool =
+        Set.size self#getUselessStates = 0
+
+      method cleanUselessStates1 (cy: Cytoscape.cytoscape Js.t) : TuringMachineGraphics.model =
+        Cytoscape.resetStyle cy Cytoscape.faStyle;
+        let useless = self#getUselessStates in
+        Set.iter (fun st -> Cytoscape.paintNode cy st "purple") useless;
+        let useful = self#getUsefulStates in
+        let rep = self#representation in
+        let newTransitions =
+          Set.filter (fun (s, r, t, w, d) ->
+            Set.belongs s useful && Set.belongs t useful
+          ) rep.transitions
+        in
+        let newAccept = Set.inter rep.acceptStates useful in
+        new TuringMachineGraphics.model (Representation {
+          alphabet = rep.alphabet;
+          states = useful;
+          initialState = rep.initialState;
+          transitions = newTransitions;
+          acceptStates = newAccept
+        })
+
+      method productivePainting (cy: Cytoscape.cytoscape Js.t) : unit =
+        Cytoscape.resetStyle cy Cytoscape.faStyle;
+        Set.iter (fun st -> Cytoscape.paintNode cy st "orange") self#productive
+
+      method reachablePainting (cy: Cytoscape.cytoscape Js.t) : unit =
+        Cytoscape.resetStyle cy Cytoscape.faStyle;
+        Set.iter (fun st -> Cytoscape.paintNode cy st "yellow") (self#reachable self#representation.initialState)
+
+      method usefulPainting (cy: Cytoscape.cytoscape Js.t) : unit =
+        Cytoscape.resetStyle cy Cytoscape.faStyle;
+        Set.iter (fun st -> Cytoscape.paintNode cy st "purple") self#getUsefulStates
     end
 end
 

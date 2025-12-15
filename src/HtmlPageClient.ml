@@ -594,33 +594,32 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
         Dom.appendChild clearAuto tool
 
   let putCyTMButtons () =
-    (* TM gets a simplified toolbar: keep same look and core actions,
-       but TM-specific algorithms are not implemented yet. *)
+    (* TM toolbar: provide FA-like "state evaluation" over the TM *state graph*
+       (ignoring the tape/configurations), plus clear/reset. *)
     putCyButtons();
     let buttonBox = Dom_html.getElementById "buttonBox" in
     let divButtons1 = div "min" in
       Dom.appendChild buttonBox divButtons1;
-    let notImplemented () =
-      JS.alertStr "Not implemented for Turing Machines yet."
-    in
-    let c = button1 (Lang.i18nClean ()) "clean" "tooltip3" notImplemented in
+    let c = button1 (Lang.i18nClean ()) "clean" "tooltip3" !ListenersTM.cleanUselessListener in
       Dom.appendChild divButtons1 c;
       let tool = div2 "tooltipClean" "tooltiptext3" (Lang.i18nTooltipClean ()) in
         Dom.appendChild c tool;
+
     let divButtons = div "prod" in
       Dom.appendChild buttonBox divButtons;
-    let b = button1 (Lang.i18nProductive ()) "productive" "tooltip3" notImplemented in
+    let b = button1 (Lang.i18nProductive ()) "productive" "tooltip3" !ListenersTM.paintAllProductivesListener in
       Dom.appendChild divButtons b;
       let tool = div2 "tooltipProductive" "tooltiptext3" (Lang.i18nTooltipProductive ()) in
         Dom.appendChild b tool;
-    let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" notImplemented in
+    let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" !ListenersTM.paintAllReachableListener in
       Dom.appendChild divButtons a;
       let tool = div2 "tooltipAccessible" "tooltiptext3" (Lang.i18nTooltipAccessible ()) in
         Dom.appendChild a tool;
-    let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" notImplemented in
+    let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" !ListenersTM.paintAllUsefulListener in
       Dom.appendChild divButtons u;
       let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ()) in
         Dom.appendChild u tool;
+
     let divButtons3 = div "clear" in
       Dom.appendChild buttonBox divButtons3;
     let clearAuto = button1 (Lang.i18nClearAuto ()) "clearAuto" "tooltip3" !ListenersTM.clearAutoListener in

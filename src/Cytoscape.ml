@@ -345,6 +345,19 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Left FA style**)
         val content = Js.string "data(label)"
         val textHalign = Js.string "center"
         val textValign = Js.string "bottom"
+        (* Improve label readability across dark/light backgrounds *)
+        val fontSize = Js.string "12px"
+        val fontWeight = Js.string "600"
+        val color = Js.string "#f8fafc"
+        val textOutlineColor = Js.string "#0b1220"
+        val textOutlineWidth = Js.string "2px"
+        val textBackgroundColor = Js.string "#0b1220"
+        val textBackgroundOpacity = Js.string "0.55"
+        val textBackgroundPadding = Js.string "2px"
+        val textBackgroundShape = Js.string "roundrectangle"
+        (* Make node borders visible on dark theme *)
+        val borderWidth = Js.string "2px"
+        val borderColor = Js.string "#cbd5e1"
         val width = Js.string "40px"
         val height = Js.string "40px"
         val textMarginY = Js.string "2"
@@ -354,6 +367,16 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Left FA style**)
     val selector = Js.string "edge[label]"
       val style = Js.def (object%js
         val content = Js.string "data(label)"
+        (* Improve edge-label readability across dark/light backgrounds *)
+        val fontSize = Js.string "11px"
+        val fontWeight = Js.string "600"
+        val color = Js.string "#f8fafc"
+        val textOutlineColor = Js.string "#0b1220"
+        val textOutlineWidth = Js.string "2px"
+        val textBackgroundColor = Js.string "#0b1220"
+        val textBackgroundOpacity = Js.string "0.55"
+        val textBackgroundPadding = Js.string "2px"
+        val textBackgroundShape = Js.string "roundrectangle"
       end)
     end in
   let edge_style = Js.Unsafe.coerce @@ object%js
@@ -361,6 +384,9 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Left FA style**)
     val style = Js.def (object%js
       val curveStyle = Js.string "bezier"
       val targetArrowShape = Js.string "triangle"
+      (* Make edges visible on dark theme *)
+      val lineColor = Js.string "#cbd5e1"
+      val targetArrowColor = Js.string "#cbd5e1"
     end)
   end in
   let node_transparent_style = Js.Unsafe.coerce @@ object%js
@@ -373,7 +399,7 @@ let faStyle : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Left FA style**)
     val selector = Js.string ".SUCCESS"
     val style = Js.def (object%js
       val borderWidth = Js.string "7px"
-      val borderColor = Js.string "black"
+      val borderColor = Js.string "#f8fafc"
       val borderStyle = Js.string "double"
       val textMarginY = Js.string "5"
     end)
@@ -447,6 +473,19 @@ let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Right FA style**)
       val content = Js.string "data(label)"
       val textHalign = Js.string "center"
       val textValign = Js.string "bottom"
+      (* Improve label readability across dark/light backgrounds *)
+      val fontSize = Js.string "12px"
+      val fontWeight = Js.string "600"
+      val color = Js.string "#f8fafc"
+      val textOutlineColor = Js.string "#0b1220"
+      val textOutlineWidth = Js.string "2px"
+      val textBackgroundColor = Js.string "#0b1220"
+      val textBackgroundOpacity = Js.string "0.55"
+      val textBackgroundPadding = Js.string "2px"
+      val textBackgroundShape = Js.string "roundrectangle"
+      (* Make node borders visible on dark theme *)
+      val borderWidth = Js.string "2px"
+      val borderColor = Js.string "#cbd5e1"
       val width = Js.string "40px"
       val height = Js.string "40px"
     end)
@@ -455,6 +494,16 @@ let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Right FA style**)
     val selector = Js.string "edge[label]"
     val style = Js.def (object%js
       val content = Js.string "data(label)"
+      (* Improve edge-label readability across dark/light backgrounds *)
+      val fontSize = Js.string "11px"
+      val fontWeight = Js.string "600"
+      val color = Js.string "#f8fafc"
+      val textOutlineColor = Js.string "#0b1220"
+      val textOutlineWidth = Js.string "2px"
+      val textBackgroundColor = Js.string "#0b1220"
+      val textBackgroundOpacity = Js.string "0.55"
+      val textBackgroundPadding = Js.string "2px"
+      val textBackgroundShape = Js.string "roundrectangle"
     end)
   end in
   let edge_style = Js.Unsafe.coerce @@ object%js
@@ -462,6 +511,9 @@ let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Right FA style**)
     val style = Js.def (object%js
       val curveStyle = Js.string "bezier"
       val targetArrowShape = Js.string "triangle"
+      (* Make edges visible on dark theme *)
+      val lineColor = Js.string "#cbd5e1"
+      val targetArrowColor = Js.string "#cbd5e1"
     end)
   end in
   let node_transparent_style = Js.Unsafe.coerce @@ object%js
@@ -474,7 +526,7 @@ let faStyle2 : Js.Unsafe.any style Js.t Js.js_array Js.t = (**Right FA style**)
     val selector = Js.string ".SUCCESS"
     val style = Js.def (object%js
       val borderWidth = Js.string "7px"
-      val borderColor = Js.string "black"
+      val borderColor = Js.string "#f8fafc"
       val borderStyle = Js.string "double"
     end)
   end in
