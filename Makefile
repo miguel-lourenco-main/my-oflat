@@ -88,6 +88,15 @@ clean:
 cleanfull: clean
 	rm -f $(SRC_DIR)/$(OCAMLFLAT).ml
 
+.PHONY: deps
+deps:
+	@cd .. && opam install --deps-only . -y
+
+.PHONY: setup
+setup:
+	@cd .. && (test -d _opam || opam switch create . 4.14.1)
+	@cd .. && opam install --deps-only . -y
+
 .PHONY: update
 update: $(APP_DIR)/$(APP).js
 	cp -a $(APP)/* ~/www/leafs/$(APP)

@@ -1535,7 +1535,7 @@ top: -9px;
  .modal {
   display: none; /* Hidden by default */
   position: fixed; /* Stay in place */
-  z-index: 1; /* Sit on top */
+  z-index: 2000; /* Sit on top */
   left: 0;
   top: 0;
   width: 100%; /* Full width */
@@ -1992,5 +1992,56 @@ body {
   bottom: 100% !important;
   top: auto !important;
   border-color: transparent transparent var(--surface) transparent !important;
+}
+
+/* ------------------------------------------------------------
+   Modal: ensure readable text in all themes (legacy rules below
+   can force a light modal background while the app is in dark
+   mode, making text look "invisible").
+   ------------------------------------------------------------ */
+
+.modal-window {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-md) !important;
+
+  /* Don't rely on attribute selectors for visibility. */
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+#modal-content,
+#modal-content * {
+  color: var(--text) !important;
+}
+
+#editModelTitle {
+  color: var(--text) !important;
+}
+
+#editModelOther {
+  color: var(--muted) !important;
+}
+
+#modelStringContainer {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+}
+
+#modelContentButtonOk {
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+
+#modelContentButtonOk:hover {
+  background: var(--primary-2) !important;
+}
+
+#modalClose.close {
+  color: var(--text) !important;
 }
 
