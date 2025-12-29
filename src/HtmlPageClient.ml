@@ -451,14 +451,11 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let putCyButtons () =
     let buttonBox = Dom_html.getElementById "buttonBox" in
       buttonBox##.innerHTML := Js.string "";
-    let divButtons2 = div "close" in
-      Dom.appendChild buttonBox divButtons2;
-    let di = Dom_html.getElementById "close" in
-      Dom.appendChild di (closeButton());
-    let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.showModelListener in 
-      Dom.appendChild di info;
-    let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ()) in
-      Dom.appendChild info tool
+      Dom.appendChild buttonBox (closeButton());
+      let info = button1 (Lang.i18nFormatting  ()) "formatting" "tooltip2" !Listeners.showModelListener in 
+        Dom.appendChild buttonBox info;
+        let tool = div2 "tooltipSpecification" "tooltiptext2" (Lang.i18nTooltipSpecification ()) in
+          Dom.appendChild info tool 
       
   let putCy2Buttons () = 
     let buttonBox = Dom_html.getElementById "buttonBox1" in
@@ -558,38 +555,32 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
   let putCyAutomataButtons () =
     putCyButtons();
     let buttonBox = Dom_html.getElementById "buttonBox" in
-    let divButtons1 = div "min" in
-      Dom.appendChild buttonBox divButtons1;
     let c = button1 (Lang.i18nClean  ()) "clean" "tooltip3" !ListenersFA.cleanUselessListener in 
-      Dom.appendChild divButtons1 c;
+      Dom.appendChild buttonBox c;
       let tool = div2 "tooltipClean" "tooltiptext3" (Lang.i18nTooltipClean ()) in
         Dom.appendChild c tool;
     let de = button1 (Lang.i18nDeterministic  ()) "deterministic" "tooltip3" !ListenersFA.getDeterministicListener in 
-      Dom.appendChild divButtons1 de;
+      Dom.appendChild buttonBox de;
       let tool = div2 "tooltipDeterministic" "tooltiptext3" (Lang.i18nTooltipDeterministic ()) in
         Dom.appendChild de tool;
     let de = button1 (Lang.i18nMinimize  ()) "minimize" "tooltip3" !ListenersFA.defineMinimizedListener in 
-      Dom.appendChild divButtons1 de;
+      Dom.appendChild buttonBox de;
       let tool = div2 "tooltipMinimize" "tooltiptext3" (Lang.i18nTooltipMinimize ()) in
         Dom.appendChild de tool;
-    let divButtons = div "prod" in
-      Dom.appendChild buttonBox divButtons;
     let b = button1 (Lang.i18nProductive  ()) "productive" "tooltip3" !ListenersFA.paintAllProductivesListener in 
-      Dom.appendChild divButtons b;
+      Dom.appendChild buttonBox b;
       let tool = div2 "tooltipProductive" "tooltiptext3" (Lang.i18nTooltipProductive ()) in
         Dom.appendChild b tool;
     let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" !ListenersFA.paintAllReachableListener in
-      Dom.appendChild divButtons a;
+      Dom.appendChild buttonBox a;
       let tool = div2 "tooltipAccessible" "tooltiptext3" (Lang.i18nTooltipAccessible ()) in
         Dom.appendChild a tool;
     let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" !ListenersFA.paintAllUsefulListener in
-      Dom.appendChild divButtons u;
+      Dom.appendChild buttonBox u;
       let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ()) in
         Dom.appendChild u tool;
-    let divButtons3 = div "clear" in
-      Dom.appendChild buttonBox divButtons3;
     let clearAuto = button1 (Lang.i18nClearAuto ()) "clearAuto" "tooltip3" !ListenersFA.clearAutoListener in
-      Dom.appendChild divButtons3 clearAuto;
+      Dom.appendChild buttonBox clearAuto;
       let tool = div2 "tooltipClearAuto" "tooltiptext3" (Lang.i18nTooltipClear ()) in
         Dom.appendChild clearAuto tool
 
@@ -598,32 +589,26 @@ let putInnerHtmlButtons idtxt txt idtool classTool txt1 =
        (ignoring the tape/configurations), plus clear/reset. *)
     putCyButtons();
     let buttonBox = Dom_html.getElementById "buttonBox" in
-    let divButtons1 = div "min" in
-      Dom.appendChild buttonBox divButtons1;
     let c = button1 (Lang.i18nClean ()) "clean" "tooltip3" !ListenersTM.cleanUselessListener in
-      Dom.appendChild divButtons1 c;
+      Dom.appendChild buttonBox c;
       let tool = div2 "tooltipClean" "tooltiptext3" (Lang.i18nTooltipClean ()) in
         Dom.appendChild c tool;
 
-    let divButtons = div "prod" in
-      Dom.appendChild buttonBox divButtons;
     let b = button1 (Lang.i18nProductive ()) "productive" "tooltip3" !ListenersTM.paintAllProductivesListener in
-      Dom.appendChild divButtons b;
+      Dom.appendChild buttonBox b;
       let tool = div2 "tooltipProductive" "tooltiptext3" (Lang.i18nTooltipProductive ()) in
         Dom.appendChild b tool;
     let a = button1 (Lang.i18nAccessible ()) "accessible" "tooltip3" !ListenersTM.paintAllReachableListener in
-      Dom.appendChild divButtons a;
+      Dom.appendChild buttonBox a;
       let tool = div2 "tooltipAccessible" "tooltiptext3" (Lang.i18nTooltipAccessible ()) in
         Dom.appendChild a tool;
     let u = button1 (Lang.i18nUseful ()) "useful" "tooltip3" !ListenersTM.paintAllUsefulListener in
-      Dom.appendChild divButtons u;
+      Dom.appendChild buttonBox u;
       let tool = div2 "tooltipUseful" "tooltiptext3" (Lang.i18nTooltipUseful ()) in
         Dom.appendChild u tool;
 
-    let divButtons3 = div "clear" in
-      Dom.appendChild buttonBox divButtons3;
     let clearAuto = button1 (Lang.i18nClearAuto ()) "clearAuto" "tooltip3" !ListenersTM.clearAutoListener in
-      Dom.appendChild divButtons3 clearAuto;
+      Dom.appendChild buttonBox clearAuto;
       let tool = div2 "tooltipClearAuto" "tooltiptext3" (Lang.i18nTooltipClear ()) in
         Dom.appendChild clearAuto tool
 

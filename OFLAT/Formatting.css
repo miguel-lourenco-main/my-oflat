@@ -217,10 +217,6 @@ body {
 /*    transition: all 0.1s ease;*/
   }
 
-  #buttonBox {
-    height: 17%h;
-  }
-
 #cy {
     height: 60vh;
   }
@@ -229,14 +225,13 @@ body {
     width: 0%;
     height: inherit;
     bottom: 0;
-    right: 0;
-    z-index: 999;
-    display: block;
-    /* vertical-align: top; */
+    z-index: 999;    /* vertical-align: top; */
     border: 1px solid black;
     overflow: scroll;
     float: left;
-/*    transition: all 0.1s ease;*/
+    position: absolute;
+    opacity: 0;
+    transition: opacity 0.3s ease-in-out;
   }
 
   #cy2 {
@@ -358,8 +353,6 @@ body {
 }
 
 #mainBar {
-  height: auto;
-  margin: 0;
   padding: var(--space-3) var(--space-4);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -405,6 +398,7 @@ body.layout-one #Box2 {
   transform: translateX(10px);
   pointer-events: none;
   border-width: 0;
+  position: absolute;
 }
 
 body.layout-two #Box1,
@@ -414,6 +408,7 @@ body.layout-two #Box2 {
   opacity: 1;
   transform: none;
   pointer-events: auto;
+  position: static;
 }
 
 #Box1,
@@ -431,6 +426,10 @@ body.layout-two #Box2 {
   padding: var(--space-3);
   border-bottom: 1px solid var(--border);
   background: var(--surface-2);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 #regExp,
@@ -527,23 +526,6 @@ button:focus-visible,
 .selectBoxes:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-}
-
-/* Inline row buttons inside toolbars */
-#backwards, #start, #forward,
-#clean, #deterministic, #minimize, #productive, #accessible, #useful,
-#cleanCFG, #rLeftRecursion, #leftFactorization, #rEpsilon, #rUnit, #transformLL1, #setTables,
-#acceptCFG, #rdparserCFG, #toggle, #clearAuto, #changeDirection {
-  width: auto;
-  flex: 1 1 0;
-  margin: 0;
-}
-
-#min, #prod, #clear, #row1, #row2, #row3, #row4, #close {
-  display: flex;
-  gap: var(--space-2);
-  padding: 0;
-  height: auto;
 }
 
 /* Tooltips: smoother */
@@ -664,32 +646,6 @@ textarea,
   color: var(--primary);
 }
 
-/* Responsive: collapse sidebar on small screens */
-@media (max-width: 980px) {
-  body {
-    grid-template-columns: 1fr;
-  }
-
-  .sidenav {
-    position: relative;
-    height: auto;
-    border-right: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .main {
-    height: auto;
-    min-height: calc(100vh - 1px);
-  }
-
-  .test {
-    flex-direction: column;
-  }
-
-  body.layout-two #Box2 {
-    max-width: none;
-  }
-}
 div.button {
   width: 400px;
   height: 30px;
@@ -769,20 +725,6 @@ div.content {
 
 .sidenav a:hover {
   color: #f1f1f1;
-}
-
-.main {
-  margin-left: 15%; /* Same as the width of the sidenav */
-  font-size: 28px; /* Increased text to enable scrolling */
-  padding: 0px 10px;
-  width: 85%;
-  height:100vh;
-}
-
-#mainBar {
-	height: 8%;
-	margin-top: 1%;
-	margin-bottom: 0.5%;
 }
 
 .text {
@@ -910,10 +852,6 @@ hr{
   color:white;
   text-decoration: underline;
   width: 42%;
-}
-
-#formatting  {
-  float: right;
 }
 
 #input {
@@ -1811,12 +1749,6 @@ body {
   background-color: var(--nav-bg);
 }
 
-.main {
-  margin-left: 0;
-  width: auto;
-  padding: var(--space-4);
-}
-
 .footer {
   position: static;
   left: auto;
@@ -1979,7 +1911,7 @@ body {
   transform: translate(-50%, 0);
   margin-left: 0 !important;
   width: max-content;
-  max-width: min(360px, calc(100vw - 48px));
+  max-width: min(360px, calc(80vw - 48px));
   padding: 8px 10px;
   white-space: normal;
   background-color: var(--surface);
