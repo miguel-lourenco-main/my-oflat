@@ -336,11 +336,11 @@ struct
           let color =
             if isOver then
               match lastOutcome with
-              | Some TuringMachine.Accepted -> "green"
-              | Some TuringMachine.Rejected -> "red"
-              | Some TuringMachine.DidNotHalt -> "orange"
-              | None -> "blue"
-            else "blue"
+              | Some TuringMachine.Accepted -> "#6ff0c4"
+              | Some TuringMachine.Rejected -> "#ff6b81"
+              | Some TuringMachine.DidNotHalt -> "#ffc46b"
+              | None -> "#46e0ff"
+            else "#46e0ff"
           in
           Cytoscape.paintNode cy st color
         )
@@ -438,7 +438,7 @@ struct
       method cleanUselessStates1 (cy: Cytoscape.cytoscape Js.t) : TuringMachineGraphics.model =
         Cytoscape.resetStyle cy Cytoscape.faStyle;
         let useless = self#getUselessStates in
-        Set.iter (fun st -> Cytoscape.paintNode cy st "purple") useless;
+        Set.iter (fun st -> Cytoscape.paintNode cy st "#b49bff") useless;
         let useful = self#getUsefulStates in
         let rep = self#representation in
         let newTransitions =
@@ -457,15 +457,15 @@ struct
 
       method productivePainting (cy: Cytoscape.cytoscape Js.t) : unit =
         Cytoscape.resetStyle cy Cytoscape.faStyle;
-        Set.iter (fun st -> Cytoscape.paintNode cy st "orange") self#productive
+        Set.iter (fun st -> Cytoscape.paintNode cy st "#ffc46b") self#productive
 
       method reachablePainting (cy: Cytoscape.cytoscape Js.t) : unit =
         Cytoscape.resetStyle cy Cytoscape.faStyle;
-        Set.iter (fun st -> Cytoscape.paintNode cy st "yellow") (self#reachable self#representation.initialState)
+        Set.iter (fun st -> Cytoscape.paintNode cy st "#ffe45e") (self#reachable self#representation.initialState)
 
       method usefulPainting (cy: Cytoscape.cytoscape Js.t) : unit =
         Cytoscape.resetStyle cy Cytoscape.faStyle;
-        Set.iter (fun st -> Cytoscape.paintNode cy st "purple") self#getUsefulStates
+        Set.iter (fun st -> Cytoscape.paintNode cy st "#b49bff") self#getUsefulStates
     end
 end
 

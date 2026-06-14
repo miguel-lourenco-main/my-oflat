@@ -1977,3 +1977,582 @@ body {
   color: var(--text) !important;
 }
 
+/* ============================================================================
+   OFLAT · "AURORA AUTOMATA"  —  Redesign layer (2026)
+   A premium computational instrument: living automata backdrop (Three.js),
+   glass instrument-bezel chrome, dark "viewport" graph canvases, one signature
+   cyan -> violet -> mint identity. Appended last so it wins by source order.
+   ============================================================================ */
+
+/* ---- Vendored fonts (local, no CDN) -------------------------------------- */
+@font-face{font-family:"Space Grotesk";src:url("fonts/space-grotesk-500.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/space-grotesk-700.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-500.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("fonts/inter-600.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono-400.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/jetbrains-mono-700.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+
+/* ---- Design tokens ------------------------------------------------------- */
+:root{
+  /* Type */
+  --font-display:"Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:"Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Motion */
+  --ease:cubic-bezier(.16,1,.3,1);
+  --ease-io:cubic-bezier(.65,0,.35,1);
+  --t-fast:140ms; --t-mid:320ms; --t-slow:600ms;
+
+  /* Geometry */
+  --radius-sm:10px; --radius-md:14px; --radius-lg:20px; --radius-pill:999px;
+  --sidebar-w:clamp(248px, 19vw, 312px);
+
+  /* === LIGHT THEME (default / "Dawn Lab") === */
+  --bg:#eef1fa;
+  --bg-2:#e4e9f6;
+  --surface:rgba(255,255,255,.66);
+  --surface-solid:#ffffff;
+  --surface-2:rgba(255,255,255,.86);
+  --text:#0e1730;
+  --muted:#45517a;
+  --border:rgba(16,23,50,.12);
+  --hairline:rgba(16,23,50,.08);
+
+  --primary:#0b88bd;       /* cyan-blue */
+  --primary-2:#0b6fae;
+  --accent:#6d3be4;        /* violet */
+  --accent-2:#0e9e6e;      /* teal-mint */
+  --amber:#b26a00;
+  --success:#118a43;
+  --danger:#d8324d;
+  --on-primary:#ffffff;
+
+  --glow:rgba(11,136,189,.16);
+  --grad:linear-gradient(120deg,#0b88bd 0%,#6d3be4 52%,#0e9e6e 100%);
+  --grad-soft:linear-gradient(120deg,rgba(11,136,189,.14),rgba(109,59,228,.12) 55%,rgba(14,158,110,.12));
+  --ring:rgba(11,136,189,.42);
+
+  /* Legacy aliases kept in sync so old rules inherit the palette */
+  --btn-bg:rgba(16,23,50,.04);
+  --btn-bg-hover:rgba(16,23,50,.08);
+  --btn-bg-active:rgba(16,23,50,.12);
+  --btn-text:var(--text);
+  --nav-bg:transparent;
+  --nav-text:var(--text);
+  --nav-muted:var(--muted);
+  --focus:var(--ring);
+
+  /* The graph "viewport" is intentionally a dark instrument screen in BOTH
+     themes, so Cytoscape colors (tuned for dark) always read perfectly. */
+  --screen-1:#0a1020;
+  --screen-2:#070a14;
+  --screen-grid:rgba(86,190,255,.06);
+}
+
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#070a14;
+    --bg-2:#0b1020;
+    --surface:rgba(18,25,46,.58);
+    --surface-solid:#121a2e;
+    --surface-2:rgba(24,33,60,.82);
+    --text:#e9eeff;
+    --muted:#97a4c8;
+    --border:rgba(150,168,214,.16);
+    --hairline:rgba(150,168,214,.10);
+
+    --primary:#46e0ff;
+    --primary-2:#7ae8ff;
+    --accent:#b49bff;
+    --accent-2:#6ff0c4;
+    --amber:#ffc46b;
+    --success:#46e0a0;
+    --danger:#ff6b81;
+    --on-primary:#04121c;
+
+    --glow:rgba(70,224,255,.26);
+    --grad:linear-gradient(120deg,#46e0ff 0%,#b49bff 52%,#6ff0c4 100%);
+    --grad-soft:linear-gradient(120deg,rgba(70,224,255,.16),rgba(180,155,255,.14) 55%,rgba(111,240,196,.14));
+    --ring:rgba(70,224,255,.5);
+
+    --btn-bg:rgba(120,180,255,.06);
+    --btn-bg-hover:rgba(120,180,255,.12);
+    --btn-bg-active:rgba(120,180,255,.18);
+    --btn-text:var(--text);
+    --focus:var(--ring);
+  }
+}
+
+html[data-theme="dark"]{
+  --bg:#070a14; --bg-2:#0b1020;
+  --surface:rgba(18,25,46,.58); --surface-solid:#121a2e; --surface-2:rgba(24,33,60,.82);
+  --text:#e9eeff; --muted:#97a4c8; --border:rgba(150,168,214,.16); --hairline:rgba(150,168,214,.10);
+  --primary:#46e0ff; --primary-2:#7ae8ff; --accent:#b49bff; --accent-2:#6ff0c4;
+  --amber:#ffc46b; --success:#46e0a0; --danger:#ff6b81; --on-primary:#04121c;
+  --glow:rgba(70,224,255,.26);
+  --grad:linear-gradient(120deg,#46e0ff 0%,#b49bff 52%,#6ff0c4 100%);
+  --grad-soft:linear-gradient(120deg,rgba(70,224,255,.16),rgba(180,155,255,.14) 55%,rgba(111,240,196,.14));
+  --ring:rgba(70,224,255,.5);
+  --btn-bg:rgba(120,180,255,.06); --btn-bg-hover:rgba(120,180,255,.12); --btn-bg-active:rgba(120,180,255,.18);
+  --btn-text:var(--text); --focus:var(--ring);
+}
+html[data-theme="light"]{
+  --bg:#eef1fa; --bg-2:#e4e9f6;
+  --surface:rgba(255,255,255,.66); --surface-solid:#ffffff; --surface-2:rgba(255,255,255,.86);
+  --text:#0e1730; --muted:#56618a; --border:rgba(16,23,50,.12); --hairline:rgba(16,23,50,.08);
+  --primary:#0b88bd; --primary-2:#0b6fae; --accent:#6d3be4; --accent-2:#0e9e6e;
+  --amber:#b26a00; --success:#118a43; --danger:#d8324d; --on-primary:#ffffff;
+  --glow:rgba(11,136,189,.16);
+  --grad:linear-gradient(120deg,#0b88bd 0%,#6d3be4 52%,#0e9e6e 100%);
+  --grad-soft:linear-gradient(120deg,rgba(11,136,189,.14),rgba(109,59,228,.12) 55%,rgba(14,158,110,.12));
+  --ring:rgba(11,136,189,.42);
+  --btn-bg:rgba(16,23,50,.04); --btn-bg-hover:rgba(16,23,50,.08); --btn-bg-active:rgba(16,23,50,.12);
+  --btn-text:var(--text); --focus:var(--ring);
+}
+
+/* ---- Base / shell -------------------------------------------------------- */
+html{background:var(--bg);}
+*{font-family:var(--font-sans);}
+body{
+  font-family:var(--font-sans);
+  font-size:14px;
+  color:var(--text);
+  background:transparent;            /* let the backdrop show through */
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  min-height:100vh; min-height:100dvh;
+  grid-template-columns:var(--sidebar-w) 1fr;
+  transition:color var(--t-mid) var(--ease);
+  overflow-x:hidden;
+}
+
+/* Three.js backdrop + grid overlay */
+#bg-canvas{
+  position:fixed; inset:0; width:100%; height:100%;
+  display:block; z-index:0; pointer-events:none;
+}
+#bg-grid{
+  position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.5;
+  background-image:
+    linear-gradient(to right, var(--screen-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--screen-grid) 1px, transparent 1px);
+  background-size:46px 46px;
+  -webkit-mask-image:radial-gradient(120% 120% at 30% 0%, #000 0%, transparent 72%);
+          mask-image:radial-gradient(120% 120% at 30% 0%, #000 0%, transparent 72%);
+}
+html[data-theme="light"] #bg-grid, :root:not([data-theme="dark"]) #bg-grid{ opacity:.6; }
+
+/* lift the app above the backdrop */
+.sidenav, .main{ position:relative; z-index:1; }
+
+/* ---- Glass primitive ----------------------------------------------------- */
+.oflat-glass,
+#mainBar, #Box1, #Box2, .modal-window, .footer{
+  background:var(--surface);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+          backdrop-filter:blur(18px) saturate(150%);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  box-shadow:
+    0 24px 60px -24px rgba(4,8,24,.55),
+    0 1px 0 0 rgba(255,255,255,.06) inset;
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #mainBar,#Box1,#Box2,.modal-window,.footer{ background:var(--surface-2); }
+}
+
+/* ============================ SIDEBAR ===================================== */
+.sidenav{
+  background:
+    linear-gradient(180deg, var(--surface-2), var(--surface)) ,
+    var(--surface);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+          backdrop-filter:blur(20px) saturate(150%);
+  border-right:1px solid var(--border);
+  box-shadow:1px 0 0 0 var(--hairline), 24px 0 60px -40px rgba(4,8,24,.6);
+  padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+  scrollbar-width:thin;
+}
+.sidenav::before{ /* top signature accent bar */
+  content:""; position:absolute; left:0; top:0; height:2px; width:100%;
+  background:var(--grad); opacity:.9;
+}
+#oflat{ padding-top:8px; text-align:center; }
+.sidenav #title, #title{
+  font-family:var(--font-display);
+  font-weight:700; font-size:30px; line-height:1; letter-spacing:.02em;
+  color:var(--primary); /* fallback if background-clip:text is unsupported */
+  margin:6px 0 2px;
+  background:var(--grad); -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 18px var(--glow));
+}
+@media (prefers-contrast:more){
+  .sidenav #title, #title, .oflat-loader__word{
+    -webkit-text-fill-color:var(--text); background:none; filter:none; color:var(--text);
+  }
+}
+#version{
+  font-family:var(--font-mono); font-size:11px; letter-spacing:.04em;
+  color:var(--muted); text-align:center; margin:0 auto 14px;
+  display:inline-block; padding:3px 10px; border-radius:var(--radius-pill);
+  border:1px solid var(--border); background:var(--btn-bg);
+}
+.sidenav hr, hr{
+  border:0; height:1px; margin:14px 2px;
+  background:linear-gradient(to right, transparent, var(--hairline) 18%, var(--hairline) 82%, transparent);
+}
+/* section labels (Step-by-step, Predefined examples) */
+#step, #server{
+  font-family:var(--font-mono) !important; font-size:10px !important;
+  text-transform:uppercase; letter-spacing:.14em;
+  color:var(--muted) !important; padding:6px 2px 2px !important;
+  background:transparent !important; width:auto !important; margin:0 !important;
+  text-align:left !important; border:0 !important;
+}
+
+/* ---- Buttons & selects (sidebar) ---------------------------------------- */
+.sidenav button,
+.sidenav select.selectBoxes{
+  width:100%; margin:6px 0;
+  font-family:var(--font-mono) !important; font-size:12px !important; line-height:1.3;
+  letter-spacing:.01em;
+  padding:11px 13px;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--border);
+  background:var(--btn-bg);
+  color:var(--text) !important;
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset;
+  transition:transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease),
+             border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease),
+             color var(--t-fast) var(--ease);
+  cursor:pointer;
+}
+.sidenav button:hover,
+.sidenav select.selectBoxes:hover{
+  background:var(--btn-bg-hover);
+  border-color:color-mix(in srgb, var(--primary) 55%, var(--border));
+  transform:translateY(-1px);
+  box-shadow:0 8px 22px -12px rgba(4,8,24,.6), 0 0 0 1px var(--glow), 0 0 18px -2px var(--glow);
+}
+.sidenav button:active,
+.sidenav select.selectBoxes:active{ transform:translateY(0) scale(.985); background:var(--btn-bg-active); }
+.sidenav button[disabled]{
+  opacity:.42; cursor:not-allowed; filter:grayscale(.55); transform:none;
+  border-style:dashed; box-shadow:none; /* dashed + desaturated = non-color cue */
+}
+.sidenav button[disabled]:hover{ background:var(--btn-bg); transform:none; box-shadow:none; }
+
+/* Primary / call-to-action sidebar buttons */
+.sidenav #generate:not([disabled]),
+.sidenav #testing:not([disabled]),
+.sidenav #importModel{
+  background:var(--grad); color:var(--on-primary) !important;
+  border-color:transparent; font-weight:700;
+  box-shadow:0 10px 26px -12px var(--glow), 0 0 0 1px rgba(255,255,255,.10) inset;
+}
+.sidenav #generate:not([disabled]):hover,
+.sidenav #testing:not([disabled]):hover,
+.sidenav #importModel:hover{ filter:brightness(1.06) saturate(1.05); transform:translateY(-1px); }
+
+/* Step cluster ◀ start ▶ -> segmented control */
+.sidenav .tooltip:has(#start){ display:block; }
+#backwards, #start, #forward{
+  display:inline-block; width:31% !important; margin:6px 1% 6px 0 !important;
+  text-align:center; vertical-align:middle;
+}
+#start:not([disabled]){ background:var(--grad); color:var(--on-primary) !important; border-color:transparent; }
+
+/* custom caret for sidebar selects (override legacy arrow png-ish gradient) */
+.sidenav select.selectBoxes{
+  appearance:none; -webkit-appearance:none; -moz-appearance:none; padding-right:30px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:calc(100% - 17px) calc(50% - 1px), calc(100% - 12px) calc(50% - 1px);
+  background-size:5px 5px,5px 5px; background-repeat:no-repeat;
+  color:var(--text) !important;
+}
+.sidenav select.selectBoxes option{ color:#0e1730; background:#fff; }
+
+/* ---- Example chips ------------------------------------------------------- */
+#examplesServer{
+  display:flex; flex-wrap:wrap; gap:7px; width:100% !important; height:auto !important;
+  max-height:none; overflow:visible; margin-top:6px;
+}
+#examplesServer button#exampleButton,
+#examplesServer button.ui-btn{
+  width:auto !important; flex:0 0 auto; margin:0 !important;
+  font-family:var(--font-mono); font-size:11px; letter-spacing:.01em;
+  text-decoration:none !important; color:var(--text) !important;
+  background:var(--btn-bg); border:1px solid var(--border);
+  border-radius:var(--radius-pill); padding:6px 11px 6px 20px; position:relative;
+  cursor:pointer; transition:transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+#examplesServer button#exampleButton::before{ /* model-type dot */
+  content:""; position:absolute; left:9px; top:50%; transform:translateY(-50%);
+  width:6px; height:6px; border-radius:50%;
+  background:var(--dot, var(--muted));
+  box-shadow:0 0 8px 0 var(--dot, var(--muted));
+}
+/* color the dot by example name prefix */
+#examplesServer button#exampleButton[id]{}
+#examplesServer button:hover{
+  transform:translateY(-1px); border-color:color-mix(in srgb,var(--primary) 60%,var(--border));
+  background:var(--btn-bg-hover);
+  box-shadow:0 0 0 1px var(--glow), 0 8px 18px -10px rgba(4,8,24,.6);
+}
+
+/* ---- Theme control (sidebar) -------------------------------------------- */
+#themeControlSlot{ margin-top:6px; }
+#themeControl select#selectTheme{
+  width:100%; font-family:var(--font-mono) !important; font-size:12px !important;
+}
+
+/* ============================ MAIN ======================================= */
+.main{
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+  gap:14px;
+  min-width:0;
+}
+#mainBar{
+  padding:14px 20px; display:flex; align-items:center; gap:14px;
+  position:relative; overflow:hidden;
+}
+#mainBar::after{ content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--grad); opacity:.85; }
+#mainTitle, h1#mainTitle{
+  font-family:var(--font-display) !important; font-weight:700;
+  font-size:clamp(20px, 2.5vw, 34px) !important; line-height:1.05; margin:0 !important;
+  color:var(--text) !important; letter-spacing:-.01em;
+  text-shadow:0 0 30px var(--glow);
+}
+
+/* content row */
+.test{ gap:14px; }
+#Box1, #Box2{
+  overflow:auto; min-height:0; padding:0;
+  border-radius:var(--radius-lg);
+}
+#Box1::-webkit-scrollbar, #Box2::-webkit-scrollbar, .sidenav::-webkit-scrollbar{ width:9px; height:9px; }
+#Box1::-webkit-scrollbar-thumb, #Box2::-webkit-scrollbar-thumb, .sidenav::-webkit-scrollbar-thumb{
+  background:color-mix(in srgb, var(--primary) 28%, transparent); border-radius:99px; border:2px solid transparent; background-clip:padding-box;
+}
+
+/* action toolbar inside a panel */
+#buttonBox, #buttonBox1{
+  position:sticky; top:0; z-index:5;
+  padding:10px 12px; gap:8px; flex-wrap:wrap;
+  background:var(--surface-2);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+}
+#buttonBox button, #buttonBox1 button{
+  font-family:var(--font-mono); font-size:11.5px; font-weight:400;
+  background:var(--btn-bg); color:var(--text);
+  border:1px solid var(--border); border-radius:var(--radius-sm);
+  padding:8px 13px; cursor:pointer;
+  transition:transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+#buttonBox button:hover, #buttonBox1 button:hover{
+  transform:translateY(-1px); background:var(--btn-bg-hover);
+  border-color:color-mix(in srgb,var(--primary) 55%,var(--border));
+  box-shadow:0 0 0 1px var(--glow), 0 8px 18px -10px rgba(4,8,24,.55);
+}
+
+/* ---- Graph "viewport" (always a dark instrument screen) ------------------ */
+#cy, #cy2{
+  min-height:300px; border-radius:0 0 var(--radius-lg) var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 50% 0%, var(--screen-1), var(--screen-2) 70%),
+    var(--screen-2);
+  background-color:var(--screen-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04), inset 0 0 70px rgba(0,0,0,.5);
+  position:relative;
+}
+#cy::before, #cy2::before{ /* faint grid inside the screen */
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:
+    linear-gradient(to right, rgba(86,190,255,.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(86,190,255,.05) 1px, transparent 1px);
+  background-size:30px 30px;
+  -webkit-mask-image:radial-gradient(100% 100% at 50% 40%, #000, transparent 80%);
+          mask-image:radial-gradient(100% 100% at 50% 40%, #000, transparent 80%);
+}
+
+/* ---- Info / status / formal-language text -------------------------------- */
+#regExp, #textBox, #infoBox, #infoBox2{ padding:14px 16px; }
+#regExp, #cfgGrammar2, #textarea, #modelStringContainer, pre#rdParserCode,
+#isdeterministic, #isminimal, #areuseful, #numbertransitions, #numberstates,
+#wordTitle, #generatedWords, #resultBox{
+  font-family:var(--font-mono);
+}
+#regExp{ color:var(--primary); font-weight:400; }
+#infoBox, #infoBox2{ color:var(--muted); line-height:1.6; }
+#right,.right,#correct,.wordAccepted{ color:var(--success) !important; }
+#error,.error,#wrong,.wordRejected{ color:var(--danger) !important; }
+
+/* ---- Footer -------------------------------------------------------------- */
+.footer{
+  position:static !important; left:auto; bottom:auto; width:auto !important;
+  margin:0 !important; padding:10px 16px !important;
+  font-family:var(--font-mono); font-size:11.5px; line-height:1.7;
+  color:var(--muted) !important; text-align:center;
+  background:var(--surface) !important; border:1px solid var(--border) !important;
+  border-radius:var(--radius-lg) !important;
+}
+.footer a, #footerButton0,#footerButton1,#footerButton2,#footerButton3{
+  color:var(--primary) !important; text-decoration:none !important;
+  border-bottom:1px solid var(--primary); /* fallback */
+  border-bottom-color:color-mix(in srgb, var(--primary) 70%, transparent);
+  transition:color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.footer a:hover{ color:var(--primary-2) !important; border-color:var(--primary); }
+
+/* ---- Modal --------------------------------------------------------------- */
+.modal{ background:rgba(3,6,16,.6) !important; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+.modal-window{ padding:26px !important; border-radius:var(--radius-lg) !important; }
+#aboutTitle,#feedbackTitle,#editModelTitle,#wordAcceptTitle,#rdParserTitle{
+  font-family:var(--font-display) !important; font-weight:700;
+}
+#modalClose.close, .close{
+  float:right; font-family:var(--font-mono); font-weight:700; font-size:14px;
+  width:44px !important; min-width:44px; height:44px; padding:0 !important;
+  border-radius:var(--radius-sm); border:1px solid var(--border) !important;
+  background:var(--btn-bg) !important; color:var(--text) !important; cursor:pointer;
+}
+#modalClose.close:hover{ background:var(--danger) !important; color:#fff !important; border-color:transparent !important; }
+
+/* ---- Tooltips ------------------------------------------------------------ */
+.tooltip .tooltiptext, .tooltip1 .tooltiptext1, .tooltip2 .tooltiptext2,
+.tooltip3 .tooltiptext3, .tooltip4 .tooltiptext4{
+  background-color:var(--surface-2) !important; color:var(--text) !important;
+  border:1px solid var(--border); border-radius:var(--radius-sm);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  box-shadow:0 12px 30px -12px rgba(4,8,24,.6); font-family:var(--font-sans);
+  font-size:11.5px; line-height:1.4; padding:8px 10px; width:max-content; max-width:220px;
+}
+.tooltip .tooltiptext::after, .tooltip4 .tooltiptext4::after,
+.tooltip1 .tooltiptext1::after, .tooltip2 .tooltiptext2::after, .tooltip3 .tooltiptext3::after{
+  border-color:var(--surface-2) transparent transparent transparent !important;
+}
+.tooltip4 .tooltiptext4::after{ border-color:var(--surface-2) transparent transparent transparent !important; }
+
+/* ---- Focus visibility (a11y) -------------------------------------------- */
+:where(button,select,a,input,[tabindex]):focus-visible{
+  outline:3px solid var(--primary); outline-offset:2px;
+  box-shadow:0 0 0 4px var(--ring);
+  border-radius:6px;
+}
+html[data-theme="light"] :where(button,select,a,input,[tabindex]):focus-visible,
+:root:not([data-theme="dark"]) :where(button,select,a,input,[tabindex]):focus-visible{
+  outline-color:var(--primary-2);
+  box-shadow:0 0 0 4px rgba(11,111,174,.55);
+}
+
+/* ============================ INTRO LOADER =============================== */
+#oflat-loader{
+  position:fixed; inset:0; z-index:9999; display:grid; place-content:center; justify-items:center;
+  gap:6px; background:
+    radial-gradient(80% 80% at 50% 40%, var(--bg-2), var(--bg));
+  transition:opacity .5s var(--ease), visibility .5s var(--ease);
+}
+#oflat-loader.is-hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+.oflat-loader__mark svg{ overflow:visible; }
+.oflat-loader__edges path{ stroke:var(--primary); opacity:.5; stroke-dasharray:90; stroke-dashoffset:90; animation:oflat-draw 1.4s var(--ease) forwards; }
+.oflat-loader__edges path:nth-child(2){ animation-delay:.1s } .oflat-loader__edges path:nth-child(3){ animation-delay:.18s }
+.oflat-loader__edges path:nth-child(4){ animation-delay:.26s } .oflat-loader__edges path:nth-child(5){ animation-delay:.34s }
+.oflat-loader__nodes circle{ fill:var(--screen-1); stroke:var(--primary); stroke-width:2; filter:drop-shadow(0 0 6px var(--glow)); animation:oflat-pop .5s var(--ease) backwards; }
+.oflat-loader__nodes circle:nth-child(2){ animation-delay:.12s } .oflat-loader__nodes circle:nth-child(3){ animation-delay:.2s }
+.oflat-loader__nodes circle.is-accept{ stroke:var(--accent-2); animation-delay:.32s; }
+.oflat-loader__word{
+  font-family:var(--font-display); font-weight:700; font-size:26px; letter-spacing:.04em; margin:12px 0 0;
+  background:var(--grad); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.oflat-loader__sub{ font-family:var(--font-mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin:0; }
+@keyframes oflat-draw{ to{ stroke-dashoffset:0; } }
+@keyframes oflat-pop{ from{ transform:scale(.2); opacity:0 } to{ transform:scale(1); opacity:1 } }
+
+/* ============================ MOBILE NAV ================================= */
+#navToggle{
+  position:fixed; top:max(14px, env(safe-area-inset-top)); left:max(14px, env(safe-area-inset-left));
+  z-index:60; display:none;
+  width:46px; height:46px; padding:0; border-radius:var(--radius-md);
+  background:var(--surface-2); border:1px solid var(--border);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  box-shadow:0 10px 30px -12px rgba(4,8,24,.6); cursor:pointer;
+  align-items:center; justify-content:center;
+}
+.navToggle__bars{ display:inline-grid; gap:4px; }
+.navToggle__bars i{ display:block; width:20px; height:2px; border-radius:2px; background:var(--text); transition:transform var(--t-mid) var(--ease), opacity var(--t-fast) var(--ease); }
+body.nav-open #navToggle .navToggle__bars i:nth-child(1){ transform:translateY(6px) rotate(45deg); }
+body.nav-open #navToggle .navToggle__bars i:nth-child(2){ opacity:0; }
+body.nav-open #navToggle .navToggle__bars i:nth-child(3){ transform:translateY(-6px) rotate(-45deg); }
+#navScrim{
+  position:fixed; inset:0; z-index:45; background:rgba(3,6,16,.5);
+  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+  opacity:0; visibility:hidden; transition:opacity var(--t-mid) var(--ease), visibility var(--t-mid) var(--ease);
+}
+body.nav-open #navScrim{ opacity:1; visibility:visible; }
+
+/* ============================ RESPONSIVE ================================= */
+@media (max-width:860px){
+  body{ display:block; }
+  #navToggle{ display:flex; }
+  .sidenav{
+    position:fixed; top:0; left:0; z-index:50;
+    width:min(86vw,344px); height:100vh; height:100dvh;
+    transform:translateX(-100%); transition:transform var(--t-mid) var(--ease);
+    border-radius:0 var(--radius-lg) var(--radius-lg) 0;
+    box-shadow:30px 0 80px -30px rgba(4,8,24,.8);
+  }
+  body.nav-open .sidenav{ transform:translateX(0); }
+  .main{
+    height:auto; min-height:100vh; min-height:100dvh;
+    padding:70px 12px calc(14px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column;
+  }
+  #mainBar{ padding:12px 16px; }
+  .test{ flex-direction:column; }
+  #Box1, #Box2{ width:100% !important; }
+  #cy, #cy2{ min-height:54vh; }
+  .footer{ font-size:10.5px; }
+}
+@media (max-width:560px){
+  .sidenav #title, #title{ font-size:26px; }
+  #mainTitle, h1#mainTitle{ font-size:22px !important; }
+  #cy, #cy2{ min-height:48vh; }
+}
+/* Very small screens: keep some main visible behind the drawer */
+@media (max-width:380px){
+  .sidenav{ width:min(80vw,300px); }
+}
+/* Mobile drawer: keep content clear of the home indicator / safe area */
+@media (max-width:860px){
+  .sidenav{ max-height:100dvh; padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+}
+/* Short / landscape viewports: don't let the graph eat all the height */
+@media (max-height:480px){
+  .main{ padding-top:62px; }
+  #cy, #cy2{ min-height:240px; }
+  #oflat{ padding-top:2px; }
+  .sidenav hr, hr{ margin:8px 2px; }
+  .sidenav button, .sidenav select.selectBoxes{ margin:4px 0; padding:8px 12px; }
+}
+
+/* ============================ MOTION PREFS =============================== */
+@media (prefers-reduced-motion:reduce){
+  *, *::before, *::after{
+    animation-duration:.001ms !important; animation-iteration-count:1 !important;
+    transition-duration:.001ms !important; scroll-behavior:auto !important;
+  }
+  #bg-canvas{ opacity:.55; }
+}
+
+/* "computation fires" — accept/reject feedback added by app.js on .main */
+.main.is-accepted #cy, .main.is-accepted #cy2{ box-shadow:inset 0 0 0 1px var(--success), inset 0 0 90px rgba(70,224,160,.18); transition:box-shadow .5s var(--ease); }
+.main.is-rejected #cy, .main.is-rejected #cy2{ box-shadow:inset 0 0 0 1px var(--danger), inset 0 0 90px rgba(255,107,129,.16); transition:box-shadow .5s var(--ease); }
+

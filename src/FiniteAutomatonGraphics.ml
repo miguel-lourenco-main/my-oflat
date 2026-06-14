@@ -133,12 +133,12 @@ struct
 	let modelDesignation () = "finite automaton"	
 
   (** Auxiliar Methods **)
-  let productiveColor = "orange"
-  let reachableColor = "yellow"
-  let usefulColor = "purple"
-  let stepState = "blue"
-  let acceptState = "green"
-  let wrongFinalState = "red"
+  let productiveColor = "#ffc46b"
+  let reachableColor = "#ffe45e"
+  let usefulColor = "#b49bff"
+  let stepState = "#46e0ff"
+  let acceptState = "#6ff0c4"
+  let wrongFinalState = "#ff6b81"
 
   let paintProductive (cy:Cytoscape.cytoscape Js_of_ocaml.Js.t) state =
         Cytoscape.paintNode cy state productiveColor
